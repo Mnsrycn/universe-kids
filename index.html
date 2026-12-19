@@ -2,46 +2,67 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>إدارة الروضة</title>
+<title>Universe Kids</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="الروضة">
+<meta name="apple-mobile-web-app-title" content="Universe Kids">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#eef6f4;--card:#fff;--ink:#17332f;--mute:#5d7a75;--main:#12806f;--ok:#1f9d55;--bad:#d64545;--sun:#f5b82e;--line:#d3e5e1}
-*{box-sizing:border-box}
-body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-header{background:var(--main);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center}
-header h1{font-size:20px;margin:0}
-main{max-width:640px;margin:0 auto;padding:14px}
-.tabs{display:flex;gap:6px;margin-bottom:12px}
-.tabs button{flex:1;padding:10px;border:0;border-radius:10px;background:#d9ebe7;font:inherit;font-weight:600;color:var(--ink)}
-.tabs button.on{background:var(--main);color:#fff}
-.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
-input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-bottom:8px;background:#fff}
-button.go{width:100%;padding:12px;border:0;border-radius:10px;background:var(--main);color:#fff;font:inherit;font-weight:800}
+:root{--bg:#f3f2fa;--card:#fff;--ink:#22244f;--mute:#6c6f98;--navy:#2b2d6e;--teal:#16a39b;--sun:#ffc93c;--ok:#1f9d55;--bad:#e0556f;--line:#e1e0f0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header svg{width:44px;height:44px;flex:none}
+header .t{flex:1;line-height:1.2}
+header b{font-size:19px;font-weight:800;letter-spacing:.3px}
+header small{display:block;color:#b9bbe6;font-size:12px}
+.lnk{background:none;border:0;font:inherit;font-size:13px;padding:6px;color:var(--bad)}
+.lnk.b{color:var(--teal);font-weight:600}
+header .lnk{color:#cfd0f3}
+main{max-width:640px;margin:0 auto;padding:12px 12px 100px}
+.seg{display:flex;background:#e3e2f3;border-radius:14px;padding:4px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:11px;font:inherit;font-weight:800;color:var(--mute)}
+.seg button.on{background:var(--navy);color:#fff}
+.chips{display:flex;gap:6px;margin-bottom:10px}
+.chips button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font:inherit;font-weight:800;color:var(--mute);line-height:1.2}
+.chips button small{display:block;font-weight:400;font-size:12px}
+.chips button.on{color:#fff;border-color:transparent}
+.two{display:flex;gap:8px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-bottom:8px;background:#fff;color:var(--ink)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.name{font-weight:600}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.no{flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .sm{font-size:13px;color:var(--mute)}
-.pa{display:flex;gap:6px}
-.pa button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;color:var(--mute)}
-.pa button.p.on{background:var(--ok);border-color:var(--ok);color:#fff}
-.pa button.a.on{background:var(--bad);border-color:var(--bad);color:#fff}
-.bar{height:10px;background:#e3efec;border-radius:6px;overflow:hidden;margin:8px 0 4px}
-.bar i{display:block;height:100%;background:var(--main)}
-.done{background:var(--sun);color:#3d2d00;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:800}
-.lnk{background:none;border:0;color:var(--bad);font:inherit;font-size:13px;padding:4px}
-.lnk.b{color:var(--main)}
+.pa{display:flex;gap:6px;flex:none}
+.pa button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-weight:600;color:var(--mute)}
+.pa .p.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.pa .a.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.bar{height:10px;background:#ebeaf6;border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.done{background:var(--sun);color:#3d2d00;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:800;flex:none}
+h3.yr{margin:16px 0 2px;font-size:17px;color:var(--navy);border-right:5px solid var(--sun);padding-right:8px}
+h4.sb{margin:8px 0 6px;font-size:14px;color:var(--mute)}
+.rem{background:#fff8de;border:1px solid var(--sun);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.rem b{display:block;margin-bottom:4px}
+.empty{text-align:center;color:var(--mute);padding:26px 8px}
+button.go{width:100%;padding:12px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-weight:800}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:11px 4px;font:inherit;font-weight:600;color:var(--mute);position:relative}
+nav button.on{color:var(--navy);box-shadow:inset 0 3px 0 var(--sun)}
+nav i{position:absolute;top:5px;margin-right:-4px;background:var(--bad);color:#fff;font-style:normal;font-size:11px;border-radius:10px;padding:0 6px}
 #err{color:var(--bad);font-size:14px;min-height:20px}
-.empty{text-align:center;color:var(--mute);padding:24px 8px}
 </style>
 </head>
 <body>
 
 <div id="login" hidden>
-  <main style="padding-top:60px">
-    <div class="box">
-      <h2 style="margin-top:0">دخول الروضة</h2>
+  <main style="padding-top:50px;text-align:center">
+    <svg id="bigLogo" viewBox="0 0 64 64" style="width:96px;height:96px"></svg>
+    <h2 style="margin:6px 0 16px">Universe Kids</h2>
+    <div class="box" style="text-align:right">
       <input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr">
       <input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr">
       <div id="err"></div>
@@ -51,38 +72,49 @@ button.go{width:100%;padding:12px;border:0;border-radius:10px;background:var(--m
 </div>
 
 <div id="app" hidden>
-  <header><h1>إدارة الروضة</h1><button class="lnk" style="color:#fff" onclick="auth.signOut()">خروج</button></header>
+  <header>
+    <svg id="logo" viewBox="0 0 64 64"></svg>
+    <div class="t"><b>Universe Kids</b><small>الروضة والدعم الخصوصي</small></div>
+    <button class="lnk" onclick="auth.signOut()">خروج</button>
+  </header>
   <main>
-    <div class="tabs">
-      <button id="t1" class="on" onclick="tab(1)">الحضور</button>
-      <button id="t2" onclick="tab(2)">الشهر</button>
-      <button id="t3" onclick="tab(3)">الأطفال</button>
-    </div>
+    <div class="seg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
+    <div id="flt"></div>
 
-    <section id="v1">
-      <input type="date" id="day" onchange="render()">
-      <div id="list1"></div>
-    </section>
-
-    <section id="v2" hidden><div id="list2"></div></section>
-
+    <section id="v1"><input type="date" id="day" onchange="render()"><div id="l1"></div></section>
+    <section id="v2" hidden><div id="l2"></div></section>
     <section id="v3" hidden>
-      <div class="box">
-        <input id="cn" placeholder="اسم الطفل">
-        <input id="ct" type="number" inputmode="numeric" value="24" placeholder="عدد أيام الحضور لاكتمال الشهر">
-        <div class="sm" style="margin-bottom:8px">الرقم الثاني: عدد أيام الحضور المطلوبة ليكتمل شهر الطفل.</div>
-        <button class="go" onclick="addChild()">إضافة طفل</button>
+      <div class="box" id="formK">
+        <input id="kn" placeholder="اسم الطفل">
+        <select id="kg"><option value="inf">الرضّع</option><option value="tam">التمهيدي</option><option value="tah">التحضيري</option></select>
+        <input id="kt" type="number" inputmode="numeric" value="24" placeholder="أيام الحضور لاكتمال الشهر">
+        <div class="sm" style="margin-bottom:8px">الرقم الأخير: عدد أيام الحضور المطلوبة ليكتمل الشهر.</div>
+        <button class="go" onclick="addKid()">إضافة طفل</button>
       </div>
-      <div id="list3"></div>
+      <div class="box" id="formS" hidden>
+        <input id="sn" placeholder="اسم التلميذ">
+        <select id="sy"></select>
+        <input id="ss" list="subs" placeholder="المادة (مثال: رياضيات)">
+        <datalist id="subs"><option value="رياضيات"><option value="فيزياء"><option value="علوم"><option value="عربية"><option value="فرنسية"><option value="إنجليزية"><option value="تاريخ وجغرافيا"></datalist>
+        <input id="st" type="number" inputmode="numeric" value="8" placeholder="عدد الحصص لاكتمال الشهر">
+        <div class="sm" style="margin-bottom:8px">الرقم الأخير: عدد الحصص المطلوبة ليكتمل الشهر. أضف التلميذ مرة لكل مادة.</div>
+        <button class="go" onclick="addTut()">إضافة تلميذ</button>
+      </div>
+      <div id="l3"></div>
     </section>
   </main>
+  <nav>
+    <button id="n1" class="on" onclick="nav(1)">الحضور</button>
+    <button id="n2" onclick="nav(2)">الشهر<i id="bdg" hidden></i></button>
+    <button id="n3" onclick="nav(3)">التسجيل</button>
+  </nav>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-/* ===== الصق إعدادات Firebase هنا بدل القيم التالية ===== */
+/* ===== الصق إعدادات Firebase هنا بدل القيم التالية (انسخها من ملفك القديم) ===== */
 const firebaseConfig = {
   apiKey: "AIzaSyCPHmk4DieNvuHWNrUbq7TehkPSPuT88co",
   authDomain: "universe-kids.firebaseapp.com",
@@ -91,88 +123,148 @@ const firebaseConfig = {
   messagingSenderId: "85373932722",
   appId: "1:85373932722:web:89c7252c5d8b5c4b4be5ab"
 };
-/* ======================================================= */
+/* ================================================================================ */
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth(), db = firebase.firestore();
-let kids = [], att = {}, unsubs = [];
-
 const $ = id => document.getElementById(id);
+const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
+const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
+const TC = '#2b2d6e';
+let kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 1, yf = '', sf = '', unsubs = [];
+
+const LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
+$('logo').innerHTML = LOGO; $('bigLogo').innerHTML = LOGO;
+
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 $('day').value = today();
+$('sy').innerHTML = YEARS.map(y => `<option>${y}</option>`).join('');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fail = e => alert('تعذّر الحفظ: ' + e.message);
 
 function doLogin() {
   $('err').textContent = '';
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
     .catch(() => $('err').textContent = 'البريد أو كلمة المرور غير صحيحة، أو النطاق غير مضاف في Firebase.');
 }
-
 auth.onAuthStateChanged(u => {
   unsubs.forEach(f => f()); unsubs = [];
   $('login').hidden = !!u; $('app').hidden = !u;
   if (!u) return;
-  unsubs.push(db.collection('children').orderBy('name').onSnapshot(s => {
-    kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render();
-  }));
-  unsubs.push(db.collection('attendance').onSnapshot(s => {
-    att = {}; s.docs.forEach(d => { att[d.id] = d.data().status; }); render();
-  }));
+  unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+  unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+  unsubs.push(db.collection('attendance').onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
 });
 
-function tab(n) {
-  [1, 2, 3].forEach(i => { $('v' + i).hidden = i !== n; $('t' + i).classList.toggle('on', i === n); });
-  render();
-}
+function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
+function nav(n) { view = n; render(); }
 
-function addChild() {
-  const name = $('cn').value.trim(); if (!name) return;
-  db.collection('children').add({ name, target: +$('ct').value || 24, start: today() });
-  $('cn').value = '';
+/* ---------- البيانات ---------- */
+const gOf = k => k.g || 'tam';
+const byNum = (a, b) => (a.num || 9999) - (b.num || 9999) || String(a.name).localeCompare(b.name, 'ar');
+function kidsIn(g) { return kids.filter(k => gOf(k) === g).sort(byNum); }
+function tutsFiltered() {
+  return tuts.filter(t => (!yf || t.year === yf) && (!sf || t.subject === sf))
+    .sort((a, b) => YEARS.indexOf(a.year) - YEARS.indexOf(b.year) || a.subject.localeCompare(b.subject, 'ar') || byNum(a, b));
 }
-function delChild(id) { if (confirm('حذف هذا الطفل؟')) db.collection('children').doc(id).delete(); }
-function renew(id) { if (confirm('بدء شهر جديد لهذا الطفل من اليوم؟')) db.collection('children').doc(id).update({ start: today() }); }
-
-function mark(id, status) {
-  const key = id + '_' + $('day').value, ref = db.collection('attendance').doc(key);
-  if (att[key] === status) ref.delete();
-  else ref.set({ childId: id, date: $('day').value, status });
-}
-
-function stats(k) {
+function stats(it) {
   let p = 0, a = 0;
   for (const key in att) {
-    if (!key.startsWith(k.id + '_')) continue;
-    if (key.slice(k.id.length + 1) < k.start) continue;
+    if (!key.startsWith(it.id + '_') || key.slice(it.id.length + 1) < it.start) continue;
     att[key] === 'p' ? p++ : a++;
   }
   return { p, a };
 }
+function listNow() { return mode === 'k' ? kidsIn(grp) : tutsFiltered(); }
+
+/* ---------- إضافة وتعديل ---------- */
+function addKid() {
+  const name = $('kn').value.trim(); if (!name) return;
+  const g = $('kg').value, list = kidsIn(g);
+  const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
+  db.collection('children').add({ name, g, num, target: +$('kt').value || 24, start: today() }).catch(fail);
+  $('kn').value = ''; grp = g;
+}
+function addTut() {
+  const name = $('sn').value.trim(), subject = $('ss').value.trim(), year = $('sy').value;
+  if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
+  const list = tuts.filter(t => t.year === year && t.subject === subject);
+  const num = Math.max(list.length, ...list.map(t => t.num || 0)) + 1;
+  db.collection('tutoring').add({ name, year, subject, num, target: +$('st').value || 8, start: today() }).catch(fail);
+  $('sn').value = '';
+}
+const coll = () => mode === 'k' ? 'children' : 'tutoring';
+function del(id) { if (confirm('حذف نهائي؟')) db.collection(coll()).doc(id).delete().catch(fail); }
+function renew(id) { if (confirm('بدء شهر جديد من اليوم؟')) db.collection(coll()).doc(id).update({ start: today() }).catch(fail); }
+function mark(id, st) {
+  const key = id + '_' + $('day').value, ref = db.collection('attendance').doc(key);
+  (att[key] === st ? ref.delete() : ref.set({ childId: id, date: $('day').value, status: st })).catch(fail);
+}
+
+/* ---------- العرض ---------- */
+const color = () => mode === 'k' ? G[grp].c : TC;
+function grouped(list, fn) {
+  let out = '', y = null, s = null, i = 0;
+  list.forEach(t => {
+    if (t.year !== y) { y = t.year; s = null; out += `<h3 class="yr">${esc(y)}</h3>`; }
+    if (t.subject !== s) { s = t.subject; i = 0; out += `<h4 class="sb">${esc(s)}</h4>`; }
+    out += fn(t, ++i);
+  });
+  return out;
+}
+const num = (it, i) => `<span class="no" style="background:${color()}">${it.num || i}</span>`;
+function attRow(it, i) {
+  const s = att[it.id + '_' + $('day').value];
+  return `<div class="box row"><span class="who">${num(it, i)}<span class="name">${esc(it.name)}</span></span>
+    <span class="pa"><button class="p ${s === 'p' ? 'on' : ''}" onclick="mark('${it.id}','p')">حاضر</button>
+    <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${it.id}','a')">غائب</button></span></div>`;
+}
+function monthCard(it, i) {
+  const s = stats(it), pct = Math.min(100, Math.round(s.p / it.target * 100)), full = s.p >= it.target;
+  return `<div class="box"><div class="row"><span class="who">${num(it, i)}<span class="name">${esc(it.name)}</span></span>
+    ${full ? '<span class="done">اكتمل الشهر</span>' : ''}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row sm"><span>${mode === 'k' ? 'حضور' : 'حصص'} ${s.p} من ${it.target} · غياب ${s.a}</span><span>منذ ${it.start}</span></div>
+    ${full ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
+}
+function manageRow(it, i) {
+  return `<div class="box row"><span class="who">${num(it, i)}<span class="name">${esc(it.name)}</span></span>
+    <span><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
+}
+function renderList(fn) {
+  const list = listNow();
+  if (!list.length) return `<div class="empty">${mode === 'k' ? 'لا يوجد أطفال في هذا القسم.' : 'لا يوجد تلاميذ بعد.'} أضفهم من تبويب «التسجيل».</div>`;
+  return mode === 'k' ? list.map((k, i) => fn(k, i + 1)).join('') : grouped(list, fn);
+}
 
 function render() {
   if ($('app').hidden) return;
-  const empty = '<div class="empty">لا يوجد أطفال بعد. أضف طفلاً من تبويب «الأطفال».</div>';
-  const day = $('day').value;
-  $('list1').innerHTML = kids.length ? kids.map(k => {
-    const s = att[k.id + '_' + day];
-    return `<div class="box row"><span class="name">${esc(k.name)}</span>
-      <span class="pa"><button class="p ${s === 'p' ? 'on' : ''}" onclick="mark('${k.id}','p')">حاضر</button>
-      <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${k.id}','a')">غائب</button></span></div>`;
-  }).join('') : empty;
+  $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
+  [1, 2, 3].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
+  $('day').hidden = view !== 1;
+  $('formK').hidden = mode !== 'k'; $('formS').hidden = mode !== 's';
 
-  $('list2').innerHTML = kids.length ? kids.map(k => {
-    const s = stats(k), pct = Math.min(100, Math.round(s.p / k.target * 100));
-    return `<div class="box"><div class="row"><span class="name">${esc(k.name)}</span>
-      ${s.p >= k.target ? '<span class="done">اكتمل الشهر</span>' : ''}</div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="row sm"><span>حضور ${s.p} من ${k.target} · غياب ${s.a}</span><span>منذ ${k.start}</span></div>
-      ${s.p >= k.target ? `<button class="lnk b" onclick="renew('${k.id}')">بدء شهر جديد</button>` : ''}</div>`;
-  }).join('') : empty;
+  // الفرز
+  if (mode === 'k') {
+    $('flt').innerHTML = '<div class="chips">' + Object.keys(G).map(g =>
+      `<button class="${g === grp ? 'on' : ''}" style="${g === grp ? 'background:' + G[g].c : ''}" onclick="grp='${g}';render()">${G[g].n}<small>${kidsIn(g).length} طفل</small></button>`).join('') + '</div>';
+  } else {
+    const ys = YEARS.filter(y => tuts.some(t => t.year === y));
+    const ss = [...new Set(tuts.filter(t => !yf || t.year === yf).map(t => t.subject))].sort((a, b) => a.localeCompare(b, 'ar'));
+    if (sf && !ss.includes(sf)) sf = '';
+    $('flt').innerHTML = `<div class="two"><select onchange="yf=this.value;render()"><option value="">كل السنوات</option>${ys.map(y => `<option ${y === yf ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <select onchange="sf=this.value;render()"><option value="">كل المواد</option>${ss.map(s => `<option ${s === sf ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>`;
+  }
 
-  $('list3').innerHTML = kids.map(k => `<div class="box row"><span class="name">${esc(k.name)}</span>
-    <span><button class="lnk b" onclick="renew('${k.id}')">شهر جديد</button>
-    <button class="lnk" onclick="delChild('${k.id}')">حذف</button></span></div>`).join('');
+  $('l1').innerHTML = renderList(attRow);
+
+  // تذكير
+  const due = listNow().filter(it => stats(it).p >= it.target);
+  const bdg = $('bdg'); bdg.hidden = !due.length; bdg.textContent = due.length;
+  const rem = due.length ? `<div class="rem"><b>تذكير: اكتمل شهر ${due.length}</b>${due.map(it => esc(it.name) + (mode === 's' ? ' (' + esc(it.subject) + ' - ' + esc(it.year) + ')' : '')).join('، ')}. حان وقت تجديد الشهر.</div>` : '';
+  $('l2').innerHTML = rem + renderList(monthCard);
+  $('l3').innerHTML = renderList(manageRow);
 }
-const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 </script>
 </body>
 </html>
