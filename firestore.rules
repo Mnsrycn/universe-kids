@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'mansouriy499@gmail.com';
+    }
+
+    function roleDocExists() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function staffRole() {
+      return roleDocExists()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : 'none';
+    }
+
+    function activeStaff() {
+      return roleDocExists()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.active == true;
+    }
+
+    function isSecretary() {
+      return !isAdmin() && activeStaff() && staffRole() == 'secretary';
+    }
+
+    function canReadKindergarten() {
+      return isAdmin() || (activeStaff() && staffRole() == 'kindergarten') || isSecretary();
+    }
+
+    function canReadTutoring() {
+      return isAdmin() || (activeStaff() && staffRole() == 'tutoring') || isSecretary();
+    }
+
+    function canWriteAttendanceFor(mode) {
+      return isAdmin()
+        || isSecretary()
+        || (activeStaff()
+          && ((staffRole() == 'kindergarten' && mode == 'k')
+            || (staffRole() == 'tutoring' && mode == 's')));
+    }
+
+    match /users/{uid} {
+      // الموظف يستطيع قراءة وثيقة دوره فقط؛ لا يستطيع إنشاءها أو تغييرها.
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /children/{id} {
+      allow read: if canReadKindergarten();
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /tutoring/{id} {
+      allow read: if canReadTutoring();
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /attendance/{id} {
+      allow read: if isAdmin()
+        || isSecretary()
+        || (activeStaff()
+          && resource.data.mode == (staffRole() == 'kindergarten' ? 'k' : 's')
+          && staffRole() in ['kindergarten', 'tutoring']);
+
+      allow create: if request.resource.data.mode in ['k', 's']
+        && canWriteAttendanceFor(request.resource.data.mode);
+
+      allow update: if resource.data.mode in ['k', 's']
+        && request.resource.data.mode == resource.data.mode
+        && canWriteAttendanceFor(resource.data.mode);
+
+      allow delete: if resource.data.mode in ['k', 's']
+        && canWriteAttendanceFor(resource.data.mode);
+    }
+
+    match /payments/{id} {
+      allow read, create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /settings/{id} {
+      allow read: if isAdmin() || isSecretary();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // الملفات الصحية والشخصية وسجلات الاستلام والإدارة تبقى للمدير فقط.
+    match /meta/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /periodHistory/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /staff/{id} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
