@@ -269,7 +269,13 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
     }
     render();
-  } catch (e) { console.error(e); alert('تعذر تحميل صلاحيات الحساب. تحقق من وثيقة users في Firestore.'); await auth.signOut(); }
+  } catch (e) {
+    console.error('Universe Kids auth/role loading error:', e);
+    const code = e && e.code ? e.code : 'unknown';
+    const detail = code === 'permission-denied' ? 'رفضت قواعد Firestore قراءة بيانات الحساب أو إحدى مجموعاته.' : (e && e.message ? e.message : 'خطأ غير معروف');
+    alert('تعذر تحميل الحساب.\nرمز الخطأ: ' + code + '\nالتفاصيل: ' + detail + '\nيرجى مراجعة إعدادات Firebase مع المدير.');
+    await auth.signOut();
+  }
 });
 
 function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
