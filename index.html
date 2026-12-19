@@ -96,6 +96,7 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,420px)}dialog::ba
         <div class="two"><div><div class="sm">دوام كامل</div><input id="pr_full" type="number" inputmode="numeric"></div><div><div class="sm">نصف يوم</div><input id="pr_half" type="number" inputmode="numeric"></div></div>
         <div class="two"><div><div class="sm">الفطور</div><input id="pr_meal" type="number" inputmode="numeric"></div><div><div class="sm">دعم خصوصي (لكل مادة)</div><input id="pr_tut" type="number" inputmode="numeric"></div></div>
         <button class="go" onclick="savePrices()">حفظ الأسعار</button></div>
+      <div class="box"><button class="go" style="background:var(--teal)" onclick="exportCsv()">تصدير إلى Excel (نسخة احتياطية)</button></div>
       <div class="box" id="formK">
         <input id="kn" placeholder="اسم الطفل">
         <select id="kg"><option value="inf">الرضّع</option><option value="tam">التمهيدي</option><option value="tah">التحضيري</option></select>
@@ -105,6 +106,7 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,420px)}dialog::ba
         <input id="kd" type="date">
         <select id="kl"><option value="full">دوام كامل (يوم كامل)</option><option value="half">دوام جزئي (نصف يوم)</option></select>
         <div style="margin-bottom:8px"><label class="sm"><input id="km" type="checkbox" style="width:auto;margin:0 0 0 6px">مشترك في الفطور</label></div>
+        <input id="ko" placeholder="ملاحظات مهمة: حساسية، من يستلمه... (اختياري)">
         <input id="kp" type="tel" dir="ltr" placeholder="هاتف الولي (اختياري)">
         <button class="go" onclick="addKid()">إضافة طفل</button>
       </div>
@@ -201,8 +203,8 @@ function addKid() {
   const name = $('kn').value.trim(); if (!name) return;
   const g = $('kg').value, list = kidsIn(g);
   const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
-  db.collection('children').add({ name, g, num, target: +$('kt').value || 24, start: $('kd').value || today(), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked }).catch(fail);
-  $('kn').value = ''; $('kp').value = ''; $('km').checked = false; grp = g;
+  db.collection('children').add({ name, g, num, target: +$('kt').value || 24, start: $('kd').value || today(), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked, notes: $('ko').value.trim() }).catch(fail);
+  $('kn').value = ''; $('kp').value = ''; $('km').checked = false; $('ko').value = ''; grp = g;
 }
 function addTut() {
   const name = $('sn').value.trim(), subject = $('ss').value.trim(), year = $('sy').value;
@@ -223,7 +225,7 @@ function mark(id, st) {
 /* ---------- الأسعار والدفع (للمدير فقط) ---------- */
 const PL = { full: 'دوام كامل', half: 'نصف يوم' };
 const tt = it => PL[it.plan || 'full'] + (it.meal ? ' · فطور' : '');
-const tag = it => mode === 'k' ? `<br><span class="sm">${tt(it)}</span>` : '';
+const tag = it => mode === 'k' ? `<br><span class="sm">${tt(it)}</span>` + (it.notes ? `<br><span class="sm" style="color:var(--bad)">⚠ ${esc(it.notes)}</span>` : '') : '';
 const fmt = n => Number(n).toLocaleString('en-US') + ' د.ج';
 const pkey = it => it.id + '_' + it.start;
 function fee(it) {
@@ -234,25 +236,75 @@ function savePrices() {
   const o = {}; ['full', 'half', 'meal', 'tut'].forEach(k => o[k] = +$('pr_' + k).value || 0);
   db.collection('settings').doc('prices').set(o).then(() => alert('تم حفظ الأسعار')).catch(fail);
 }
+const paidOf = it => { const p = pays[pkey(it)]; return p ? (+(p.paid ?? p.amount) || 0) : 0; };
+const rest = it => Math.max(0, fee(it) - paidOf(it));
 function payRow(it) {
-  const f = fee(it), p = pays[pkey(it)]; if (!f) return '';
-  return `<div class="row sm" style="margin-top:4px"><span>${fmt(f)} · <b style="color:${p ? 'var(--ok)' : 'var(--bad)'}">${p ? 'مدفوع' : 'غير مدفوع'}</b></span>
-    <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>`;
+  const f = fee(it); if (!f) return '';
+  const g = paidOf(it), r = f - g;
+  const st = r <= 0 ? '<b style="color:var(--ok)">مدفوع</b>' : g ? `<b style="color:#c47b00">دفع ${fmt(g)} · متبقٍ ${fmt(r)}</b>` : '<b style="color:var(--bad)">غير مدفوع</b>';
+  return `<div class="row sm" style="margin-top:4px"><span>${fmt(f)} · ${st}</span><span>
+    ${r > 0 ? `<button class="lnk b" onclick="pay('${it.id}')">دفعة</button>` : ''}
+    ${g ? `<button class="lnk b" onclick="receipt('${it.id}')">وصل</button><button class="lnk" onclick="unpay('${it.id}')">إلغاء</button>` : ''}
+    ${r > 0 && it.phone ? `<button class="lnk b" onclick="wa('${it.id}','pay')">تذكير</button>` : ''}</span></div>`;
 }
+const cur = id => (mode === 'k' ? kids : tuts).find(x => x.id === id);
 function pay(id) {
-  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), ref = db.collection('payments').doc(pkey(it));
-  (pays[pkey(it)] ? ref.delete() : ref.set({ id, start: it.start, amount: fee(it), at: today() })).catch(fail);
+  const it = cur(id), v = prompt('المبلغ المدفوع الآن (د.ج):', rest(it)); if (v === null) return;
+  const n = Math.round(+v); if (!(n > 0)) return;
+  db.collection('payments').doc(pkey(it)).set({ id, start: it.start, paid: paidOf(it) + n, due: fee(it), at: today(), last: n }).catch(fail);
 }
+function unpay(id) { const it = cur(id); if (confirm('إلغاء كل دفعات هذا الشهر؟')) db.collection('payments').doc(pkey(it)).delete().catch(fail); }
 function totals() {
   const L = listNow(false).filter(it => fee(it)); if (!L.length) return '';
-  let tot = 0, got = 0; L.forEach(it => { const f = fee(it); tot += f; if (pays[pkey(it)]) got += f; });
-  const un = L.filter(it => !pays[pkey(it)]);
+  let tot = 0, got = 0; L.forEach(it => { tot += fee(it); got += Math.min(paidOf(it), fee(it)); });
+  const un = L.filter(it => rest(it) > 0);
   return `<div class="rem" style="background:#eafaf3;border-color:var(--ok)"><b>المتوقع ${fmt(tot)} · المحصّل ${fmt(got)} · المتبقي ${fmt(tot - got)}</b></div>`
-    + (un.length ? `<div class="rem" style="background:#fdecef;border-color:var(--bad)"><b>لم يدفعوا (${un.length})</b>${un.map(it => esc(it.name)).join('، ')}</div>` : '');
+    + (un.length ? `<div class="rem" style="background:#fdecef;border-color:var(--bad)"><b>لم يكتمل دفعهم (${un.length})</b>${un.map(it => esc(it.name) + ' (' + fmt(rest(it)) + ')').join('، ')}</div>` : '');
+}
+const waNum = p => { p = String(p).replace(/\D/g, ''); return p.startsWith('00') ? p.slice(2) : p.startsWith('0') ? '213' + p.slice(1) : p; };
+function wa(id, type) {
+  const it = cur(id); if (!it || !it.phone) return;
+  const msg = type === 'abs' ? `السلام عليكم، نعلمكم أن ${it.name} كان غائباً اليوم (${$('day').value}). نتمنى له السلامة.`
+    : `السلام عليكم، تذكير ودّي بخصوص رسوم ${it.name}: المتبقي ${fmt(rest(it))}. شكراً لكم.`;
+  window.open('https://wa.me/' + waNum(it.phone) + '?text=' + encodeURIComponent(msg), '_blank');
+}
+function receipt(id) {
+  const it = cur(id), f = fee(it), g = Math.min(paidOf(it), f), k = mode === 'k';
+  const rows = [[k ? 'اسم الطفل' : 'اسم التلميذ', it.name], k ? ['الفوج', G[gOf(it)].n + ' · ' + tt(it)] : ['السنة والمادة', it.year + ' · ' + it.subject],
+    ['الشهر ابتداءً من', it.start], ['المبلغ الشهري', fmt(f)], ['المدفوع', fmt(g)], ['المتبقي', fmt(f - g)], ['تاريخ الوصل', today()]];
+  const c = document.createElement('canvas'); c.width = 800; c.height = 600; const x = c.getContext('2d'), img = new Image();
+  img.onload = () => {
+    const F = (w, z) => w + ' ' + z + 'px Cairo, Tahoma, sans-serif';
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 800, 600); x.fillStyle = '#2b2d6e'; x.fillRect(0, 0, 800, 120);
+    x.drawImage(img, 30, 20, 80, 80); x.direction = 'rtl'; x.textAlign = 'right';
+    x.fillStyle = '#fff'; x.font = F(800, 42); x.fillText('وصل دفع', 770, 62);
+    x.fillStyle = '#ffc93c'; x.font = F(400, 24); x.fillText('Universe Kids', 770, 98);
+    rows.forEach((r, i) => { const y = 190 + i * 55;
+      x.fillStyle = '#6c6f98'; x.font = F(400, 26); x.textAlign = 'right'; x.fillText(r[0], 770, y);
+      x.fillStyle = '#22244f'; x.font = F(700, 28); x.textAlign = 'left'; x.fillText(r[1], 30, y);
+      x.fillStyle = '#e1e0f0'; x.fillRect(30, y + 16, 740, 2); });
+    x.fillStyle = '#16a39b'; x.textAlign = 'center'; x.font = F(700, 26); x.fillText('شكراً لثقتكم', 400, 580);
+    c.toBlob(b => {
+      const file = new File([b], 'receipt.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(() => {});
+      else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'receipt.png'; a.click(); }
+    });
+  };
+  img.src = 'icon-192.png';
+}
+function exportCsv() {
+  const m = mode, rows = [['القسم', 'الاسم', 'الفوج/السنة', 'المادة', 'الدوام', 'فطور', 'الهاتف', 'بداية الشهر', 'حضور', 'غياب', 'السعر', 'المدفوع', 'المتبقي', 'ملاحظات']];
+  mode = 'k'; kids.slice().sort(byNum).forEach(it => { const s = stats(it);
+    rows.push(['روضة', it.name, G[gOf(it)].n, '', PL[it.plan || 'full'], it.meal ? 'نعم' : 'لا', it.phone || '', it.start, s.p, s.a, fee(it), Math.min(paidOf(it), fee(it)), rest(it), it.notes || '']); });
+  mode = 's'; tuts.forEach(it => { const s = stats(it);
+    rows.push(['دعم خصوصي', it.name, it.year, it.subject, '', '', it.phone || '', it.start, s.p, s.a, fee(it), Math.min(paidOf(it), fee(it)), rest(it), '']); });
+  mode = m;
+  const csv = '\ufeff' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'universe-kids-' + today() + '.csv'; a.click();
 }
 
 /* ---------- أدوات ---------- */
-const ph = it => it.phone ? `<a href="tel:${esc(it.phone)}" style="text-decoration:none;align-self:center">📞</a>` : '';
+const ph = it => it.phone ? `<a href="tel:${esc(it.phone)}" style="text-decoration:none;align-self:center">📞</a>` + (att[it.id + '_' + $('day').value] === 'a' ? `<button class="lnk b" style="padding:0 2px" onclick="wa('${it.id}','abs')">💬</button>` : '') : '';
 function absDates(it) {
   const l = [];
   for (const k in att) if (k.startsWith(it.id + '_') && att[k] === 'a') { const d = k.slice(it.id.length + 1); if (d >= it.start) l.push(d); }
@@ -265,7 +317,7 @@ function allPresent() {
 }
 function report() {
   const t = listNow(false).map(it => { const s = stats(it);
-    return `${it.name}${mode === 's' ? ' (' + it.subject + ' - ' + it.year + ')' : ''}: ${s.p}/${it.target} ${mode === 'k' ? 'حضور' : 'حصص'}، غياب ${s.a}${s.p >= it.target ? ' ✅' : ''}${isAdmin && fee(it) && !pays[pkey(it)] ? ' — غير مدفوع' : ''}`; }).join('\n');
+    return `${it.name}${mode === 's' ? ' (' + it.subject + ' - ' + it.year + ')' : ''}: ${s.p}/${it.target} ${mode === 'k' ? 'حضور' : 'حصص'}، غياب ${s.a}${s.p >= it.target ? ' ✅' : ''}${isAdmin && fee(it) && rest(it) > 0 ? ' — متبقٍ ' + fmt(rest(it)) : ''}`; }).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('تم نسخ التقرير. الصقه في واتساب.')).catch(() => prompt('انسخ التقرير:', t));
 }
 function edit(id) {
@@ -274,13 +326,13 @@ function edit(id) {
     ? `<select id="e2">${Object.keys(G).map(g => `<option value="${g}" ${g === gOf(it) ? 'selected' : ''}>${G[g].n}</option>`).join('')}</select>`
     : `<select id="e2">${YEARS.map(y => `<option ${y === it.year ? 'selected' : ''}>${y}</option>`).join('')}</select><input id="e3" list="subs" value="${esc(it.subject)}">`)
     + `<input id="e4" type="number" value="${it.target}"><input id="e5" type="date" value="${it.start}"><input id="e6" type="tel" dir="ltr" placeholder="هاتف الولي" value="${esc(it.phone || '')}">`;
-  if (k) $('ef').insertAdjacentHTML('beforeend', `<select id="e7"><option value="full" ${it.plan !== 'half' ? 'selected' : ''}>دوام كامل (يوم كامل)</option><option value="half" ${it.plan === 'half' ? 'selected' : ''}>دوام جزئي (نصف يوم)</option></select><div style="margin-bottom:8px"><label class="sm"><input id="e8" type="checkbox" style="width:auto;margin:0 0 0 6px" ${it.meal ? 'checked' : ''}>مشترك في الفطور</label></div>`);
+  if (k) $('ef').insertAdjacentHTML('beforeend', `<select id="e7"><option value="full" ${it.plan !== 'half' ? 'selected' : ''}>دوام كامل (يوم كامل)</option><option value="half" ${it.plan === 'half' ? 'selected' : ''}>دوام جزئي (نصف يوم)</option></select><div style="margin-bottom:8px"><label class="sm"><input id="e8" type="checkbox" style="width:auto;margin:0 0 0 6px" ${it.meal ? 'checked' : ''}>مشترك في الفطور</label></div><input id="e9" placeholder="ملاحظات مهمة: حساسية، من يستلمه..." value="${esc(it.notes || '')}">`);
   $('dlg').showModal();
 }
 function saveEdit() {
   const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === editId);
   const u = { name: $('e1').value.trim() || it.name, target: +$('e4').value || it.target, start: $('e5').value || it.start, phone: $('e6').value.trim() };
-  if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
+  if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; u.notes = $('e9').value.trim(); }
   if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
   else { u.year = $('e2').value; u.subject = $('e3').value.trim() || it.subject;
     if (u.year !== it.year || u.subject !== it.subject) { const l = tuts.filter(t => t.year === u.year && t.subject === u.subject); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
