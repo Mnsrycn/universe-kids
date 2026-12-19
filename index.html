@@ -454,7 +454,7 @@ function monthCard(it, i) {
     <div class="bar"><i style="width:${pct}%"></i></div>
     <div class="row sm"><span>${mode === 'k' ? 'حضور' : 'حصص'} ${s.p} من ${it.target} · غياب ${s.a}</span><span>منذ ${it.start}</span></div>
     ${s.a ? `<div class="sm">أيام الغياب: ${absDates(it)}</div>` : ''}
-    ${isAdmin ? payRow(it) : ''}
+    ${canRecordPayments() ? payRow(it) : ''}
     ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
 }
 function manageRow(it, i) {
@@ -567,7 +567,7 @@ function printDashboard(){
 </style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
 }
 function receipt(id){
- if(!isAdmin)return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
+ if(!canRecordPayments())return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
  const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px}article{border:2px solid #333;padding:25px}p{line-height:2}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
 </style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
