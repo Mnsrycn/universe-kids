@@ -544,6 +544,7 @@ function openProfile(id){
  const hist=historyRows.filter(r=>r.childId===id&&r.kind==='children').sort((a,b)=>String(b.start).localeCompare(String(a.start)));
  const dates=Object.keys(att).filter(key=>key.startsWith(id+'_')&&key.slice(id.length+1)>=k.start&&key.slice(id.length+1)<=today()).sort().reverse();
  $('profileBody').innerHTML=`<div class="profile-head"><h2 style="margin:0">ملف الطفل — ${esc(k.name)}</h2><p>${esc(G[gOf(k)].n)} · ${esc(tt(k))} · رقم ${esc(k.num||'')}</p><div class="profile-grid"><div class="profile-stat"><strong>${st.p}</strong>حضور الفترة</div><div class="profile-stat"><strong>${st.a}</strong>غياب الفترة</div><div class="profile-stat"><strong>${payment?'مدفوع':'غير مدفوع'}</strong>الفترة الحالية</div></div></div>
+ <div class="actions"><button type="button" class="go secondary" onclick="openPickup(profileId)">الأشخاص المخولون بالاستلام</button></div>
  <div class="profile-tabs">${tabs.map(t=>`<button type="button" id="pt_${t[0]}" onclick="switchProfile('${t[0]}')">${t[1]}</button>`).join('')}</div>
  <form id="profileForm">${profileFields.map(([key,title,fields])=>`<div class="profile-pane" id="pp_${key}" hidden><h3>${title}</h3><div class="profile-grid">${fields.map(([f,l,t])=>`<label>${l}${t==='textarea'?`<textarea id="pf_${f}">${esc(p[f]||'')}</textarea>`:`<input id="pf_${f}" type="${t||'text'}" value="${esc(p[f]||'')}">`}</label>`).join('')}</div></div>`).join('')}
  <div class="profile-pane" id="pp_history" hidden><h3>الحساب والحضور</h3><p>هاتف الولي: ${esc(k.phone||'غير مسجل')}</p><p>بداية الفترة: ${esc(k.start)} · المبلغ: ${fmt(payment&&typeof payment.amount==='number'?payment.amount:((+prices[k.plan||'full']||0)+(k.meal?+prices.meal||0:0)))}</p><h4>الفترات المؤرشفة</h4>${hist.length?hist.map(r=>`<p>${esc(r.start)} — ${esc(r.end)} · حضور ${Number(r.present)||0} · غياب ${Number(r.absent)||0} · ${r.paid?'مدفوع':'غير مدفوع'}</p>`).join(''):'<p>لا توجد فترات مؤرشفة.</p>'}<h4>سجل الفترة الحالية</h4>${dates.length?dates.map(key=>`<p>${esc(key.slice(id.length+1))} · ${att[key]==='p'?'حاضر':'غائب'}</p>`).join(''):'<p>لا توجد سجلات.</p>'}</div>
@@ -560,5 +561,8 @@ $('exDate').value=today();$('exMonth').value=today().slice(0,7);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script src="extras.js"></script>
+<script src="pickup.js"></script>
+<script src="recap.js"></script>
+<script src="monthly.js"></script>
 </body>
 </html>
