@@ -1,15 +1,507 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>نجاح كيدز V5</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#22264a;font:16px Tahoma,Arial,sans-serif}header{background:#272b64;color:white;padding:22px}header h1{margin:0 0 6px}main{max-width:1200px;margin:auto;padding:16px}nav{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}button,input,select{font:inherit;padding:10px;border:1px solid #ccd1e0;border-radius:9px}button{cursor:pointer;background:white;color:#272b64}button.active,button.primary{background:#272b64;color:white}section,.tile{background:white;padding:16px;border-radius:14px;margin:10px 0;box-shadow:0 2px 10px #2221}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.tile{margin:0}.num{font-size:27px;color:#137f78;font-weight:bold;margin-top:8px}form{display:flex;flex-wrap:wrap;gap:8px}h2{margin:0 0 14px}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}td,th{text-align:right;padding:10px;border-bottom:1px solid #ddd}.notice{background:#fff1cf;padding:12px;border-radius:9px}.muted{color:#62677a}input,select{max-width:100%}button:focus-visible,input:focus-visible{outline:3px solid orange}.danger{color:#a31b36} .good{color:#137f78}
-</style></head><body><header><h1>روضة وأكاديمية النجاح</h1>Najah Kids · V5</header><main><p class="notice">نسخة محلية تجريبية مستقلة. لا تستعمل بيانات أطفال حقيقية. لا تتصل بـ Firebase، والبيانات محفوظة في هذا المتصفح فقط.</p><nav id="nav"></nav><div id="view"></div></main><script>
-const KEY='najah-v5-local';const empty=()=>({children:[],attendance:{},payments:[],staff:[],transport:[]});let db=empty();try{let d=JSON.parse(localStorage.getItem(KEY));if(d)db=d}catch(e){}let page='الرئيسية';const pages=['الرئيسية','الأطفال','الحضور','الاشتراكات','الموظفون','النقل','النسخ الاحتياطي'];const day=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};let date=day(),month=day().slice(0,7),search='';const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);function save(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){alert('تعذر الحفظ المحلي. صدّر نسخة احتياطية.')}render()}const opts=()=>db.children.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');const name=id=>db.children.find(c=>c.id===id)?.name||'غير معروف';const sum=arr=>arr.reduce((a,b)=>a+b.amount,0);const paid=id=>sum(db.payments.filter(p=>p.child===id&&p.month===month));const due=c=>Math.max(0,c.fee-paid(c.id));const att=()=>db.attendance[date]||{};const groups=['رعاية','تمهيدي','تحضيري','دروس دعم'];const groupOpts=()=>groups.map(g=>`<option>${g}</option>`).join('');const tile=(a,b)=>`<div class="tile">${a}<div class="num">${b}</div></div>`;const table=(heads,rows)=>`<div class="scroll"><table><thead><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${heads.length}">لا توجد بيانات</td></tr>`}</tbody></table></div>`;
-function render(){document.querySelector('#nav').innerHTML=pages.map(p=>`<button data-page="${p}" class="${page===p?'active':''}">${p}</button>`).join('');let v=document.querySelector('#view');if(page==='الرئيسية'){let a=att();v.innerHTML=`<h2>لوحة المتابعة</h2><p>${day()}</p><div class="stats">${tile('الأطفال',db.children.length)}${tile('حاضرون اليوم',Object.values(a).filter(x=>x==='حاضر').length)}${tile('غائبون اليوم',Object.values(a).filter(x=>x==='غائب').length)}${tile('مقبوض هذا الشهر',sum(db.payments.filter(p=>p.month===day().slice(0,7)))+' دج')}</div><section><h2>توزيع الأطفال</h2>${groups.map(g=>`<p>${g}: ${db.children.filter(c=>c.group===g).length}</p>`).join('')}</section>`}
-if(page==='الأطفال'){v.innerHTML=`<section><h2>تسجيل طفل</h2><form id="child"><input name="name" required placeholder="اسم الطفل"><select name="group">${groupOpts()}</select><input name="parent" placeholder="اسم الولي"><input name="phone" type="tel" placeholder="هاتف الولي"><input name="fee" type="number" min="0" step="1" required placeholder="الاشتراك الشهري دج"><button class="primary">إضافة</button></form></section><section><h2>قائمة الأطفال</h2><input id="search" placeholder="بحث بالاسم" value="${esc(search)}">${table(['الاسم','القسم','الولي','الهاتف','الاشتراك'],db.children.filter(c=>c.name.includes(search)).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.group)}</td><td>${esc(c.parent)}</td><td>${esc(c.phone)}</td><td>${c.fee} دج</td></tr>`).join(''))}</section>`}
-if(page==='الحضور'){v.innerHTML=`<section><h2>الحضور اليومي</h2><input type="date" id="date" value="${date}">${table(['الطفل','الحالة','تسجيل'],db.children.map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(att()[c.id]||'لم يسجل')}</td><td><button data-att="حاضر" data-id="${esc(c.id)}">حاضر</button> <button data-att="غائب" data-id="${esc(c.id)}">غائب</button> <button data-att="بعذر" data-id="${esc(c.id)}">بعذر</button></td></tr>`).join(''))}</section>`}
-if(page==='الاشتراكات'){v.innerHTML=`<section><h2>الدفعات الشهرية</h2><input id="month" type="month" value="${month}"><p>المتبقي حسب الاشتراك الشهري المسجل لكل طفل.</p><div class="stats">${tile('المقبوض',sum(db.payments.filter(p=>p.month===month))+' دج')}${tile('المتبقي',db.children.reduce((s,c)=>s+due(c),0)+' دج')}</div></section><section><form id="pay"><select name="child" required><option value="">اختر الطفل</option>${opts()}</select><input name="amount" type="number" min="1" step="1" required placeholder="المبلغ دج"><input name="date" type="date" value="${day()}" required><button class="primary">تسجيل دفعة</button></form></section><section>${table(['الطفل','الاشتراك','المدفوع','المتبقي'],db.children.map(c=>`<tr><td>${esc(c.name)}</td><td>${c.fee}</td><td>${paid(c.id)}</td><td>${due(c)}</td></tr>`).join(''))}</section><section><h2>سجل الدفعات</h2>${table(['الطفل','المبلغ','التاريخ'],db.payments.filter(p=>p.month===month).map(p=>`<tr><td>${esc(name(p.child))}</td><td>${p.amount}</td><td>${esc(p.date)}</td></tr>`).join(''))}</section>`}
-if(page==='الموظفون'){v.innerHTML=`<section><h2>الموظفون</h2><form id="staff"><input name="name" required placeholder="الاسم"><input name="role" required placeholder="الوظيفة"><button class="primary">إضافة</button></form></section><section>${table(['الاسم','الوظيفة'],db.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td></tr>`).join(''))}</section>`}
-if(page==='النقل'){v.innerHTML=`<section><h2>النقل المدرسي</h2><form id="transport"><select name="child" required><option value="">اختر الطفل</option>${opts()}</select><input name="route" required placeholder="المسار"><button class="primary">إضافة</button></form></section><section>${table(['الطفل','المسار'],db.transport.map(t=>`<tr><td>${esc(name(t.child))}</td><td>${esc(t.route)}</td></tr>`).join(''))}</section>`}
-if(page==='النسخ الاحتياطي'){v.innerHTML=`<section><h2>تصدير واستيراد</h2><p>النسخة تشمل البيانات المحلية. الاستيراد يستبدل البيانات الحالية بعد التأكيد.</p><button class="primary" id="export">تصدير JSON</button><p><input type="file" id="import" accept="application/json,.json"></p></section>`}}
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.dataset.page){page=b.dataset.page;search='';render()}if(b.dataset.att){db.attendance[date]??={};db.attendance[date][b.dataset.id]=b.dataset.att;save()}if(b.id==='export'){let u=URL.createObjectURL(new Blob([JSON.stringify({version:5,data:db},null,2)],{type:'application/json'}));let a=document.createElement('a');a.href=u;a.download='najah-backup-'+day()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}});
-document.addEventListener('change',async e=>{let t=e.target;if(t.id==='date'&&t.value){date=t.value;render()}if(t.id==='month'&&t.value){month=t.value;render()}if(t.id==='search'){search=t.value;render()}if(t.id==='import'&&t.files[0]){try{let o=JSON.parse(await t.files[0].text()),d=o.data;if(o.version!==5||!d||!Array.isArray(d.children)||!Array.isArray(d.payments)||!Array.isArray(d.staff)||!Array.isArray(d.transport)||!d.attendance||typeof d.attendance!=='object'||Array.isArray(d.attendance)||!d.children.every(c=>typeof c.id==='string'&&typeof c.name==='string'&&Number.isSafeInteger(c.fee)&&c.fee>=0)||!d.payments.every(p=>Number.isSafeInteger(p.amount)&&p.amount>0&&typeof p.month==='string'&&typeof p.child==='string'))throw Error();if(confirm('استبدال البيانات الحالية بالنسخة المستوردة؟')){db=d;save()}}catch(err){alert('ملف غير صالح أو غير متوافق مع V5')}t.value=''}});
-document.addEventListener('submit',e=>{e.preventDefault();let f=new FormData(e.target),val=k=>String(f.get(k)||'').trim();if(e.target.id==='child'){if(!val('name'))return;let fee=Number(val('fee'));if(!Number.isSafeInteger(fee)||fee<0)return;db.children.push({id:uid(),name:val('name'),group:val('group'),parent:val('parent'),phone:val('phone'),fee})}else if(e.target.id==='pay'){let amount=Number(val('amount'));if(!db.children.some(c=>c.id===val('child'))||!Number.isSafeInteger(amount)||amount<1||!val('date'))return;db.payments.push({id:uid(),child:val('child'),amount,date:val('date'),month})}else if(e.target.id==='staff'){if(!val('name')||!val('role'))return;db.staff.push({id:uid(),name:val('name'),role:val('role')})}else if(e.target.id==='transport'){if(!db.children.some(c=>c.id===val('child'))||!val('route'))return;db.transport.push({id:uid(),child:val('child'),route:val('route')})}else return;save()});render();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>روضة وأكاديمية النجاح | الإدارة</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="روضة وأكاديمية النجاح">
+<meta name="theme-color" content="#2b2d6e">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f2fa;--card:#fff;--ink:#22244f;--mute:#6c6f98;--navy:#2b2d6e;--teal:#16a39b;--sun:#ffc93c;--ok:#1f9d55;--bad:#e0556f;--line:#e1e0f0}
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header svg{width:44px;height:44px;flex:none}
+header .t{flex:1;line-height:1.2}
+header b{font-size:19px;font-weight:800;letter-spacing:.3px}
+header small{display:block;color:#b9bbe6;font-size:12px}
+.lnk{background:none;border:0;font:inherit;font-size:13px;padding:6px;color:var(--bad)}
+.lnk.b{color:var(--teal);font-weight:600}
+header .lnk{color:#cfd0f3}
+main{max-width:640px;margin:0 auto;padding:12px 12px 100px}
+.seg{display:flex;background:#e3e2f3;border-radius:14px;padding:4px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;padding:10px;border-radius:11px;font:inherit;font-weight:800;color:var(--mute)}
+.seg button.on{background:var(--navy);color:#fff}
+.chips{display:flex;gap:6px;margin-bottom:10px}
+.chips button{flex:1;border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 4px;font:inherit;font-weight:800;color:var(--mute);line-height:1.2}
+.chips button small{display:block;font-weight:400;font-size:12px}
+.chips button.on{color:#fff;border-color:transparent}
+.two{display:flex;gap:8px}
+input,select{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font:inherit;margin-bottom:8px;background:#fff;color:var(--ink)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.no{flex:none;width:32px;height:32px;border-radius:50%;color:#fff;font-weight:800;display:grid;place-items:center;font-size:14px}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.sm{font-size:13px;color:var(--mute)}
+.pa{display:flex;gap:6px;flex:none}
+.pa button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:7px 12px;font:inherit;font-weight:600;color:var(--mute)}
+.pa .p.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.pa .a.on{background:var(--bad);border-color:var(--bad);color:#fff}
+.bar{height:10px;background:#ebeaf6;border-radius:6px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.done{background:var(--sun);color:#3d2d00;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:800;flex:none}
+h3.yr{margin:16px 0 2px;font-size:17px;color:var(--navy);border-right:5px solid var(--sun);padding-right:8px}
+h4.sb{margin:8px 0 6px;font-size:14px;color:var(--mute)}
+.rem{background:#fff8de;border:1px solid var(--sun);border-radius:14px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.rem b{display:block;margin-bottom:4px}
+.empty{text-align:center;color:var(--mute);padding:26px 8px}
+button.go{width:100%;padding:12px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-weight:800}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:11px 4px;font:inherit;font-weight:600;color:var(--mute);position:relative}
+nav button.on{color:var(--navy);box-shadow:inset 0 3px 0 var(--sun)}
+nav i{position:absolute;top:5px;margin-right:-4px;background:var(--bad);color:#fff;font-style:normal;font-size:11px;border-radius:10px;padding:0 6px}
+#err{color:var(--bad);font-size:14px;min-height:20px}
+dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,420px)}dialog::backdrop{background:#0006}
+.two>div{flex:1}
+
+/* V3 dashboard */
+main{max-width:900px} nav{z-index:5;box-shadow:0 -3px 18px #22244f12} nav button{font-size:13px;min-height:52px} header{position:sticky;top:0;z-index:4} .box{box-shadow:0 2px 8px #22244f08} button{cursor:pointer} button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--teal);outline-offset:2px} .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.kpi{background:white;border:1px solid var(--line);border-radius:16px;padding:14px}.kpi strong{display:block;font-size:23px;color:var(--navy);overflow-wrap:anywhere}.kpi small{color:var(--mute)} .actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.actions button{flex:1}.secondary{background:#e3e2f3!important;color:var(--navy)!important}.sectionTitle{margin:12px 0 6px;color:var(--navy)}.financeLine{border-bottom:1px solid var(--line);padding:10px 0}.financeLine:last-child{border:0}.muted{color:var(--mute)} .danger{color:var(--bad)} .positive{color:var(--ok)} .pill{border-radius:20px;background:#e3e2f3;padding:3px 10px;font-size:12px}.wide{width:100%} @media(min-width:700px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}nav{justify-content:center}nav button{max-width:180px}} @media print{header,nav,.seg,#flt,.no-print{display:none!important}body{background:white;color:black}main{padding:0;max-width:none}.box,.kpi{box-shadow:none;break-inside:avoid}}
+
+/* Universe Kids — responsive workspace */
+:root{--bg:#f4f6fb;--card:#fff;--ink:#202c49;--mute:#66728b;--navy:#253263;--teal:#168d87;--sun:#ffcc68;--line:#e1e6ef;--ok:#16835f;--bad:#c74e65}
+body{background:var(--bg);font-family:Cairo,Tahoma,Arial,sans-serif}
+header{background:var(--navy);padding:14px 22px;min-height:76px;box-shadow:0 3px 16px #25326318}
+header b{font-family:Arial,sans-serif;font-size:23px;letter-spacing:.4px}
+header svg{width:52px;height:52px}
+header .lnk{border:1px solid #ffffff40;border-radius:12px;padding:8px 16px}
+main{max-width:1280px;padding:24px 24px 100px}
+.box,.kpi{border-radius:18px;border:1px solid var(--line);background:white;box-shadow:0 4px 16px #25326308;padding:16px}
+.kpi{position:relative;overflow:hidden;min-height:100px;border-top:4px solid #58c9bf}
+.kpi:nth-child(3n+2){border-top-color:#ffcc68}.kpi:nth-child(3n){border-top-color:#8b80df}
+.kpi strong{margin-top:8px;font-size:25px}
+.kpis{gap:14px;margin:20px 0}
+.sectionTitle{font-size:25px;margin:0 0 5px;color:var(--navy)}
+nav{z-index:10;box-shadow:0 -3px 20px #25326312}
+nav button{min-height:56px;display:flex;align-items:center;justify-content:center;gap:5px}
+.navico{font-size:21px;line-height:1}
+.navcaption{display:none}
+.seg{background:#e5e9f3;padding:5px;border-radius:16px;margin-bottom:18px}
+.seg button.on{background:var(--navy);box-shadow:0 3px 8px #25326325}
+input,select{border-radius:12px;padding:12px;background:#fff}
+button.go{border-radius:13px;padding:13px;background:var(--navy)}
+#login main{max-width:440px;margin:7vh auto;background:white;border:1px solid var(--line);border-radius:26px;padding:28px!important;box-shadow:0 16px 50px #25326315}
+#login .box{box-shadow:none;border:0;padding:8px}
+#login h2{font: bold 30px Arial;color:var(--navy)}
+@media(min-width:900px){
+ header{margin-right:250px;position:sticky;top:0}
+ #app>main{margin-right:250px;max-width:none;padding:30px 34px 50px}
+ nav{top:0;bottom:0;right:0;left:auto;width:250px;display:flex;flex-direction:column;justify-content:flex-start;gap:7px;padding:110px 14px 20px;background:#fff;border:0;border-left:1px solid var(--line);box-shadow:-4px 0 20px #25326308}
+ nav .navcaption{display:block;color:var(--mute);font-size:12px;padding:0 12px 8px}
+ nav button{max-width:none;justify-content:flex-start;gap:12px;border-radius:12px;padding:12px 16px;font-size:15px}
+ nav button.on{background:#e9edf9;box-shadow:inset -4px 0 0 #168d87;color:var(--navy)}
+ nav i{position:static;margin-right:auto}
+ .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:600px){main{padding:14px 10px 90px}header{padding:10px 12px;min-height:64px}header svg{width:42px;height:42px}header b{font-size:19px}.box{padding:11px}.pa button{padding:6px 8px}.kpi{padding:11px}.kpi strong{font-size:19px}nav button{flex-direction:column;font-size:11px;gap:2px}.navico{font-size:19px}.row{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+
+<div id="login" hidden>
+  <main style="padding-top:50px;text-align:center">
+    <svg id="bigLogo" viewBox="0 0 64 64" style="width:96px;height:96px"></svg>
+    <h2 style="margin:6px 0 16px">Universe Kids</h2><p>منصة إدارة الروضة والأكاديمية</p>
+    <div class="box" style="text-align:right">
+      <input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr">
+      <input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr">
+      <div id="err"></div>
+      <button class="go" onclick="doLogin()">دخول</button>
+    </div>
+  </main>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <svg id="logo" viewBox="0 0 64 64"></svg>
+    <div class="t"><b>Universe Kids</b><small id="role"></small></div>
+    <button class="lnk" onclick="auth.signOut()">خروج</button>
+  </header>
+  <main>
+    <section id="v5" hidden>
+      <h2 class="sectionTitle">لوحة الإدارة</h2>
+      <div class="sm">ملخص المؤسسة · الروضة والدعم الخصوصي</div>
+      <div id="dash"></div>
+      <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
+      <div id="dashDetail"></div>
+    </section>
+    <section id="v6" hidden>
+      <h2 class="sectionTitle">المصاريف</h2>
+      <div class="box"><label>تاريخ المصروف</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
+      <label>الشهر</label><input id="exMonth" type="month" onchange="renderExpenses()"><div id="expenseList"></div>
+    </section>
+    <div class="seg" id="modeSeg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
+    <div id="flt"></div>
+
+    <section id="v1"><input type="date" id="day" onchange="render()"><input id="q" type="search" placeholder="بحث بالاسم" oninput="render()">
+      <div id="sum" class="sm" style="margin:0 2px 8px"></div>
+      <button class="go" style="background:var(--ok);margin-bottom:8px" onclick="allPresent()">تسجيل الكل حاضر</button><div id="l1"></div></section>
+    <section id="v2" hidden><button class="go" style="margin-bottom:8px" onclick="report()">نسخ تقرير الشهر</button><div id="l2"></div></section>
+    <section id="v3" hidden>
+      <div class="box" id="priceBox"><b>الأسعار الشهرية (د.ج)</b>
+        <div class="sm" style="margin:2px 0 8px">لا يراها إلا المدير.</div>
+        <div class="two"><div><div class="sm">دوام كامل</div><input id="pr_full" type="number" inputmode="numeric"></div><div><div class="sm">نصف يوم</div><input id="pr_half" type="number" inputmode="numeric"></div></div>
+        <div class="two"><div><div class="sm">الفطور</div><input id="pr_meal" type="number" inputmode="numeric"></div><div><div class="sm">دعم خصوصي (لكل مادة)</div><input id="pr_tut" type="number" inputmode="numeric"></div></div>
+        <button class="go" onclick="savePrices()">حفظ الأسعار</button></div>
+      <div class="box" id="formK">
+        <input id="kn" placeholder="اسم الطفل">
+        <select id="kg"><option value="inf">الرضّع</option><option value="tam">التمهيدي</option><option value="tah">التحضيري</option></select>
+        <input id="kt" type="number" inputmode="numeric" value="24" placeholder="أيام الحضور لاكتمال الشهر">
+        <div class="sm" style="margin-bottom:8px">الرقم الأخير: عدد أيام الحضور المطلوبة ليكتمل الشهر.</div>
+        <div class="sm">تاريخ التسجيل (بداية الشهر)</div>
+        <input id="kd" type="date">
+        <select id="kl"><option value="full">دوام كامل (يوم كامل)</option><option value="half">دوام جزئي (نصف يوم)</option></select>
+        <div style="margin-bottom:8px"><label class="sm"><input id="km" type="checkbox" style="width:auto;margin:0 0 0 6px">مشترك في الفطور</label></div>
+        <input id="kp" type="tel" dir="ltr" placeholder="هاتف الولي (اختياري)">
+        <button class="go" onclick="addKid()">إضافة طفل</button>
+      </div>
+      <div class="box" id="formS" hidden>
+        <input id="sn" placeholder="اسم التلميذ">
+        <select id="sy"></select>
+        <input id="ss" list="subs" placeholder="المادة (مثال: رياضيات)">
+        <datalist id="subs"><option value="رياضيات"><option value="فيزياء"><option value="علوم"><option value="عربية"><option value="فرنسية"><option value="إنجليزية"><option value="تاريخ وجغرافيا"></datalist>
+        <input id="st" type="number" inputmode="numeric" value="8" placeholder="عدد الحصص لاكتمال الشهر">
+        <div class="sm" style="margin-bottom:8px">الرقم الأخير: عدد الحصص المطلوبة ليكتمل الشهر. أضف التلميذ مرة لكل مادة.</div>
+        <div class="sm">تاريخ التسجيل (بداية الشهر)</div>
+        <input id="sd" type="date">
+        <input id="sp" type="tel" dir="ltr" placeholder="هاتف الولي (اختياري)">
+        <button class="go" onclick="addTut()">إضافة تلميذ</button>
+      </div>
+      <div id="l3"></div>
+    </section>
+    <section id="v4" hidden><div class="box"><b>أرشيف الفترات</b><div class="sm">الفترات التي تم تجديدها فقط.</div></div><div id="l4"></div></section>
+  </main>
+  <dialog id="dlg"><div id="ef"></div><div class="two"><button class="go" onclick="saveEdit()">حفظ</button><button class="go" style="background:#8b8eb5" onclick="$('dlg').close()">إلغاء</button></div></dialog>
+  <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
+    <button id="n5" hidden onclick="nav(5)"><span class="navico">▦</span> لوحة التحكم</button>
+    <button id="n6" hidden onclick="nav(6)"><span class="navico">◈</span> المصاريف</button><button id="n4" hidden onclick="nav(4)"><span class="navico">▤</span>الأرشيف</button>
+    <button id="n1" class="on" onclick="nav(1)"><span class="navico">✓</span>الحضور</button>
+    <button id="n2" onclick="nav(2)"><span class="navico">◷</span>الشهر<i id="bdg" hidden></i></button>
+    <button id="n3" onclick="nav(3)"><span class="navico">♙</span>التسجيل</button>
+  </nav>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth(), db = firebase.firestore();
+const $ = id => document.getElementById(id);
+const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
+const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
+const TC = '#2b2d6e';
+let expenses = [];
+let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
+
+const OLD_LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
+const LOGO = `<rect x="2" y="2" width="96" height="96" rx="26" fill="#253263"/><circle cx="50" cy="48" r="24" fill="#58c9bf"/><path d="M17 60 Q42 78 83 37" fill="none" stroke="#ffcc68" stroke-width="6" stroke-linecap="round"/><path d="M39 44v3m22-3v3" stroke="#253263" stroke-width="4" stroke-linecap="round"/><path d="M43 54q7 8 14 0" fill="none" stroke="#253263" stroke-width="3" stroke-linecap="round"/><path d="m74 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffcc68"/>`;
+$('logo').setAttribute('viewBox','0 0 100 100'); $('bigLogo').setAttribute('viewBox','0 0 100 100');
+$('logo').innerHTML = LOGO; $('bigLogo').innerHTML = LOGO;
+
+const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+$('day').value = today(); $('kd').value = today(); $('sd').value = today();
+$('sy').innerHTML = YEARS.map(y => `<option>${y}</option>`).join('');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fail = e => alert('تعذّر الحفظ: ' + e.message);
+
+function doLogin() {
+  $('err').textContent = '';
+  auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
+    .catch(() => $('err').textContent = 'البريد أو كلمة المرور غير صحيحة، أو النطاق غير مضاف في Firebase.');
+}
+auth.onAuthStateChanged(u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  $('login').hidden = !!u; $('app').hidden = !u; isAdmin = !!u && u.email === ADMIN_EMAIL; view = isAdmin ? 5 : 1; pays = {}; prices = {};
+  if (!u) { kids = []; tuts = []; att = {}; historyRows = []; expenses = []; return; }
+  unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+  unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+  unsubs.push(db.collection('attendance').onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
+  if (isAdmin) {
+    unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
+    unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
+    unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
+    unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
+  }
+});
+
+function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
+function nav(n) { view = n; render(); }
+
+/* ---------- البيانات ---------- */
+const gOf = k => k.g || 'tam';
+const byNum = (a, b) => (a.num || 9999) - (b.num || 9999) || String(a.name).localeCompare(b.name, 'ar');
+function kidsIn(g) { return kids.filter(k => gOf(k) === g).sort(byNum); }
+function tutsFiltered() {
+  return tuts.filter(t => (!yf || t.year === yf) && (!sf || t.subject === sf))
+    .sort((a, b) => YEARS.indexOf(a.year) - YEARS.indexOf(b.year) || a.subject.localeCompare(b.subject, 'ar') || byNum(a, b));
+}
+function stats(it) {
+  let p = 0, a = 0;
+  for (const key in att) {
+    if (!key.startsWith(it.id + '_') || key.slice(it.id.length + 1) < it.start) continue;
+    if (att[key] !== 'p' && att[key] !== 'a') continue;
+    if (key.slice(it.id.length + 1) > today()) continue;
+    att[key] === 'p' ? p++ : a++;
+  }
+  return { p, a };
+}
+function listNow(f = true) {
+  const l = mode === 'k' ? kidsIn(grp) : tutsFiltered(), q = view === 1 ? $('q').value.trim() : '';
+  return f && q ? l.filter(it => it.name.includes(q)) : l;
+}
+
+/* ---------- إضافة وتعديل ---------- */
+function addKid() {
+  const name = $('kn').value.trim(); if (!name) return;
+  const g = $('kg').value, list = kidsIn(g);
+  const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
+  db.collection('children').add({ name, g, num, target: Math.max(1, Math.floor(+$('kt').value || 24)), start: $('kd').value || today(), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked }).catch(fail);
+  $('kn').value = ''; $('kp').value = ''; $('km').checked = false; grp = g;
+}
+function addTut() {
+  const name = $('sn').value.trim(), subject = $('ss').value.trim(), year = $('sy').value;
+  if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
+  const list = tuts.filter(t => t.year === year && t.subject === subject);
+  const num = Math.max(list.length, ...list.map(t => t.num || 0)) + 1;
+  db.collection('tutoring').add({ name, year, subject, num, target: Math.max(1, Math.floor(+$('st').value || 8)), start: $('sd').value || today(), phone: $('sp').value.trim() }).catch(fail);
+  $('sn').value = ''; $('sp').value = '';
+}
+const coll = () => mode === 'k' ? 'children' : 'tutoring';
+function del(id) { if (confirm('حذف نهائي؟')) db.collection(coll()).doc(id).delete().catch(fail); }
+async function renew(id) {
+  if (!isAdmin) return;
+  const kind = coll(), it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
+  if (!it) return;
+  const next = today();
+  if (next <= it.start) { alert('تاريخ البداية هو اليوم أو بعده بالفعل.'); return; }
+  if (!confirm('أرشفة الفترة الحالية وبدء فترة جديدة من اليوم؟')) return;
+  const st = stats(it), oldStart = it.start, amount = fee(it), payment = pays[pkey(it)] || null;
+  const ref = db.collection(kind).doc(id);
+  const archive = db.collection('periodHistory').doc(id + '_' + oldStart);
+  try {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || snap.data().start !== oldStart) throw new Error('تم تعديل الفترة مسبقًا. أعد المحاولة.');
+      tx.set(archive, { childId: id, kind, name: it.name, year: it.year || '', subject: it.subject || '',
+        start: oldStart, end: next, present: st.p, absent: st.a, target: it.target,
+        amount: payment && typeof payment.amount === 'number' ? payment.amount : amount,
+        paid: !!payment, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
+      tx.update(ref, { start: next });
+    });
+    alert('تمت أرشفة الفترة وبدء فترة جديدة.');
+  } catch(e) { fail(e); }
+}
+function mark(id, st) {
+  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
+  if (!it || !$('day').value || $('day').value < it.start || $('day').value > today()) {
+    alert('اختر تاريخًا من بداية الشهر إلى اليوم.'); return;
+  }
+  const key = id + '_' + $('day').value, ref = db.collection('attendance').doc(key);
+  (att[key] === st ? ref.delete() : ref.set({ childId: id, date: $('day').value, status: st })).catch(fail);
+}
+
+/* ---------- الأسعار والدفع (للمدير فقط) ---------- */
+const PL = { full: 'دوام كامل', half: 'نصف يوم' };
+const tt = it => PL[it.plan || 'full'] + (it.meal ? ' · فطور' : '');
+const tag = it => mode === 'k' ? `<br><span class="sm">${tt(it)}</span>` : '';
+const fmt = n => Number(n).toLocaleString('en-US') + ' د.ج';
+const pkey = it => it.id + '_' + it.start;
+function fee(it) {
+  if (!isAdmin) return 0;
+  return mode === 'k' ? (+prices[it.plan || 'full'] || 0) + (it.meal ? +prices.meal || 0 : 0) : (+prices.tut || 0);
+}
+function savePrices() {
+  const o = {}; ['full', 'half', 'meal', 'tut'].forEach(k => o[k] = Math.max(0, +$('pr_' + k).value || 0));
+  db.collection('settings').doc('prices').set(o).then(() => alert('تم حفظ الأسعار')).catch(fail);
+}
+function payRow(it) {
+  const p = pays[pkey(it)], f = p && typeof p.amount === 'number' ? p.amount : fee(it); if (!f && !p) return '';
+  return `<div class="row sm" style="margin-top:4px"><span>${fmt(f)} · <b style="color:${p ? 'var(--ok)' : 'var(--bad)'}">${p ? 'مدفوع' : 'غير مدفوع'}</b></span>
+    <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}`;
+}
+function pay(id) {
+  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), ref = db.collection('payments').doc(pkey(it));
+  (pays[pkey(it)] ? ref.delete() : ref.set({ id, start: it.start, amount: fee(it), at: today() })).catch(fail);
+}
+function totals() {
+  const L = listNow(false).filter(it => fee(it)); if (!L.length) return '';
+  let tot = 0, got = 0; L.forEach(it => { const f = fee(it); tot += f; if (pays[pkey(it)]) got += typeof pays[pkey(it)].amount === 'number' ? pays[pkey(it)].amount : f; });
+  const un = L.filter(it => !pays[pkey(it)]);
+  return `<div class="rem" style="background:#eafaf3;border-color:var(--ok)"><b>المتوقع ${fmt(tot)} · المحصّل ${fmt(got)} · المتبقي ${fmt(tot - got)}</b></div>`
+    + (un.length ? `<div class="rem" style="background:#fdecef;border-color:var(--bad)"><b>لم يدفعوا (${un.length})</b>${un.map(it => esc(it.name)).join('، ')}</div>` : '');
+}
+
+/* ---------- أدوات ---------- */
+const ph = it => it.phone ? `<a href="tel:${esc(it.phone)}" style="text-decoration:none;align-self:center">📞</a>` : '';
+function absDates(it) {
+  const l = [];
+  for (const k in att) if (k.startsWith(it.id + '_') && att[k] === 'a') { const d = k.slice(it.id.length + 1); if (d >= it.start) l.push(d); }
+  return l.sort().slice(-6).map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ');
+}
+function allPresent() {
+  const d = $('day').value, b = db.batch(); let n = 0;
+  if (!d || d > today()) { alert('اختر تاريخًا صحيحًا غير مستقبلي.'); return; }
+  listNow().forEach(it => { if (d < it.start) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p' }); n++; } });
+  if (n && confirm('تسجيل ' + n + ' حاضر؟')) b.commit().catch(fail);
+}
+function report() {
+  const t = listNow(false).map(it => { const s = stats(it);
+    return `${it.name}${mode === 's' ? ' (' + it.subject + ' - ' + it.year + ')' : ''}: ${s.p}/${it.target} ${mode === 'k' ? 'حضور' : 'حصص'}، غياب ${s.a}${s.p >= it.target ? ' ✅' : ''}${isAdmin && fee(it) && !pays[pkey(it)] ? ' — غير مدفوع' : ''}`; }).join('\n');
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('تم نسخ التقرير. الصقه في واتساب.')).catch(() => prompt('انسخ التقرير:', t));
+}
+function edit(id) {
+  const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === id); editId = id;
+  $('ef').innerHTML = `<input id="e1" value="${esc(it.name)}">` + (k
+    ? `<select id="e2">${Object.keys(G).map(g => `<option value="${g}" ${g === gOf(it) ? 'selected' : ''}>${G[g].n}</option>`).join('')}</select>`
+    : `<select id="e2">${YEARS.map(y => `<option ${y === it.year ? 'selected' : ''}>${y}</option>`).join('')}</select><input id="e3" list="subs" value="${esc(it.subject)}">`)
+    + `<input id="e4" type="number" value="${it.target}"><input id="e5" type="date" value="${it.start}"><input id="e6" type="tel" dir="ltr" placeholder="هاتف الولي" value="${esc(it.phone || '')}">`;
+  if (k) $('ef').insertAdjacentHTML('beforeend', `<select id="e7"><option value="full" ${it.plan !== 'half' ? 'selected' : ''}>دوام كامل (يوم كامل)</option><option value="half" ${it.plan === 'half' ? 'selected' : ''}>دوام جزئي (نصف يوم)</option></select><div style="margin-bottom:8px"><label class="sm"><input id="e8" type="checkbox" style="width:auto;margin:0 0 0 6px" ${it.meal ? 'checked' : ''}>مشترك في الفطور</label></div>`);
+  $('dlg').showModal();
+}
+function saveEdit() {
+  const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === editId);
+  const u = { name: $('e1').value.trim() || it.name, target: Math.max(1, Math.floor(+$('e4').value || it.target)), start: $('e5').value || it.start, phone: $('e6').value.trim() };
+  if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
+  if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
+  else { u.year = $('e2').value; u.subject = $('e3').value.trim() || it.subject;
+    if (u.year !== it.year || u.subject !== it.subject) { const l = tuts.filter(t => t.year === u.year && t.subject === u.subject); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
+  db.collection(coll()).doc(editId).update(u).then(() => { if (k) grp = u.g; $('dlg').close(); }).catch(fail);
+}
+
+/* ---------- العرض ---------- */
+const color = () => mode === 'k' ? G[grp].c : TC;
+function grouped(list, fn) {
+  let out = '', y = null, s = null, i = 0;
+  list.forEach(t => {
+    if (t.year !== y) { y = t.year; s = null; out += `<h3 class="yr">${esc(y)}</h3>`; }
+    if (t.subject !== s) { s = t.subject; i = 0; out += `<h4 class="sb">${esc(s)}</h4>`; }
+    out += fn(t, ++i);
+  });
+  return out;
+}
+const num = (it, i) => `<span class="no" style="background:${color()}">${it.num || i}</span>`;
+function attRow(it, i) {
+  const s = att[it.id + '_' + $('day').value];
+  return `<div class="box row"><span class="who">${num(it, i)}<span style="min-width:0"><span class="name">${esc(it.name)}</span>${tag(it)}</span></span>
+    <span class="pa">${ph(it)}<button class="p ${s === 'p' ? 'on' : ''}" onclick="mark('${it.id}','p')">حاضر</button>
+    <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${it.id}','a')">غائب</button></span></div>`;
+}
+function monthCard(it, i) {
+  const s = stats(it), pct = Math.min(100, Math.round(s.p / it.target * 100)), full = s.p >= it.target;
+  return `<div class="box"><div class="row"><span class="who">${num(it, i)}<span style="min-width:0"><span class="name">${esc(it.name)}</span>${tag(it)}</span></span>
+    ${full ? '<span class="done">اكتمل الشهر</span>' : ''}</div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="row sm"><span>${mode === 'k' ? 'حضور' : 'حصص'} ${s.p} من ${it.target} · غياب ${s.a}</span><span>منذ ${it.start}</span></div>
+    ${s.a ? `<div class="sm">أيام الغياب: ${absDates(it)}</div>` : ''}
+    ${isAdmin ? payRow(it) : ''}
+    ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
+}
+function manageRow(it, i) {
+  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
+    <span><button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
+}
+function renderList(fn) {
+  const list = listNow();
+  if (!list.length) return `<div class="empty">${mode === 'k' ? 'لا يوجد أطفال في هذا القسم.' : 'لا يوجد تلاميذ بعد.'} أضفهم من تبويب «التسجيل».</div>`;
+  return mode === 'k' ? list.map((k, i) => fn(k, i + 1)).join('') : grouped(list, fn);
+}
+
+function render() {
+  if ($('app').hidden) return;
+  $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !isAdmin; $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && view >= 3) view = 1;
+  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('modeSeg').hidden = view >= 5; $('flt').hidden = view >= 5;
+  if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
+  $('role').textContent = isAdmin ? 'المدير' : 'معلمة';
+  if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
+  $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
+  [1, 2, 3, 4].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
+  $('day').hidden = view !== 1;
+  $('formK').hidden = mode !== 'k'; $('formS').hidden = mode !== 's';
+
+  // الفرز
+  if (mode === 'k') {
+    $('flt').innerHTML = '<div class="chips">' + Object.keys(G).map(g =>
+      `<button class="${g === grp ? 'on' : ''}" style="${g === grp ? 'background:' + G[g].c : ''}" onclick="grp='${g}';render()">${G[g].n}<small>${kidsIn(g).length} طفل</small></button>`).join('') + '</div>';
+  } else {
+    const ys = YEARS.filter(y => tuts.some(t => t.year === y));
+    const ss = [...new Set(tuts.filter(t => !yf || t.year === yf).map(t => t.subject))].sort((a, b) => a.localeCompare(b, 'ar'));
+    if (sf && !ss.includes(sf)) sf = '';
+    $('flt').innerHTML = `<div class="two"><select onchange="yf=this.value;render()"><option value="">كل السنوات</option>${ys.map(y => `<option ${y === yf ? 'selected' : ''}>${y}</option>`).join('')}</select>
+      <select onchange="sf=this.value;render()"><option value="">كل المواد</option>${ss.map(s => `<option ${s === sf ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></div>`;
+  }
+
+  const L = listNow(false), d = $('day').value; let p = 0, a = 0;
+  L.forEach(it => { const v = att[it.id + '_' + d]; v === 'p' ? p++ : v === 'a' && a++; });
+  $('sum').textContent = `حاضر ${p} · غائب ${a} · لم يُسجَّل ${L.length - p - a}`;
+  $('l1').innerHTML = renderList(attRow);
+
+  // تذكير
+  const due = listNow(false).filter(it => stats(it).p >= it.target);
+  const bdg = $('bdg'); bdg.hidden = !due.length; bdg.textContent = due.length;
+  const rem = due.length ? `<div class="rem"><b>تذكير: اكتمل شهر ${due.length}</b>${due.map(it => esc(it.name) + (mode === 's' ? ' (' + esc(it.subject) + ' - ' + esc(it.year) + ')' : '')).join('، ')}. حان وقت تجديد الشهر.</div>` : '';
+  $('l2').innerHTML = (isAdmin ? totals() : '') + rem + renderList(monthCard);
+  $('l3').innerHTML = renderList(manageRow);
+  if (isAdmin && view === 4) {
+    const rows = historyRows.filter(r => r.kind === coll()).sort((a,b) => b.start.localeCompare(a.start));
+    $('l4').innerHTML = rows.length ? rows.map(r => `<div class="box"><b>${esc(r.name)}</b>
+      <div class="sm">${esc(r.year || '')} ${esc(r.subject || '')} · ${esc(r.start)} إلى ${esc(r.end)}</div>
+      <div>حضور ${Number(r.present)||0} / ${Number(r.target)||0} · غياب ${Number(r.absent)||0}</div>
+      <div class="sm">${fmt(r.amount || 0)} · ${r.paid ? 'مدفوع' : 'غير مدفوع'}</div></div>`).join('') : '<div class="empty">لا توجد فترات مؤرشفة بعد.</div>';
+  }
+}
+
+// V3: financial overview is based on recorded payments, not estimated cash receipts.
+function dashboardData() {
+  const all = [...kids,...tuts], day = today();
+  const present = all.filter(it => att[it.id+'_'+day] === 'p').length;
+  const absent = all.filter(it => att[it.id+'_'+day] === 'a').length;
+  const month = day.slice(0,7);
+  const received = Object.values(pays).filter(p => (p.at||'').slice(0,7)===month).reduce((a,p)=>a+(Number(p.amount)||0),0);
+  const spent = expenses.filter(e => (e.date||'').slice(0,7)===month).reduce((a,e)=>a+(Number(e.amount)||0),0);
+  const due = all.filter(it => !pays[pkey(it)] && feeFor(it)>0);
+  return {all,present,absent,month,received,spent,due,owed:due.reduce((a,it)=>a+feeFor(it),0)};
+}
+function feeFor(it) {
+  if (kids.some(k=>k.id===it.id)) return (+prices[it.plan||'full']||0)+(it.meal?+prices.meal||0:0);
+  return +prices.tut||0;
+}
+function kpi(label,value){return `<div class="kpi"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`;}
+function renderDashboard(){
+ if(!isAdmin)return; const d=dashboardData();
+ $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
+ $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
+}
+function renderExpenses(){
+ if(!isAdmin)return; if(!$('exMonth').value)$('exMonth').value=today().slice(0,7);
+ const rows=expenses.filter(e=>(e.date||'').slice(0,7)===$('exMonth').value).sort((a,b)=>b.date.localeCompare(a.date));
+ $('expenseList').innerHTML=`<div class="box"><b>إجمالي الشهر: ${fmt(rows.reduce((a,e)=>a+(+e.amount||0),0))}</b>${rows.map(e=>`<div class="financeLine row"><span>${esc(e.name)}<br><small>${esc(e.cat)} · ${esc(e.date)} · ${fmt(e.amount)}</small></span><button class="lnk" onclick="removeExpense('${e.id}')">حذف</button></div>`).join('')||'<p class="sm">لا توجد مصاريف مسجلة.</p>'}</div>`;
+}
+async function addExpense(){
+ if(!isAdmin)return; const name=$('exName').value.trim(),date=$('exDate').value||today(),amount=Number($('exAmount').value),cat=$('exCat').value;
+ if(!name||!date||!Number.isFinite(amount)||amount<=0){alert('أدخل البيان والتاريخ والمبلغ الصحيح.');return;}
+ try{await db.collection('meta').add({type:'expense',name,date,amount,cat});$('exName').value='';$('exAmount').value='';$('exMonth').value=date.slice(0,7);renderExpenses();}catch(e){fail(e);}
+}
+function removeExpense(id){if(isAdmin&&confirm('حذف هذا المصروف نهائيًا؟'))db.collection('meta').doc(id).delete().catch(fail);}
+function printDashboard(){
+ if(!isAdmin)return; const d=dashboardData(); const w=window.open('','_blank'); if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}</style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
+}
+function receipt(id){
+ if(!isAdmin)return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
+ const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px}article{border:2px solid #333;padding:25px}p{line-height:2}</style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
+}
+$('exDate').value=today();$('exMonth').value=today().slice(0,7);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
