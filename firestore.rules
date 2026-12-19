@@ -46,6 +46,13 @@ service cloud.firestore {
             || (staffRole() == 'tutoring' && mode == 's')));
     }
 
+    function attendanceChildMatches(mode, childId) {
+      return mode == 'k'
+        ? exists(/databases/$(database)/documents/children/$(childId))
+        : mode == 's'
+          && exists(/databases/$(database)/documents/tutoring/$(childId));
+    }
+
     match /users/{uid} {
       // الموظف يستطيع قراءة وثيقة دوره فقط؛ لا يستطيع إنشاءها أو تغييرها.
       allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
@@ -71,11 +78,17 @@ service cloud.firestore {
           && staffRole() in ['kindergarten', 'tutoring']);
 
       allow create: if request.resource.data.mode in ['k', 's']
-        && canWriteAttendanceFor(request.resource.data.mode);
+        && canWriteAttendanceFor(request.resource.data.mode)
+        && attendanceChildMatches(request.resource.data.mode, request.resource.data.childId);
 
-      allow update: if resource.data.mode in ['k', 's']
-        && request.resource.data.mode == resource.data.mode
-        && canWriteAttendanceFor(resource.data.mode);
+      // Legacy attendance documents had no mode. They can be upgraded only
+      // when the child exists in the matching collection and the actor may
+      // write attendance for that section.
+      allow update: if request.resource.data.mode in ['k', 's']
+        && canWriteAttendanceFor(request.resource.data.mode)
+        && attendanceChildMatches(request.resource.data.mode, request.resource.data.childId)
+        && (!(resource.data.mode in ['k', 's'])
+          || request.resource.data.mode == resource.data.mode);
 
       allow delete: if resource.data.mode in ['k', 's']
         && canWriteAttendanceFor(resource.data.mode);
