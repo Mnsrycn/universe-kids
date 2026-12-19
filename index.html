@@ -210,6 +210,13 @@ const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','ال
 const TC = '#2b2d6e';
 let expenses = [], tasks = [], profiles = {};
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
+let userRole = 'none', roleReady = false;
+const isSecretary = () => userRole === 'secretary';
+const canManageRoster = () => isAdmin || isSecretary();
+const canRecordPayments = () => isAdmin || isSecretary();
+const canUseKindergarten = () => isAdmin || isSecretary() || userRole === 'kindergarten';
+const canUseTutoring = () => isAdmin || isSecretary() || userRole === 'tutoring';
+const roleMode = () => userRole === 'kindergarten' ? 'k' : userRole === 'tutoring' ? 's' : '';
 
 const OLD_LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
 const LOGO = `<rect x="2" y="2" width="96" height="96" rx="26" fill="#253263"/><circle cx="50" cy="48" r="24" fill="#58c9bf"/><path d="M17 60 Q42 78 83 37" fill="none" stroke="#ffcc68" stroke-width="6" stroke-linecap="round"/><path d="M39 44v3m22-3v3" stroke="#253263" stroke-width="4" stroke-linecap="round"/><path d="M43 54q7 8 14 0" fill="none" stroke="#253263" stroke-width="3" stroke-linecap="round"/><path d="m74 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffcc68"/>`;
@@ -227,22 +234,42 @@ function doLogin() {
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
     .catch(() => $('err').textContent = 'البريد أو كلمة المرور غير صحيحة، أو النطاق غير مضاف في Firebase.');
 }
-auth.onAuthStateChanged(u => {
+auth.onAuthStateChanged(async u => {
   unsubs.forEach(f => f()); unsubs = [];
-  $('login').hidden = !!u; $('app').hidden = !u; isAdmin = !!u && u.email === ADMIN_EMAIL; view = isAdmin ? 5 : 1; pays = {}; prices = {};
-  if (!u) { extraRows=[]; kids = []; tuts = []; att = {}; historyRows = []; expenses = []; tasks = []; profiles = {}; return; }
-  unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
-  unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
-  unsubs.push(db.collection('attendance').onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
-  if (isAdmin) {
-    initExtras();
-    unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()}); }, fail));
-    unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
-    unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
-    unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
-    unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
-    unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
-  }
+  $('login').hidden = !!u; $('app').hidden = !u;
+  isAdmin = !!u && u.email === ADMIN_EMAIL; roleReady = false;
+  userRole = isAdmin ? 'admin' : 'none'; view = isAdmin ? 5 : 1; pays = {}; prices = {};
+  kids = []; tuts = []; att = {}; profiles = {}; historyRows = []; expenses = []; tasks = [];
+  if (!u) { extraRows=[]; return; }
+  try {
+    if (!isAdmin) {
+      const roleSnap = await db.collection('users').doc(u.uid).get();
+      const data = roleSnap.exists ? roleSnap.data() : {};
+      if (!roleSnap.exists || data.active !== true || !['kindergarten','tutoring','secretary'].includes(data.role)) {
+        alert('هذا الحساب غير مفعّل في النظام. يرجى التواصل مع المدير.');
+        await auth.signOut(); return;
+      }
+      userRole = data.role;
+    }
+    roleReady = true; mode = roleMode() || 'k'; view = isAdmin ? 5 : 1;
+    if (canUseKindergarten()) unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+    if (canUseTutoring()) unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+    let aq = db.collection('attendance');
+    if (!isAdmin && !isSecretary()) aq = aq.where('mode','==',roleMode());
+    unsubs.push(aq.onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
+    if (canRecordPayments()) {
+      unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
+      unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
+    }
+    if (isAdmin) {
+      initExtras();
+      unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()}); }, fail));
+      unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
+      unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
+      unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
+    }
+    render();
+  } catch (e) { console.error(e); alert('تعذر تحميل صلاحيات الحساب. تحقق من وثيقة users في Firestore.'); await auth.signOut(); }
 });
 
 function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
@@ -273,6 +300,7 @@ function listNow(f = true) {
 
 /* ---------- إضافة وتعديل ---------- */
 function addKid() {
+  if (!canManageRoster() || !canUseKindergarten()) return;
   const name = $('kn').value.trim(); if (!name) return;
   const g = $('kg').value, list = kidsIn(g);
   const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
@@ -280,6 +308,7 @@ function addKid() {
   $('kn').value = ''; $('kp').value = ''; $('km').checked = false; grp = g;
 }
 function addTut() {
+  if (!canManageRoster() || !canUseTutoring()) return;
   const name = $('sn').value.trim(), subject = $('ss').value.trim(), year = $('sy').value;
   if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
   const list = tuts.filter(t => t.year === year && t.subject === subject);
@@ -288,7 +317,7 @@ function addTut() {
   $('sn').value = ''; $('sp').value = '';
 }
 const coll = () => mode === 'k' ? 'children' : 'tutoring';
-function del(id) { if (confirm('حذف نهائي؟')) db.collection(coll()).doc(id).delete().catch(fail); }
+function del(id) { if (!canManageRoster()) return; if (confirm('حذف نهائي؟')) db.collection(coll()).doc(id).delete().catch(fail); }
 async function renew(id) {
   if (!isAdmin) return;
   const kind = coll(), it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
@@ -318,7 +347,7 @@ function mark(id, st) {
     alert('اختر تاريخًا من بداية الشهر إلى اليوم.'); return;
   }
   const key = id + '_' + $('day').value, ref = db.collection('attendance').doc(key);
-  (att[key] === st ? ref.delete() : ref.set({ childId: id, date: $('day').value, status: st })).catch(fail);
+  (att[key] === st ? ref.delete() : ref.set({ childId: id, date: $('day').value, status: st, mode })).catch(fail);
 }
 
 /* ---------- الأسعار والدفع (للمدير فقط) ---------- */
@@ -328,21 +357,30 @@ const tag = it => mode === 'k' ? `<br><span class="sm">${tt(it)}</span>` : '';
 const fmt = n => Number(n).toLocaleString('en-US') + ' د.ج';
 const pkey = it => it.id + '_' + it.start;
 function fee(it) {
-  if (!isAdmin) return 0;
+  if (!canRecordPayments()) return 0;
   return mode === 'k' ? (+prices[it.plan || 'full'] || 0) + (it.meal ? +prices.meal || 0 : 0) : (+prices.tut || 0);
 }
 function savePrices() {
+  if (!isAdmin) return;
   const o = {}; ['full', 'half', 'meal', 'tut'].forEach(k => o[k] = Math.max(0, +$('pr_' + k).value || 0));
   db.collection('settings').doc('prices').set(o).then(() => alert('تم حفظ الأسعار')).catch(fail);
 }
 function payRow(it) {
+  if (!canRecordPayments()) return '';
   const p = pays[pkey(it)], f = p && typeof p.amount === 'number' ? p.amount : fee(it); if (!f && !p) return '';
   return `<div class="row sm" style="margin-top:4px"><span>${fmt(f)} · <b style="color:${p ? 'var(--ok)' : 'var(--bad)'}">${p ? 'مدفوع' : 'غير مدفوع'}</b></span>
     <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}`;
 }
 function pay(id) {
-  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), ref = db.collection('payments').doc(pkey(it));
-  (pays[pkey(it)] ? ref.delete() : ref.set({ id, start: it.start, amount: fee(it), at: today() })).catch(fail);
+  if (!canRecordPayments()) return;
+  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id); if (!it) return;
+  const ref = db.collection('payments').doc(pkey(it)), old = pays[pkey(it)];
+  if (old) { if (confirm('إلغاء تسجيل هذا الدفع؟')) ref.delete().catch(fail); return; }
+  const raw = prompt('أدخل المبلغ المقبوض بالدينار الجزائري:', String(fee(it) || 0));
+  if (raw === null) return; const amount = Number(raw);
+  if (!Number.isFinite(amount) || amount <= 0) { alert('أدخل مبلغاً صحيحاً أكبر من صفر.'); return; }
+  const method = prompt('طريقة الدفع (نقداً / تحويل / أخرى):','نقداً'); if (method === null) return;
+  ref.set({ id, start: it.start, amount, at: today(), method: method.trim() || 'غير محدد', recordedBy: auth.currentUser.uid, recordedByEmail: auth.currentUser.email || '' }).catch(fail);
 }
 function totals() {
   const L = listNow(false).filter(it => fee(it)); if (!L.length) return '';
@@ -362,7 +400,7 @@ function absDates(it) {
 function allPresent() {
   const d = $('day').value, b = db.batch(); let n = 0;
   if (!d || d > today()) { alert('اختر تاريخًا صحيحًا غير مستقبلي.'); return; }
-  listNow().forEach(it => { if (d < it.start) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p' }); n++; } });
+  listNow().forEach(it => { if (d < it.start) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p', mode }); n++; } });
   if (n && confirm('تسجيل ' + n + ' حاضر؟')) b.commit().catch(fail);
 }
 function report() {
@@ -371,6 +409,7 @@ function report() {
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('تم نسخ التقرير. الصقه في واتساب.')).catch(() => prompt('انسخ التقرير:', t));
 }
 function edit(id) {
+  if (!canManageRoster()) return;
   const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === id); editId = id;
   $('ef').innerHTML = `<input id="e1" value="${esc(it.name)}">` + (k
     ? `<select id="e2">${Object.keys(G).map(g => `<option value="${g}" ${g === gOf(it) ? 'selected' : ''}>${G[g].n}</option>`).join('')}</select>`
@@ -380,6 +419,7 @@ function edit(id) {
   $('dlg').showModal();
 }
 function saveEdit() {
+  if (!canManageRoster()) return;
   const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === editId);
   const u = { name: $('e1').value.trim() || it.name, target: Math.max(1, Math.floor(+$('e4').value || it.target)), start: $('e5').value || it.start, phone: $('e6').value.trim() };
   if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
@@ -418,8 +458,9 @@ function monthCard(it, i) {
     ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
 }
 function manageRow(it, i) {
-  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
-    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}<button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
+  const actions = canManageRoster() ? `<button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk" onclick="del('${it.id}')">حذف</button>` : '';
+  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${canRecordPayments() && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
+    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}${actions}${isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button>` : ''}</span></div>`;
 }
 function renderList(fn) {
   const list = listNow();
@@ -429,15 +470,16 @@ function renderList(fn) {
 
 function render() {
   if ($('app').hidden) return;
-  $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !isAdmin; $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && view >= 3) view = 1;
-  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5; $('flt').hidden = view >= 5;
+  if (!roleReady) return;
+  $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
+  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
-  $('role').textContent = isAdmin ? 'المدير' : 'معلمة';
+  $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : userRole === 'kindergarten' ? 'مربية الروضة' : 'معلم الدعم';
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
   $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
   [1, 2, 3, 4].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
   $('day').hidden = view !== 1;
-  $('formK').hidden = mode !== 'k'; $('formS').hidden = mode !== 's';
+  $('formK').hidden = mode !== 'k' || !canManageRoster(); $('formS').hidden = mode !== 's' || !canManageRoster();
 
   // الفرز
   if (mode === 'k') {
@@ -460,7 +502,7 @@ function render() {
   const due = listNow(false).filter(it => stats(it).p >= it.target);
   const bdg = $('bdg'); bdg.hidden = !due.length; bdg.textContent = due.length;
   const rem = due.length ? `<div class="rem"><b>تذكير: اكتمل شهر ${due.length}</b>${due.map(it => esc(it.name) + (mode === 's' ? ' (' + esc(it.subject) + ' - ' + esc(it.year) + ')' : '')).join('، ')}. حان وقت تجديد الشهر.</div>` : '';
-  $('l2').innerHTML = (isAdmin ? totals() : '') + rem + renderList(monthCard);
+  $('l2').innerHTML = (canRecordPayments() ? totals() : '') + rem + renderList(monthCard);
   $('l3').innerHTML = renderList(manageRow);
   if (isAdmin && view === 4) {
     const rows = historyRows.filter(r => r.kind === coll()).sort((a,b) => b.start.localeCompare(a.start));
