@@ -87,7 +87,8 @@ service cloud.firestore {
       allow update: if request.resource.data.mode in ['k', 's']
         && canWriteAttendanceFor(request.resource.data.mode)
         && attendanceChildMatches(request.resource.data.mode, request.resource.data.childId)
-        && (!(resource.data.mode in ['k', 's'])
+        && (!resource.data.keys().hasAny(['mode'])
+          || !(resource.data.mode in ['k', 's'])
           || request.resource.data.mode == resource.data.mode);
 
       allow delete: if resource.data.mode in ['k', 's']
