@@ -86,11 +86,16 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,420px)}dialog::ba
     <div class="seg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
     <div id="flt"></div>
 
-    <section id="v1"><input type="date" id="day" onchange="render()"><input id="q" type="search" placeholder="بحث بالاسم" oninput="render()">
+    <section id="v1"><input type="date" id="day" onchange="render()"><button id="holb" class="lnk b" onclick="toggleHol()"></button><input id="q" type="search" placeholder="بحث بالاسم" oninput="render()">
       <div id="sum" class="sm" style="margin:0 2px 8px"></div>
       <button class="go" style="background:var(--ok);margin-bottom:8px" onclick="allPresent()">تسجيل الكل حاضر</button><div id="l1"></div></section>
     <section id="v2" hidden><button class="go" style="margin-bottom:8px" onclick="report()">نسخ تقرير الشهر</button><div id="l2"></div></section>
     <section id="v3" hidden>
+      <div class="box" id="staffBox"><b>صلاحيات المعلمات</b>
+        <div class="sm" style="margin:2px 0 8px">اكتب بريد المعلمة واختر الأقسام التي تراها. دون اختيار = ترى كل شيء. هذا تحديد للعرض داخل التطبيق.</div>
+        <input id="sf_em" type="email" dir="ltr" placeholder="بريد المعلمة">
+        <div class="sm" style="margin-bottom:8px;line-height:2"><label><input type="checkbox" class="sg" value="inf" style="width:auto;margin:0 0 0 4px">الرضّع</label> &nbsp; <label><input type="checkbox" class="sg" value="tam" style="width:auto;margin:0 0 0 4px">التمهيدي</label> &nbsp; <label><input type="checkbox" class="sg" value="tah" style="width:auto;margin:0 0 0 4px">التحضيري</label> &nbsp; <label><input type="checkbox" class="sg" value="tut" style="width:auto;margin:0 0 0 4px">الدعم</label></div>
+        <button class="go" onclick="saveStaff()">حفظ</button><div id="staffList"></div></div>
       <div class="box" id="priceBox"><b>الأسعار الشهرية (د.ج)</b>
         <div class="sm" style="margin:2px 0 8px">لا يراها إلا المدير.</div>
         <div class="two"><div><div class="sm">دوام كامل</div><input id="pr_full" type="number" inputmode="numeric"></div><div><div class="sm">نصف يوم</div><input id="pr_half" type="number" inputmode="numeric"></div></div>
@@ -124,12 +129,14 @@ dialog{border:0;border-radius:16px;padding:16px;width:min(92vw,420px)}dialog::ba
       </div>
       <div id="l3"></div>
     </section>
+  <section id="v4" hidden><div id="l4"></div></section>
   </main>
   <dialog id="dlg"><div id="ef"></div><div class="two"><button class="go" onclick="saveEdit()">حفظ</button><button class="go" style="background:#8b8eb5" onclick="$('dlg').close()">إلغاء</button></div></dialog>
   <nav>
     <button id="n1" class="on" onclick="nav(1)">الحضور</button>
     <button id="n2" onclick="nav(2)">الشهر<i id="bdg" hidden></i></button>
     <button id="n3" onclick="nav(3)">التسجيل</button>
+    <button id="n4" onclick="nav(4)">إحصائيات</button>
   </nav>
 </div>
 
@@ -145,7 +152,7 @@ const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
-let kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 1, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
+let kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 1, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {}, disc = {}, staff = {}, allowed = null, holi = [];
 
 const LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
 $('logo').innerHTML = LOGO; $('bigLogo').innerHTML = LOGO;
@@ -163,14 +170,18 @@ function doLogin() {
 }
 auth.onAuthStateChanged(u => {
   unsubs.forEach(f => f()); unsubs = [];
-  $('login').hidden = !!u; $('app').hidden = !u; isAdmin = !!u && u.email === ADMIN_EMAIL; pays = {}; prices = {};
+  $('login').hidden = !!u; $('app').hidden = !u; isAdmin = !!u && u.email === ADMIN_EMAIL; pays = {}; prices = {}; disc = {}; staff = {}; allowed = null;
   if (!u) return;
   unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
   unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
   unsubs.push(db.collection('attendance').onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
+  if (!isAdmin) unsubs.push(db.collection('staff').doc(u.email.toLowerCase()).onSnapshot(d => { allowed = d.exists ? (d.data().groups || []) : null; render(); }, fail));
+  unsubs.push(db.collection('meta').doc('holidays').onSnapshot(d => { holi = d.exists ? (d.data().days || []) : []; render(); }, fail));
   if (isAdmin) {
     unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
     unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
+    unsubs.push(db.collection('settings').doc('discounts').onSnapshot(d => { disc = d.data() || {}; render(); }, fail));
+    unsubs.push(db.collection('staff').onSnapshot(s => { staff = {}; s.docs.forEach(d => staff[d.id] = d.data()); render(); }, fail));
   }
 });
 
@@ -230,7 +241,8 @@ const fmt = n => Number(n).toLocaleString('en-US') + ' د.ج';
 const pkey = it => it.id + '_' + it.start;
 function fee(it) {
   if (!isAdmin) return 0;
-  return mode === 'k' ? (+prices[it.plan || 'full'] || 0) + (it.meal ? +prices.meal || 0 : 0) : (+prices.tut || 0);
+  const b = mode === 'k' ? (+prices[it.plan || 'full'] || 0) + (it.meal ? +prices.meal || 0 : 0) : (+prices.tut || 0);
+  return Math.max(0, b - (+disc[it.id] || 0));
 }
 function savePrices() {
   const o = {}; ['full', 'half', 'meal', 'tut'].forEach(k => o[k] = +$('pr_' + k).value || 0);
@@ -303,6 +315,32 @@ function exportCsv() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'universe-kids-' + today() + '.csv'; a.click();
 }
 
+/* ---------- الأقسام والعطل والإحصائيات ---------- */
+const okG = g => isAdmin || allowed === null || allowed.includes(g);
+const isHol = () => holi.includes($('day').value);
+function toggleHol() { const d = $('day').value; db.collection('meta').doc('holidays').set({ days: isHol() ? holi.filter(x => x !== d) : [...holi, d] }).catch(fail); }
+function saveStaff() {
+  const em = $('sf_em').value.trim().toLowerCase(); if (!em) return;
+  const g = [...document.querySelectorAll('.sg:checked')].map(x => x.value), r = db.collection('staff').doc(em);
+  (g.length ? r.set({ groups: g }) : r.delete()).then(() => { $('sf_em').value = ''; document.querySelectorAll('.sg').forEach(x => x.checked = false); }).catch(fail);
+}
+function delStaff(e) { db.collection('staff').doc(e).delete().catch(fail); }
+function statsHtml() {
+  const bar = (l, v, mx, t, c) => `<div class="row sm" style="margin-top:8px"><span>${l}</span><span>${t}</span></div><div class="bar"><i style="width:${mx ? Math.round(v / mx * 100) : 0}%;background:${c}"></i></div>`;
+  const m = mode, all = []; let tot = 0, got = 0, g1 = '';
+  Object.keys(G).forEach(g => { let p = 0, a = 0; const L = kidsIn(g);
+    L.forEach(it => { const s = stats(it); p += s.p; a += s.a; all.push([it.name, s.a]); });
+    g1 += bar(G[g].n + ' (' + L.length + ')', p, p + a, p + a ? Math.round(p / (p + a) * 100) + '%' : '-', G[g].c); });
+  let tp = 0, ta = 0; tuts.forEach(it => { const s = stats(it); tp += s.p; ta += s.a; all.push([it.name + ' (' + it.subject + ')', s.a]); });
+  g1 += bar('الدعم الخصوصي (' + tuts.length + ')', tp, tp + ta, tp + ta ? Math.round(tp / (tp + ta) * 100) + '%' : '-', TC);
+  [['k', kids], ['s', tuts]].forEach(([md, L]) => { mode = md; L.forEach(it => { const f = fee(it); tot += f; got += Math.min(paidOf(it), f); }); });
+  mode = m;
+  const top = all.filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 5);
+  return `<div class="box"><b>المالية (الدورة الحالية)</b>${bar('المحصّل', got, tot, fmt(got) + ' من ' + fmt(tot), 'var(--ok)')}<div class="sm" style="margin-top:6px">المتبقي: ${fmt(tot - got)}</div></div>
+    <div class="box"><b>نسبة الحضور بحسب القسم</b>${g1}</div>
+    <div class="box"><b>الأكثر غياباً</b>${top.length ? top.map(x => `<div class="row sm" style="margin-top:6px"><span>${esc(x[0])}</span><span>${x[1]} أيام</span></div>`).join('') : '<div class="sm">لا غياب مسجّل.</div>'}</div>`;
+}
+
 /* ---------- أدوات ---------- */
 const ph = it => it.phone ? `<a href="tel:${esc(it.phone)}" style="text-decoration:none;align-self:center">📞</a>` + (att[it.id + '_' + $('day').value] === 'a' ? `<button class="lnk b" style="padding:0 2px" onclick="wa('${it.id}','abs')">💬</button>` : '') : '';
 function absDates(it) {
@@ -311,6 +349,7 @@ function absDates(it) {
   return l.sort().slice(-6).map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ');
 }
 function allPresent() {
+  if (isHol()) return;
   const d = $('day').value, b = db.batch(); let n = 0;
   listNow().forEach(it => { const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p' }); n++; } });
   if (n && confirm('تسجيل ' + n + ' حاضر؟')) b.commit().catch(fail);
@@ -327,6 +366,7 @@ function edit(id) {
     : `<select id="e2">${YEARS.map(y => `<option ${y === it.year ? 'selected' : ''}>${y}</option>`).join('')}</select><input id="e3" list="subs" value="${esc(it.subject)}">`)
     + `<input id="e4" type="number" value="${it.target}"><input id="e5" type="date" value="${it.start}"><input id="e6" type="tel" dir="ltr" placeholder="هاتف الولي" value="${esc(it.phone || '')}">`;
   if (k) $('ef').insertAdjacentHTML('beforeend', `<select id="e7"><option value="full" ${it.plan !== 'half' ? 'selected' : ''}>دوام كامل (يوم كامل)</option><option value="half" ${it.plan === 'half' ? 'selected' : ''}>دوام جزئي (نصف يوم)</option></select><div style="margin-bottom:8px"><label class="sm"><input id="e8" type="checkbox" style="width:auto;margin:0 0 0 6px" ${it.meal ? 'checked' : ''}>مشترك في الفطور</label></div><input id="e9" placeholder="ملاحظات مهمة: حساسية، من يستلمه..." value="${esc(it.notes || '')}">`);
+  if (isAdmin) $('ef').insertAdjacentHTML('beforeend', `<input id="e10" type="number" inputmode="numeric" placeholder="خصم شهري بالدينار (مثل خصم الإخوة)" value="${disc[id] || ''}">`);
   $('dlg').showModal();
 }
 function saveEdit() {
@@ -336,6 +376,7 @@ function saveEdit() {
   if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
   else { u.year = $('e2').value; u.subject = $('e3').value.trim() || it.subject;
     if (u.year !== it.year || u.subject !== it.subject) { const l = tuts.filter(t => t.year === u.year && t.subject === u.subject); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
+  if (isAdmin) { const dv = +$('e10').value || 0; db.collection('settings').doc('discounts').set({ [editId]: dv > 0 ? dv : firebase.firestore.FieldValue.delete() }, { merge: true }).catch(fail); }
   db.collection(coll()).doc(editId).update(u).then(() => { if (k) grp = u.g; $('dlg').close(); }).catch(fail);
 }
 
@@ -368,7 +409,7 @@ function monthCard(it, i) {
     ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
 }
 function manageRow(it, i) {
-  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
+  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}${isAdmin && disc[it.id] ? ' (خصم ' + fmt(disc[it.id]) + ')' : ''}</span></span></span>
     <span><button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
 }
 function renderList(fn) {
@@ -379,17 +420,23 @@ function renderList(fn) {
 
 function render() {
   if ($('app').hidden) return;
-  $('n3').hidden = !isAdmin; if (!isAdmin && view === 3) view = 1;
+  $('n3').hidden = $('n4').hidden = !isAdmin; if (!isAdmin && view > 2) view = 1;
   $('role').textContent = isAdmin ? 'المدير' : 'معلمة';
+  const gs = Object.keys(G).filter(okG); $('m_k').hidden = !gs.length; $('m_s').hidden = !okG('tut');
+  if (mode === 'k' && !gs.length) mode = 's'; else if (mode === 's' && !okG('tut') && gs.length) mode = 'k';
+  if (mode === 'k' && gs.length && !gs.includes(grp)) grp = gs[0];
+  $('holb').hidden = !isAdmin; $('holb').textContent = isHol() ? 'إلغاء العطلة' : 'جعل هذا اليوم عطلة';
+  if (isAdmin) $('staffList').innerHTML = Object.keys(staff).map(e => `<div class="row sm" style="margin-top:6px"><span dir="ltr">${esc(e)}</span><span>${(staff[e].groups || []).map(g => g === 'tut' ? 'دعم' : G[g].n).join('، ')}</span><button class="lnk" onclick="delStaff('${esc(e)}')">حذف</button></div>`).join('');
+  if (isAdmin && view === 4) $('l4').innerHTML = statsHtml();
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
   $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
-  [1, 2, 3].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
+  [1, 2, 3, 4].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
   $('day').hidden = view !== 1;
   $('formK').hidden = mode !== 'k'; $('formS').hidden = mode !== 's';
 
   // الفرز
   if (mode === 'k') {
-    $('flt').innerHTML = '<div class="chips">' + Object.keys(G).map(g =>
+    $('flt').innerHTML = '<div class="chips">' + Object.keys(G).filter(okG).map(g =>
       `<button class="${g === grp ? 'on' : ''}" style="${g === grp ? 'background:' + G[g].c : ''}" onclick="grp='${g}';render()">${G[g].n}<small>${kidsIn(g).length} طفل</small></button>`).join('') + '</div>';
   } else {
     const ys = YEARS.filter(y => tuts.some(t => t.year === y));
@@ -402,7 +449,7 @@ function render() {
   const L = listNow(false), d = $('day').value; let p = 0, a = 0;
   L.forEach(it => { const v = att[it.id + '_' + d]; v === 'p' ? p++ : v === 'a' && a++; });
   $('sum').textContent = `حاضر ${p} · غائب ${a} · لم يُسجَّل ${L.length - p - a}`;
-  $('l1').innerHTML = renderList(attRow);
+  $('l1').innerHTML = isHol() ? '<div class="empty">🏖️ هذا اليوم عطلة، لا يُسجَّل فيه حضور.</div>' : renderList(attRow);
 
   // تذكير
   const due = listNow(false).filter(it => stats(it).p >= it.target);
