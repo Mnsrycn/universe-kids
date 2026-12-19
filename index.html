@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>روضة وأكاديمية النجاح | الإدارة</title>
+<title>Universe Kids V5 | روضة وأكاديمية النجاح</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="روضة وأكاديمية النجاح">
@@ -100,6 +100,9 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:600px){main{padding:14px 10px 90px}header{padding:10px 12px;min-height:64px}header svg{width:42px;height:42px}header b{font-size:19px}.box{padding:11px}.pa button{padding:6px 8px}.kpi{padding:11px}.kpi strong{font-size:19px}nav button{flex-direction:column;font-size:11px;gap:2px}.navico{font-size:19px}.row{flex-wrap:wrap}}
+
+#profileDlg{width:min(760px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:22px;padding:20px;color:#253263;background:white}#profileDlg::backdrop{background:#15203b88}.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.profile-grid label{display:block;font-size:13px;color:#454d68}.profile-grid input,.profile-grid textarea{width:100%;box-sizing:border-box;margin:4px 0 8px}.profile-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.profile-tabs button{border:0;border-radius:12px;padding:9px;background:#e8e9f5;color:#253263}.profile-tabs button.active{background:#253263;color:white}.profile-head{background:#eef8f7;border-radius:16px;padding:14px}.profile-pane[hidden]{display:none!important}.profile-pane textarea{min-height:80px}.profile-stat{padding:10px;background:#f1f3fa;border-radius:12px}.profile-stat strong{display:block;font-size:20px}.profile-label{font-weight:bold;margin:12px 0 6px}.profile-note{font-size:12px;color:#596278}
+#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
 </style>
 </head>
 <body>
@@ -130,7 +133,11 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
       <div id="dash"></div>
       <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
       <div id="dashDetail"></div>
+      <div class="box"><h3 class="sectionTitle">متابعة الأقسام</h3><div id="groupOverview"></div></div>
+      <div class="box"><h3 class="sectionTitle">الحركة المالية · 6 أشهر</h3><div class="sm">المداخيل والمصاريف المسجلة حسب تاريخ العملية.</div><div id="trend"></div></div>
+      <div class="box"><h3 class="sectionTitle">مهام الإدارة</h3><div class="sm">قائمة مشتركة للمدير، تحفظ في قاعدة البيانات.</div><form id="taskForm"><input id="taskText" maxlength="180" required placeholder="مثال: متابعة ملفات التسجيل"><input id="taskDate" type="date"><button class="go" type="submit">إضافة مهمة</button></form><div id="taskList"></div></div>
     </section>
+    <section id="v7" hidden><h2 class="sectionTitle">إدارة الروضة المتقدمة</h2><div id="extraTabs" class="chips"></div><div class="box"><h3 id="extraTitle"></h3><form id="extraForm" class="extra-form"></form></div><div id="extraList"></div></section>
     <section id="v6" hidden>
       <h2 class="sectionTitle">المصاريف</h2>
       <div class="box"><label>تاريخ المصروف</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
@@ -178,7 +185,9 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
     <section id="v4" hidden><div class="box"><b>أرشيف الفترات</b><div class="sm">الفترات التي تم تجديدها فقط.</div></div><div id="l4"></div></section>
   </main>
   <dialog id="dlg"><div id="ef"></div><div class="two"><button class="go" onclick="saveEdit()">حفظ</button><button class="go" style="background:#8b8eb5" onclick="$('dlg').close()">إلغاء</button></div></dialog>
+  <dialog id="profileDlg"><div id="profileBody"></div></dialog>
   <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
+    <button id="n7" hidden onclick="extraNav()"><span class="navico">✦</span> إدارة الروضة</button>
     <button id="n5" hidden onclick="nav(5)"><span class="navico">▦</span> لوحة التحكم</button>
     <button id="n6" hidden onclick="nav(6)"><span class="navico">◈</span> المصاريف</button><button id="n4" hidden onclick="nav(4)"><span class="navico">▤</span>الأرشيف</button>
     <button id="n1" class="on" onclick="nav(1)"><span class="navico">✓</span>الحضور</button>
@@ -199,7 +208,7 @@ const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
-let expenses = [];
+let expenses = [], tasks = [], profiles = {};
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 
 const OLD_LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
@@ -221,11 +230,14 @@ function doLogin() {
 auth.onAuthStateChanged(u => {
   unsubs.forEach(f => f()); unsubs = [];
   $('login').hidden = !!u; $('app').hidden = !u; isAdmin = !!u && u.email === ADMIN_EMAIL; view = isAdmin ? 5 : 1; pays = {}; prices = {};
-  if (!u) { kids = []; tuts = []; att = {}; historyRows = []; expenses = []; return; }
+  if (!u) { extraRows=[]; kids = []; tuts = []; att = {}; historyRows = []; expenses = []; tasks = []; profiles = {}; return; }
   unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
   unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
   unsubs.push(db.collection('attendance').onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
   if (isAdmin) {
+    initExtras();
+    unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()}); }, fail));
+    unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
     unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
     unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
     unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
@@ -407,7 +419,7 @@ function monthCard(it, i) {
 }
 function manageRow(it, i) {
   return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
-    <span><button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
+    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}<button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
 }
 function renderList(fn) {
   const list = listNow();
@@ -418,7 +430,7 @@ function renderList(fn) {
 function render() {
   if ($('app').hidden) return;
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !isAdmin; $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && view >= 3) view = 1;
-  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('modeSeg').hidden = view >= 5; $('flt').hidden = view >= 5;
+  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5; $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
   $('role').textContent = isAdmin ? 'المدير' : 'معلمة';
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
@@ -478,8 +490,24 @@ function kpi(label,value){return `<div class="kpi"><small>${esc(label)}</small><
 function renderDashboard(){
  if(!isAdmin)return; const d=dashboardData();
  $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
+ renderInsights(d);
  $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
 }
+function renderInsights(d){
+ const day=today();
+ $('groupOverview').innerHTML=Object.keys(G).map(g=>{const a=kidsIn(g), p=a.filter(k=>att[k.id+'_'+day]==='p').length, b=a.filter(k=>att[k.id+'_'+day]==='a').length;return `<div class="financeLine"><div class="row"><b>${esc(G[g].n)}</b><span class="pill">${a.length} طفل</span></div><div class="bar"><i style="width:${a.length?100*p/a.length:0}%;background:${G[g].c}"></i></div><div class="sm">${p} حاضر · ${b} غائب · ${a.length-p-b} دون تسجيل</div></div>`}).join('');
+ const months=[];const now=new Date();for(let i=5;i>=0;i--){const date=new Date(now.getFullYear(),now.getMonth()-i,1);const m=date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0');months.push({m,inc:Object.values(pays).filter(p=>(p.at||'').slice(0,7)===m).reduce((a,p)=>a+(Number(p.amount)||0),0),out:expenses.filter(e=>(e.date||'').slice(0,7)===m).reduce((a,e)=>a+(Number(e.amount)||0),0)});}
+ const max=Math.max(1,...months.flatMap(x=>[x.inc,x.out]));
+ $('trend').innerHTML=months.map(x=>`<div class="financeLine"><b dir="ltr">${x.m}</b><div class="sm">مداخيل: ${fmt(x.inc)} · مصاريف: ${fmt(x.out)}</div><div class="bar" title="مداخيل"><i style="width:${100*x.inc/max}%"></i></div><div class="bar" title="مصاريف"><i style="background:var(--bad);width:${100*x.out/max}%"></i></div></div>`).join('');
+ renderTasks();
+}
+function renderTasks(){
+ if(!isAdmin)return;
+ const rows=[...tasks].sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.date||'9999').localeCompare(b.date||'9999'));
+ $('taskList').innerHTML=rows.map(t=>`<div class="financeLine row"><div><b style="${t.done?'text-decoration:line-through':''}">${esc(t.name)}</b><div class="sm">${t.date?esc(t.date):'دون موعد'} ${!t.done&&t.date&&t.date<today()?'· متأخرة':''}</div></div><div><button class="lnk b" data-task="${esc(t.id)}" data-action="toggle">${t.done?'إعادة فتح':'إنجاز'}</button><button class="lnk" data-task="${esc(t.id)}" data-action="delete">حذف</button></div></div>`).join('')||'<p class="sm">لا توجد مهام.</p>';
+}
+$('taskForm').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin)return;const name=$('taskText').value.trim(),date=$('taskDate').value;if(!name)return;try{await db.collection('meta').add({type:'adminTask',name,date,done:false});$('taskText').value='';$('taskDate').value='';}catch(err){fail(err);}});
+$('taskList').addEventListener('click',async e=>{const b=e.target.closest('button[data-task]');if(!b||!isAdmin)return;const t=tasks.find(x=>x.id===b.dataset.task);if(!t)return;try{const ref=db.collection('meta').doc(t.id);if(b.dataset.action==='toggle')await ref.update({done:!t.done});else if(confirm('حذف المهمة؟'))await ref.delete();}catch(err){fail(err);}});
 function renderExpenses(){
  if(!isAdmin)return; if(!$('exMonth').value)$('exMonth').value=today().slice(0,7);
  const rows=expenses.filter(e=>(e.date||'').slice(0,7)===$('exMonth').value).sort((a,b)=>b.date.localeCompare(a.date));
@@ -493,15 +521,44 @@ async function addExpense(){
 function removeExpense(id){if(isAdmin&&confirm('حذف هذا المصروف نهائيًا؟'))db.collection('meta').doc(id).delete().catch(fail);}
 function printDashboard(){
  if(!isAdmin)return; const d=dashboardData(); const w=window.open('','_blank'); if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}</style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
+</style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
 }
 function receipt(id){
  if(!isAdmin)return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
  const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px}article{border:2px solid #333;padding:25px}p{line-height:2}</style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px}article{border:2px solid #333;padding:25px}p{line-height:2}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
+</style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
+}
+// ملف الطفل: معلومات إضافية مستقلة عن سجل التسجيل والحضور.
+let profileId = '', profileTab = 'info';
+const profileFields = [
+ ['info','المعلومات الشخصية',[['dob','تاريخ الميلاد','date'],['birthplace','مكان الميلاد'],['address','العنوان'],['parent1','اسم الأب'],['parent2','اسم الأم'],['emergencyName','جهة اتصال للطوارئ'],['emergencyPhone','هاتف الطوارئ','tel'],['pickup','الأشخاص المخولون بالاستلام','textarea']]],
+ ['health','الصحة والتلقيحات',[['allergies','الحساسية المعروفة','textarea'],['healthNotes','ملاحظات صحية','textarea'],['vaccines','التلقيحات المسجلة','textarea'],['doctor','الطبيب أو جهة الاتصال'],['healthUpdated','تاريخ آخر تحديث صحي','date']]],
+ ['learning','التطور والملاحظات',[['language','اللغة والتواصل','textarea'],['motor','المهارات الحركية','textarea'],['social','التفاعل والسلوك','textarea'],['learning','التعلم والأنشطة','textarea'],['notes','ملاحظات المربية','textarea'],['reviewDate','تاريخ التقييم','date']]]
+];
+function openProfile(id){
+ if(!isAdmin)return; const k=kids.find(x=>x.id===id);if(!k)return;
+ profileId=id;profileTab='info'; const p=profiles[id]||{}; const st=stats(k); const payment=pays[pkey(k)];
+ const tabs=[...profileFields.map(x=>[x[0],x[1]]),['history','السجل والحساب']];
+ const hist=historyRows.filter(r=>r.childId===id&&r.kind==='children').sort((a,b)=>String(b.start).localeCompare(String(a.start)));
+ const dates=Object.keys(att).filter(key=>key.startsWith(id+'_')&&key.slice(id.length+1)>=k.start&&key.slice(id.length+1)<=today()).sort().reverse();
+ $('profileBody').innerHTML=`<div class="profile-head"><h2 style="margin:0">ملف الطفل — ${esc(k.name)}</h2><p>${esc(G[gOf(k)].n)} · ${esc(tt(k))} · رقم ${esc(k.num||'')}</p><div class="profile-grid"><div class="profile-stat"><strong>${st.p}</strong>حضور الفترة</div><div class="profile-stat"><strong>${st.a}</strong>غياب الفترة</div><div class="profile-stat"><strong>${payment?'مدفوع':'غير مدفوع'}</strong>الفترة الحالية</div></div></div>
+ <div class="profile-tabs">${tabs.map(t=>`<button type="button" id="pt_${t[0]}" onclick="switchProfile('${t[0]}')">${t[1]}</button>`).join('')}</div>
+ <form id="profileForm">${profileFields.map(([key,title,fields])=>`<div class="profile-pane" id="pp_${key}" hidden><h3>${title}</h3><div class="profile-grid">${fields.map(([f,l,t])=>`<label>${l}${t==='textarea'?`<textarea id="pf_${f}">${esc(p[f]||'')}</textarea>`:`<input id="pf_${f}" type="${t||'text'}" value="${esc(p[f]||'')}">`}</label>`).join('')}</div></div>`).join('')}
+ <div class="profile-pane" id="pp_history" hidden><h3>الحساب والحضور</h3><p>هاتف الولي: ${esc(k.phone||'غير مسجل')}</p><p>بداية الفترة: ${esc(k.start)} · المبلغ: ${fmt(payment&&typeof payment.amount==='number'?payment.amount:((+prices[k.plan||'full']||0)+(k.meal?+prices.meal||0:0)))}</p><h4>الفترات المؤرشفة</h4>${hist.length?hist.map(r=>`<p>${esc(r.start)} — ${esc(r.end)} · حضور ${Number(r.present)||0} · غياب ${Number(r.absent)||0} · ${r.paid?'مدفوع':'غير مدفوع'}</p>`).join(''):'<p>لا توجد فترات مؤرشفة.</p>'}<h4>سجل الفترة الحالية</h4>${dates.length?dates.map(key=>`<p>${esc(key.slice(id.length+1))} · ${att[key]==='p'?'حاضر':'غائب'}</p>`).join(''):'<p>لا توجد سجلات.</p>'}</div>
+ <p class="profile-note">المعلومات الإضافية مخصصة للإدارة. لا تدخل إلا البيانات اللازمة وبموافقة الولي.</p><div class="actions"><button class="go" type="submit">حفظ الملف</button><button class="secondary" type="button" onclick="$('profileDlg').close()">إغلاق</button></div><p id="profileStatus" role="status"></p></form>`;
+ $('profileForm').addEventListener('submit',saveProfile);switchProfile('info');$('profileDlg').showModal();
+}
+function switchProfile(tab){profileTab=tab;[...profileFields.map(x=>x[0]),'history'].forEach(t=>{$('pp_'+t).hidden=t!==tab;$('pt_'+t).classList.toggle('active',t===tab);});}
+async function saveProfile(e){
+ e.preventDefault();if(!isAdmin||!profileId)return;const id=profileId, status=$('profileStatus');const data={type:'childProfile',childId:id};
+ profileFields.forEach(x=>x[2].forEach(([f])=>data[f]=$('pf_'+f).value.trim()));
+ status.textContent='جارٍ الحفظ…';try{await db.collection('meta').doc('childProfile_'+id).set(data,{merge:true});status.textContent='تم حفظ الملف.';}catch(err){status.textContent='تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.';}
 }
 $('exDate').value=today();$('exMonth').value=today().slice(0,7);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="extras.js"></script>
 </body>
 </html>

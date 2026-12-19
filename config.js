@@ -1,4 +1,3 @@
-// ضع مفتاح تطبيق الويب من إعدادات مشروع Firebase قبل التشغيل.
 const firebaseConfig = {
   apiKey: "AIzaSyCPHmk4DieNvuHWNrUbq7TehkPSPuT88co",
   authDomain: "universe-kids.firebaseapp.com",
