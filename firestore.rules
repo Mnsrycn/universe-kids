@@ -91,8 +91,8 @@ service cloud.firestore {
           || !(resource.data.mode in ['k', 's'])
           || request.resource.data.mode == resource.data.mode);
 
-      allow delete: if resource.data.mode in ['k', 's']
-        && canWriteAttendanceFor(resource.data.mode);
+      allow delete: if isAdmin() || isSecretary()
+        || (resource.data.mode in ['k', 's'] && canWriteAttendanceFor(resource.data.mode));
     }
 
     match /payments/{id} {
