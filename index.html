@@ -925,12 +925,12 @@ function renderStaffPayrollReport(){
  if(!month.value)month.value=today().slice(0,7);
  const key=month.value,attendance=staffAttendance.filter(a=>(a.date||'').slice(0,7)===key),payments=expenses.filter(e=>e.paymentSource==='staffPayroll'&&(e.date||'').slice(0,7)===key);
  const all=staffMembers.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
- const settled=new Set();expenses.filter(e=>e.paymentSource==='staffPayroll').forEach(e=>(e.settledAbsenceDates||[]).forEach(d=>settled.add(d)));
+ const settled=new Set();expenses.filter(e=>e.paymentSource==='staffPayroll').forEach(e=>(e.settledAbsenceDates||[]).forEach(d=>settled.add(e.staffId+'_'+d)));
  const rows=all.map(x=>{
   const mine=attendance.filter(a=>a.staffId===x.id),count=s=>s==='leave'?staffLeaveDays(x.id,key):mine.filter(a=>a.status===s).length;
   const absentDates=mine.filter(a=>a.status==='absent').map(a=>a.date).filter(Boolean);
   const leaveSet=new Set();staffLeaves.filter(l=>l.staffId===x.id&&l.start&&l.end).forEach(l=>{const d=new Date(l.start+'T12:00:00'),end=new Date(l.end+'T12:00:00');while(d<=end){leaveSet.add(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d.setDate(d.getDate()+1);}});
-  const eligible=absentDates.filter(d=>!leaveSet.has(d)),rate=Math.max(0,Number(x.absenceDeduction)||0),calculated=eligible.length*rate,pending=eligible.filter(d=>!settled.has(d)).length*rate;
+  const eligible=absentDates.filter(d=>!leaveSet.has(d)),rate=Math.max(0,Number(x.absenceDeduction)||0),calculated=eligible.length*rate,pending=eligible.filter(d=>!settled.has(x.id+'_'+d)).length*rate;
   const paid=payments.filter(p=>p.staffId===x.id),gross=paid.reduce((n,p)=>n+(Number(p.grossSalary)||Number(p.amount)||0),0),deducted=paid.reduce((n,p)=>n+(Number(p.absenceDeductionTotal)||0),0),net=paid.reduce((n,p)=>n+(Number(p.amount)||0),0);
   return {x,count,eligible,rate,calculated,pending,paid,gross,deducted,net};
  });
@@ -940,12 +940,12 @@ function renderStaffPayrollReport(){
 function printStaffPayrollReport(){
  if(!isAdmin)return;
  const month=$('payrollReportMonth').value||today().slice(0,7),attendance=staffAttendance.filter(a=>(a.date||'').slice(0,7)===month),payments=expenses.filter(e=>e.paymentSource==='staffPayroll'&&(e.date||'').slice(0,7)===month);
- const settled=new Set();expenses.filter(e=>e.paymentSource==='staffPayroll').forEach(e=>(e.settledAbsenceDates||[]).forEach(d=>settled.add(d)));
+ const settled=new Set();expenses.filter(e=>e.paymentSource==='staffPayroll').forEach(e=>(e.settledAbsenceDates||[]).forEach(d=>settled.add(e.staffId+'_'+d)));
  let body='';
  staffMembers.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')).forEach(x=>{
   const mine=attendance.filter(a=>a.staffId===x.id),count=s=>s==='leave'?staffLeaveDays(x.id,month):mine.filter(a=>a.status===s).length;
   const leaveSet=new Set();staffLeaves.filter(l=>l.staffId===x.id&&l.start&&l.end).forEach(l=>{const d=new Date(l.start+'T12:00:00'),end=new Date(l.end+'T12:00:00');while(d<=end){leaveSet.add(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d.setDate(d.getDate()+1);}});
-  const abs=mine.filter(a=>a.status==='absent'&&a.date&&!leaveSet.has(a.date)),rate=Math.max(0,Number(x.absenceDeduction)||0),pending=abs.filter(a=>!settled.has(a.date)).length*rate,paid=payments.filter(p=>p.staffId===x.id),gross=paid.reduce((n,p)=>n+(Number(p.grossSalary)||Number(p.amount)||0),0),ded=paid.reduce((n,p)=>n+(Number(p.absenceDeductionTotal)||0),0),net=paid.reduce((n,p)=>n+(Number(p.amount)||0),0);
+  const abs=mine.filter(a=>a.status==='absent'&&a.date&&!leaveSet.has(a.date)),rate=Math.max(0,Number(x.absenceDeduction)||0),pending=abs.filter(a=>!settled.has(x.id+'_'+a.date)).length*rate,paid=payments.filter(p=>p.staffId===x.id),gross=paid.reduce((n,p)=>n+(Number(p.grossSalary)||Number(p.amount)||0),0),ded=paid.reduce((n,p)=>n+(Number(p.absenceDeductionTotal)||0),0),net=paid.reduce((n,p)=>n+(Number(p.amount)||0),0);
   body+='<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+count('present')+'</td><td>'+count('late')+'</td><td>'+count('absent')+'</td><td>'+count('leave')+'</td><td>'+fmt(abs.length*rate)+'</td><td>'+fmt(pending)+'</td><td>'+fmt(gross)+'</td><td>'+fmt(ded)+'</td><td>'+fmt(net)+'</td></tr>';
  });
  const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لطباعة كشف الرواتب.');return;}
