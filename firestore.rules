@@ -113,6 +113,32 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin() || isSecretary();
     }
 
+    // سجل الرعاية اليومية: الإدارة والسكرتيرة، أو مربية القسم المعني فقط.
+    function canAccessChildDailyLog(group) {
+      return isAdmin() || isSecretary()
+        || (isNurseryTeacher() && group == teacherGroup());
+    }
+
+    function childMatchesGroup(childId, group) {
+      return childId is string
+        && group in ['inf', 'tam', 'tah']
+        && exists(/databases/$(database)/documents/children/$(childId))
+        && get(/databases/$(database)/documents/children/$(childId)).data.get('g', 'tam') == group;
+    }
+
+    match /childDailyLogs/{id} {
+      allow read: if canAccessChildDailyLog(resource.data.group);
+      allow create: if canAccessChildDailyLog(request.resource.data.group)
+        && childMatchesGroup(request.resource.data.childId, request.resource.data.group)
+        && request.resource.data.date is string
+        && id == request.resource.data.childId + '_' + request.resource.data.date;
+      allow update: if canAccessChildDailyLog(resource.data.group)
+        && request.resource.data.childId == resource.data.childId
+        && request.resource.data.group == resource.data.group
+        && request.resource.data.date == resource.data.date
+        && childMatchesGroup(request.resource.data.childId, request.resource.data.group);
+      allow delete: if isAdmin();
+    }
     match /payments/{id} {
       allow read, create, update, delete: if isAdmin() || isSecretary();
     }
