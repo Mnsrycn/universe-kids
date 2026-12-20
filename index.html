@@ -885,22 +885,36 @@ async function saveSecretaryStaffAttendance(){
 function renderSecretaryDashboard(){
   if(!isSecretary()) return;
   const day=today(), all=[...kids,...tuts];
-  const present=all.filter(it=>att[it.id+'_'+day]==='p').length;
-  const absent=all.filter(it=>att[it.id+'_'+day]==='a').length;
+  const countStatus=rows=>({
+    present:rows.filter(it=>att[it.id+'_'+day]==='p').length,
+    absent:rows.filter(it=>att[it.id+'_'+day]==='a').length
+  });
+  const nurseryStatus=countStatus(kids), tutoringStatus=countStatus(tuts);
+  const present=nurseryStatus.present+tutoringStatus.present;
+  const absent=nurseryStatus.absent+tutoringStatus.absent;
   const unmarked=Math.max(0,all.length-present-absent);
-  const paid=all.filter(it=>!!pays[pkey(it)]).length;
-  const unpaid=Math.max(0,all.length-paid);
+  const paidNursery=kids.filter(it=>!!pays[pkey(it)]).length;
+  const paidTutoring=tuts.filter(it=>!!pays[pkey(it)]).length;
+  const unpaidNursery=Math.max(0,kids.length-paidNursery);
+  const unpaidTutoring=Math.max(0,tuts.length-paidTutoring);
   const groups=Object.keys(G).map(g=>{
     const rows=kids.filter(k=>gOf(k)===g);
-    const p=rows.filter(it=>att[it.id+'_'+day]==='p').length;
-    const a=rows.filter(it=>att[it.id+'_'+day]==='a').length;
-    return '<div class="financeLine"><div class="row"><b>'+esc(G[g].n)+'</b><span class="pill">'+rows.length+' طفل</span></div><div class="sm">'+p+' حاضر · '+a+' غائب · '+(rows.length-p-a)+' دون تسجيل</div></div>';
+    const st=countStatus(rows);
+    return '<div class="financeLine"><div class="row"><b>'+esc(G[g].n)+'</b><span class="pill">'+rows.length+' طفل</span></div><div class="sm">حاضر '+st.present+' · غائب '+st.absent+' · دون تسجيل '+(rows.length-st.present-st.absent)+'</div></div>';
   }).join('');
+  const activeStaff=staffMembers.filter(x=>x.active!==false);
+  const staffRows=staffAttendance.filter(x=>x.date===day);
+  const staffPresent=staffRows.filter(x=>x.status==='present').length;
+  const staffLate=staffRows.filter(x=>x.status==='late').length;
+  const staffAbsent=staffRows.filter(x=>x.status==='absent').length;
+  const staffUnmarked=Math.max(0,activeStaff.length-staffRows.length);
   $('secretaryDash').innerHTML=
-    '<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تلاميذ الدعم',tuts.length)+kpi('حاضر اليوم',present)+kpi('غائب اليوم',absent)+kpi('دون تسجيل حضور',unmarked)+kpi('اشتراكات مسجلة كمدفوعة',paid)+kpi('اشتراكات غير مسجلة كمدفوعة',unpaid)+'</div>'+
-    '<div class="box"><h3 class="sectionTitle">توزيع أطفال الروضة</h3>'+groups+'</div>'+
-    '<div class="box"><h3 class="sectionTitle">إجراءات سريعة</h3><div class="actions"><button class="go" onclick="setMode(\'k\');nav(3)">تسجيل طفل جديد</button><button class="go secondary" onclick="setMode(\'s\');nav(3)">تسجيل تلميذ دعم</button></div><div class="actions"><button class="go secondary" onclick="setMode(\'k\');nav(1)">حضور الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(1)">حضور الدعم</button></div><div class="actions"><button class="go secondary" onclick="setMode(\'k\');nav(2)">اشتراكات الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(2)">اشتراكات الدعم</button></div></div>'+
-    '<p class="sm">الأرقام محسوبة من البيانات المسجلة لهذا اليوم. حالة الاشتراك تعتمد على وجود سجل دفع للفترة الحالية.</p>';
+    '<div class="box" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h3 class="sectionTitle" style="margin:0">مركز العمل اليومي</h3><div class="sm">الأحد — الخميس · '+esc(day)+'</div></div><span class="pill">ملخص اليوم</span></div><p class="sm">ابدئي من الإجراءات السريعة، ثم راجعي الحضور والاشتراكات قبل نهاية اليوم.</p><div class="actions"><button class="go" onclick="setMode(\'k\');nav(3)">＋ تسجيل طفل</button><button class="go" onclick="setMode(\'s\');nav(3)">＋ تسجيل تلميذ دعم</button></div><div class="actions"><button class="go secondary" onclick="setMode(\'k\');nav(1)">حضور الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(1)">حضور الدعم</button></div><div class="actions"><button class="go secondary" onclick="setMode(\'k\');nav(2)">اشتراكات الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(2)">اشتراكات الدعم</button><button class="go secondary" onclick="$(\'secretaryStaffAttendance\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">حضور الموظفات</button></div></div>'+
+    '<h3 class="sectionTitle">متابعة الأطفال والتلاميذ</h3>'+
+    '<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تلاميذ الدعم',tuts.length)+kpi('حاضر اليوم',present)+kpi('غائب اليوم',absent)+kpi('دون تسجيل حضور',unmarked)+'</div>'+
+    '<div class="box"><h3 class="sectionTitle">حضور الروضة حسب القسم</h3>'+groups+'</div>'+
+    '<div class="box"><h3 class="sectionTitle">متابعة الاشتراكات</h3><div class="profile-grid"><div class="financeLine"><b>الروضة</b><div class="sm">'+paidNursery+' لديهم سجل دفع · '+unpaidNursery+' دون سجل دفع</div><button class="lnk b" onclick="setMode(\'k\');nav(2)">فتح اشتراكات الروضة ←</button></div><div class="financeLine"><b>دروس الدعم</b><div class="sm">'+paidTutoring+' لديهم سجل دفع · '+unpaidTutoring+' دون سجل دفع</div><button class="lnk b" onclick="setMode(\'s\');nav(2)">فتح اشتراكات الدعم ←</button></div></div><p class="sm">هذه الأعداد تعتمد على وجود سجل دفع للفترة الحالية، ولا تعني بالضرورة أن المبلغ مسدد بالكامل.</p></div>'+
+    '<div class="box"><h3 class="sectionTitle">حضور الموظفات اليوم</h3><div class="kpis">'+kpi('حاضرات',staffPresent)+kpi('متأخرات',staffLate)+kpi('غائبات',staffAbsent)+kpi('دون تسجيل',staffUnmarked)+'</div><p class="sm">عدد الموظفات النشطات: '+activeStaff.length+' · راجعي السجل أسفل الصفحة لتسجيل أو تدقيق الحضور.</p><button class="go secondary" onclick="$(\'secretaryStaffAttendance\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">الانتقال إلى سجل حضور الموظفات</button></div>';
 }
 
 // V3: financial overview is based on recorded payments, not estimated cash receipts.
