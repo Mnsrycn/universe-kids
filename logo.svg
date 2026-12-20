@@ -1,1 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="26" fill="#253263"/><circle cx="50" cy="48" r="24" fill="#58c9bf"/><path d="M17 60 Q42 78 83 37" fill="none" stroke="#ffcc68" stroke-width="6" stroke-linecap="round"/><path d="M39 44v3m22-3v3" stroke="#253263" stroke-width="4" stroke-linecap="round"/><path d="M43 54q7 8 14 0" fill="none" stroke="#253263" stroke-width="3" stroke-linecap="round"/><path d="m74 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffcc68"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+<title id="title">شعار روضة وأكاديمية النجاح</title><desc id="desc">كتاب مفتوح وطفلان ونجمة ترمز إلى التعلم والنمو والنجاح</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173b83"/><stop offset="1" stop-color="#087f91"/></linearGradient>
+ <linearGradient id="page" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dceeff"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe18a"/><stop offset="1" stop-color="#f5a623"/></linearGradient>
+</defs>
+<circle cx="128" cy="128" r="122" fill="#fff"/>
+<circle cx="128" cy="128" r="112" fill="url(#bg)"/>
+<circle cx="128" cy="128" r="101" fill="none" stroke="#f8ce68" stroke-width="3" stroke-dasharray="3 8"/>
+<path d="M128 28l9 18 20 3-14 14 3 20-18-10-18 10 3-20-14-14 20-3z" fill="url(#gold)"/>
+<path d="M44 151c28-14 55-12 84 7 29-19 56-21 84-7v47c-29-12-56-9-84 12-28-21-55-24-84-12z" fill="url(#page)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+<path d="M128 158v52M60 169c20-7 39-5 57 5m79-5c-20-7-39-5-57 5" fill="none" stroke="#168dba" stroke-width="5" stroke-linecap="round"/>
+<path d="M68 147c-10-13-8-28 4-37 12-10 29-5 34 9 5 13-3 26-17 30z" fill="#f6b8a7"/>
+<path d="M69 116c1-17 22-24 34-11 5 5 7 11 5 18-7-7-18-10-30-6-4 1-7 1-9-1z" fill="#26345f"/>
+<path d="M154 147c-14-4-22-17-17-30 5-14 22-19 34-9 12 9 14 24 4 37z" fill="#ffd0b5"/>
+<path d="M139 123c-3-15 9-26 23-24 12 1 20 12 17 25-8-7-20-10-32-5-3 1-6 3-8 4z" fill="#633b38"/>
+<path d="M48 139c-11-4-17-13-17-23 0-8 6-13 13-13 9 0 16 8 17 17 1 8-4 16-13 19z" fill="#23b6a7"/>
+<path d="M208 139c11-4 17-13 17-23 0-8-6-13-13-13-9 0-16 8-17 17-1 8 4 16 13 19z" fill="#f4a52e"/>
+<path d="M104 140q24 17 48 0" fill="none" stroke="#f8ce68" stroke-width="5" stroke-linecap="round"/>
+</svg>
