@@ -135,6 +135,24 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // أرشيف شهري ثابت: المدير وحده يقرأه وينشئه، والسجلات الفرعية لا تقبل التعديل أو الحذف.
+    match /monthlyArchives/{month} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.period == month
+        && request.resource.data.status == 'building';
+      allow update: if isAdmin()
+        && resource.data.status == 'building'
+        && request.resource.data.status in ['closed', 'error'];
+      allow delete: if false;
+      match /records/{recordId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin()
+          && get(/databases/$(database)/documents/monthlyArchives/$(month)).data.status == 'building';
+        allow update, delete: if false;
+      }
+    }
+
     match /staff/{id} {
       allow read, write: if isAdmin();
     }
