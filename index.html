@@ -215,9 +215,11 @@ let userRole = 'none', roleReady = false;
 const isSecretary = () => userRole === 'secretary';
 const canManageRoster = () => isAdmin || isSecretary();
 const canRecordPayments = () => isAdmin || isSecretary();
-const canUseKindergarten = () => isAdmin || isSecretary() || userRole === 'kindergarten';
+const teacherGroup = () => ({ infant: 'inf', preschool: 'tam', preparatory: 'tah' })[userRole] || '';
+const isNurseryTeacher = () => !!teacherGroup();
+const canUseKindergarten = () => isAdmin || isSecretary() || isNurseryTeacher();
 const canUseTutoring = () => isAdmin || isSecretary() || userRole === 'tutoring';
-const roleMode = () => userRole === 'kindergarten' ? 'k' : userRole === 'tutoring' ? 's' : '';
+const roleMode = () => isNurseryTeacher() ? 'k' : userRole === 'tutoring' ? 's' : '';
 
 const OLD_LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
 const LOGO = `<rect x="2" y="2" width="96" height="96" rx="26" fill="#253263"/><circle cx="50" cy="48" r="24" fill="#58c9bf"/><path d="M17 60 Q42 78 83 37" fill="none" stroke="#ffcc68" stroke-width="6" stroke-linecap="round"/><path d="M39 44v3m22-3v3" stroke="#253263" stroke-width="4" stroke-linecap="round"/><path d="M43 54q7 8 14 0" fill="none" stroke="#253263" stroke-width="3" stroke-linecap="round"/><path d="m74 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffcc68"/>`;
@@ -246,17 +248,22 @@ auth.onAuthStateChanged(async u => {
     if (!isAdmin) {
       const roleSnap = await db.collection('users').doc(u.uid).get();
       const data = roleSnap.exists ? roleSnap.data() : {};
-      if (!roleSnap.exists || data.active !== true || !['kindergarten','tutoring','secretary'].includes(data.role)) {
+      if (!roleSnap.exists || data.active !== true || !['infant','preschool','preparatory','tutoring','secretary'].includes(data.role)) {
         alert('هذا الحساب غير مفعّل في النظام. يرجى التواصل مع المدير.');
         await auth.signOut(); return;
       }
       userRole = data.role;
     }
-    roleReady = true; mode = roleMode() || 'k'; view = isAdmin ? 5 : 1;
-    if (canUseKindergarten()) unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+    roleReady = true; mode = roleMode() || 'k'; grp = teacherGroup() || 'inf'; view = isAdmin ? 5 : 1;
+    if (canUseKindergarten()) {
+      let kq = db.collection('children');
+      if (isNurseryTeacher()) kq = kq.where('g','==',teacherGroup());
+      unsubs.push(kq.onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
+    }
     if (canUseTutoring()) unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
     let aq = db.collection('attendance');
-    if (!isAdmin && !isSecretary()) aq = aq.where('mode','==',roleMode());
+    if (isNurseryTeacher()) aq = aq.where('mode','==','k').where('group','==',teacherGroup());
+    else if (userRole === 'tutoring') aq = aq.where('mode','==','s');
     unsubs.push(aq.onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
     if (canRecordPayments()) {
       unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
@@ -279,7 +286,7 @@ auth.onAuthStateChanged(async u => {
   }
 });
 
-function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
+function setMode(m) { if (!isAdmin && !isSecretary()) return; mode = m; yf = ''; sf = ''; render(); }
 function nav(n) { view = n; render(); }
 
 /* ---------- البيانات ---------- */
@@ -354,7 +361,9 @@ function mark(id, st) {
     alert('اختر تاريخًا من بداية الشهر إلى اليوم.'); return;
   }
   const key = id + '_' + $('day').value, ref = db.collection('attendance').doc(key);
-  (att[key] === st ? ref.delete() : ref.set({ childId: id, date: $('day').value, status: st, mode })).catch(fail);
+  const record = { childId: id, date: $('day').value, status: st, mode };
+  if (mode === 'k') record.group = gOf(it);
+  (att[key] === st ? ref.delete() : ref.set(record)).catch(fail);
 }
 
 /* ---------- الأسعار والدفع (للمدير فقط) ---------- */
@@ -407,7 +416,7 @@ function absDates(it) {
 function allPresent() {
   const d = $('day').value, b = db.batch(); let n = 0;
   if (!d || d > today()) { alert('اختر تاريخًا صحيحًا غير مستقبلي.'); return; }
-  listNow().forEach(it => { if (d < it.start) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p', mode }); n++; } });
+  listNow().forEach(it => { if (d < it.start) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p', mode, ...(mode === 'k' ? { group: gOf(it) } : {}) }); n++; } });
   if (n && confirm('تسجيل ' + n + ' حاضر؟')) b.commit().catch(fail);
 }
 function report() {
@@ -479,9 +488,9 @@ function render() {
   if ($('app').hidden) return;
   if (!roleReady) return;
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
-  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
+  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5 || (!isAdmin && !isSecretary());
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
-  $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : userRole === 'kindergarten' ? 'مربية الروضة' : 'معلم الدعم';
+  $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : ({ infant: 'مربية الرضّع', preschool: 'مربية التمهيدي', preparatory: 'مربية التحضيري', tutoring: 'معلم دروس الدعم' })[userRole] || 'موظف';
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
   $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
   [1, 2, 3, 4].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
@@ -490,8 +499,9 @@ function render() {
 
   // الفرز
   if (mode === 'k') {
-    $('flt').innerHTML = '<div class="chips">' + Object.keys(G).map(g =>
-      `<button class="${g === grp ? 'on' : ''}" style="${g === grp ? 'background:' + G[g].c : ''}" onclick="grp='${g}';render()">${G[g].n}<small>${kidsIn(g).length} طفل</small></button>`).join('') + '</div>';
+    $('flt').innerHTML = isAdmin || isSecretary()
+      ? '<div class="chips">' + Object.keys(G).map(g => `<button class="${g === grp ? 'on' : ''}" style="${g === grp ? 'background:' + G[g].c : ''}" onclick="grp='${g}';render()">${G[g].n}<small>${kidsIn(g).length} طفل</small></button>`).join('') + '</div>'
+      : `<div class="box"><b>${G[grp].n}</b><div class="sm">عرض خاص بهذا القسم فقط.</div></div>`;
   } else {
     const ys = YEARS.filter(y => tuts.some(t => t.year === y));
     const ss = [...new Set(tuts.filter(t => !yf || t.year === yf).map(t => t.subject))].sort((a, b) => a.localeCompare(b, 'ar'));
