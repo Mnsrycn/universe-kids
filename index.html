@@ -812,10 +812,10 @@ function renderDebtDesk(){
 }
 function buildPhoneReminders(){
  const out=[],now=today(),limit=addDaysISO(now,90);
- const add=(date,title,body,id)=>{if(date&&date>=now&&date<=limit)out.push({date,title,body,id:String(id||title)});};
- kids.filter(x=>!x.archived&&x.start).forEach(x=>{const due=addDaysISO(x.start,30);add(addDaysISO(due,-3),'اقترب انتهاء الاشتراك','اشتراك الطفل '+x.name+' ينتهي بعد 3 أيام.',x.id+'-before');add(due,'انتهاء اشتراك طفل','انتهى اشتراك الطفل '+x.name+'.',x.id+'-due');});
+ const add=(date,title,body,id,beforeDays=1)=>{if(date&&date>=now&&date<=limit)out.push({date,title,body,id:String(id||title),beforeDays});};
+ kids.filter(x=>!x.archived&&x.start).forEach(x=>{const due=addDaysISO(x.start,30);add(addDaysISO(due,-3),'اقترب انتهاء الاشتراك','اشتراك الطفل '+x.name+' ينتهي بعد 3 أيام.',x.id+'-before',3);add(due,'انتهاء اشتراك طفل','انتهى اشتراك الطفل '+x.name+'.',x.id+'-due',0);});
  tasks.filter(x=>!x.done&&x.date).forEach(x=>add(x.date,'تذكير بمهمة إدارية',x.name,x.id));
- staffMembers.filter(x=>x.active!==false).forEach(x=>{const last=expenses.filter(e=>e.cat==='أجور'&&(e.staffId===x.id||(!e.staffId&&e.staffName===x.name&&e.staffRole===x.role))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];if(last){const due=last.expiryDate||addDaysISO(last.date,30);add(due,'موعد مراجعة الراتب','موعد راتب/مراجعة مستحقات '+x.name,x.id+'-salary');}});
+ staffMembers.filter(x=>x.active!==false).forEach(x=>{const last=expenses.filter(e=>e.cat==='أجور'&&(e.staffId===x.id||(!e.staffId&&e.staffName===x.name&&e.staffRole===x.role))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];if(last){const due=last.expiryDate||addDaysISO(last.date,30);add(due,'موعد مراجعة الراتب','موعد راتب/مراجعة مستحقات '+x.name,x.id+'-salary',1);}});
  return out;
 }
 function enablePhoneReminders(){
