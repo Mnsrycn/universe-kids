@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [universe-kids-v6]
-    paths: ['.github/workflows/android-apk.yml']
+    paths: ['.github/workflows/android-apk.yml', 'index.html']
 permissions:
   contents: read
 jobs:
