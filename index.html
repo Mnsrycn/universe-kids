@@ -888,7 +888,7 @@ async function renew(id) {
         start: oldStart, end: next, present: st.p, absent: st.a, target: it.target,
         amount: paidAmount,
         paid: paidAmount >= amount && amount > 0, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      tx.update(ref, { start: next });
+      tx.update(ref, { start: next, ...(kind==='children'?{carryDebt:Math.max(0,amount-paidAmount)}:{}) });
     });
     alert('تمت أرشفة الفترة وبدء فترة جديدة.');
   } catch(e) { fail(e); }
@@ -926,7 +926,7 @@ function payRow(it) {
  const status=remaining<=0&&total>0?'مدفوع':paid>0?'مدفوع جزئياً':'غير مدفوع';
  if(!total&&!p&&mode!=='k')return '';
  return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0&&!(mode==='k'&&today()>addDaysISO(it.start,30))?'disabled':''}>إضافة دفعة</button></div>
- <div class="sm">المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
+ <div class="sm">${mode==='k'&&carryFor(it)?'الدين السابق: <b>'+fmt(carryFor(it))+'</b> · ':''}المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
  ${p?`<button class="lnk b" onclick="receipt('${it.id}')">وصل الدفع القديم</button>`:''}
  ${txs.map(t=>`<div class="row sm"><span>${esc(t.at)} · ${fmt(t.amount)} · ${esc(t.method||'')}</span><button class="lnk b" onclick="installmentReceipt('${t.id}')">طباعة الوصل</button></div>`).join('')}
  ${mode==='k'?`<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>`:''}`;
@@ -1291,7 +1291,7 @@ function dashboardData() {
 }
 function transportFee(it) { const p=profiles[it.id]||{}; return p.transport==='yes' ? Math.max(0,Number(p.transportPrice)||0) : 0; }
 function feeFor(it) {
-  if (kids.some(k=>k.id===it.id)) return (+prices[it.plan||'full']||0)+(it.meal?+prices.meal||0:0)+transportFee(it);
+  if (kids.some(k=>k.id===it.id)) return (+prices[it.plan||'full']||0)+(it.meal?+prices.meal||0:0)+transportFee(it)+carryFor(it);
   return +prices.tut||0;
 }
 function openParentReminder(id,kind){
