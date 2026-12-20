@@ -46,7 +46,7 @@ async function collect(month){
 }
 async function createArchive(month){
  if(!auth.currentUser||auth.currentUser.email!==ADMIN_EMAIL)throw Error('هذه العملية متاحة للمدير فقط.');
- if(!/^\d{4}-\d{2}$/.test(month))throw Error('اختر شهراً صحيحاً.');
+ if(!/^\d{4}-\d{2}$/.test(month)||month>monthNow())throw Error('اختر شهراً صحيحاً لا يتجاوز الشهر الحالي.');
  const root=db.collection('monthlyArchives').doc(month);
  await db.runTransaction(async tx=>{const s=await tx.get(root);if(s.exists)throw Error(s.data().status==='closed'?'هذا الشهر مؤرشف مسبقاً.':'يوجد أرشيف قيد الإنشاء لهذا الشهر؛ لا تعاود العملية قبل مراجعة المدير.');tx.set(root,{period:month,status:'building',createdAt:firebase.firestore.FieldValue.serverTimestamp(),createdBy:auth.currentUser.uid,createdByEmail:auth.currentUser.email||'',version:1});});
  try{
@@ -63,7 +63,7 @@ async function listArchives(){
 }
 function money(n){return (Number(n)||0).toLocaleString('fr-FR')+' دج';}
 function renderList(rows){
- $id('ukArchiveList').innerHTML=rows.length?rows.map(r=>`<div class="uk-archive-card"><b>${escA(r.period)}</b><p>${r.status==='closed'?'أرشيف مغلق ومحفوظ':r.status==='building'?'قيد الإنشاء':'تعذر اكتمال الأرشيف'}</p><p class="uk-archive-muted">${r.summary?`الروضة: ${r.summary.children} · الدعم: ${r.summary.tutoring}<br>المقبوض: ${money(r.summary.received)} · المصاريف: ${money(r.summary.expenses)}`:escA(r.error||'')}</p>${r.status==='closed'? `<button class="go" data-open="${escA(r.id)}">عرض التفاصيل</button><button class="secondary" data-pdf="${escA(r.id)}">طباعة PDF</button>`:''}</div>`).join(''):'<p>لا توجد أشهر مؤرشفة بعد.</p>';
+ $id('ukArchiveList').innerHTML=rows.length?rows.map(r=>`<div class="uk-archive-card"><b>${escA(r.period)}</b><p>${r.status==='closed'?'أرشيف مغلق ومحفوظ':r.status==='building'?'قيد الإنشاء':'تعذر اكتمال الأرشيف'}</p><p class="uk-archive-muted">${r.summary?`الروضة: ${r.summary.children} · الدعم: ${r.summary.tutoring}<br>المقبوض: ${money(r.summary.received)} · المصاريف: ${money(r.summary.expenses)}`:escA(r.error||'')}</p>${r.status==='closed'? `<button class="go" data-open="${escA(r.id)}">عرض التفاصيل</button><button class="secondary" data-pdf="${escA(r.id)}">طباعة PDF</button>`:r.status==='error'? `<button class="secondary" data-clean="${escA(r.id)}">حذف النسخة غير المكتملة</button>`:''}</div>`).join(''):'<p>لا توجد أشهر مؤرشفة بعد.</p>';
 }
 async function loadRecords(month){
  const snap=await db.collection('monthlyArchives').doc(month).collection('records').orderBy(firebase.firestore.FieldPath.documentId()).get({source:'server'});
@@ -84,7 +84,7 @@ async function showArchive(month,pdf=false){
 async function refresh(){try{renderList(await listArchives());}catch(e){$id('ukArchiveList').textContent='تعذر تحميل الأرشيف: '+e.message;}}
 $id('ukArchiveClose').onclick=()=>dlg.close();
 $id('ukArchiveCreate').onclick=async()=>{const m=$id('ukArchiveMonth').value,st=$id('ukArchiveCreateStatus'),b=$id('ukArchiveCreate');if(!m)return; if(!confirm('تأكيد إغلاق شهر '+m+' وحفظ نسخة ثابتة؟ لن يتم تعديل هذا الأرشيف بعد اكتماله.'))return;b.disabled=true;st.textContent='جار جمع السجلات وحفظ النسخة…';try{const sum=await createArchive(m);st.textContent='تم حفظ الأرشيف بنجاح. عدد أطفال الروضة: '+sum.children+'، الدعم: '+sum.tutoring+'، المقبوض: '+money(sum.received)+'.';await refresh();}catch(e){st.textContent='لم يكتمل الحفظ: '+e.message;}finally{b.disabled=false;}};
-$id('ukArchiveList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.open||b.dataset.pdf;if(!m)return;try{await showArchive(m,!!b.dataset.pdf);}catch(err){alert(err.message);}});
+$id('ukArchiveList').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const m=b.dataset.open||b.dataset.pdf||b.dataset.clean;if(!m)return;try{if(b.dataset.clean){if(!confirm('حذف النسخة غير المكتملة فقط؟ لن تُحذف بيانات الأطفال أو المدفوعات.'))return;const ref=db.collection('monthlyArchives').doc(m),snap=await ref.collection('records').get({source:'server'});for(let i=0;i<snap.docs.length;i+=400){const batch=db.batch();snap.docs.slice(i,i+400).forEach(d=>batch.delete(d.ref));await batch.commit();}await ref.delete();await refresh();return;}await showArchive(m,!!b.dataset.pdf);}catch(err){alert(err.message);}});
 const nav=document.createElement('button');nav.id='ukArchiveNav';nav.className='secondary';nav.textContent='الأرشيف الشهري الذكي';nav.hidden=true;nav.onclick=async()=>{if(!auth.currentUser||auth.currentUser.email!==ADMIN_EMAIL)return;$id('ukArchiveMonth').value=prevMonth();$id('ukArchiveCreateStatus').textContent='';$id('ukArchiveDetail').hidden=true;dlg.showModal();await refresh();};
 const anchor=document.getElementById('n7');if(anchor)anchor.after(nav);
 auth.onAuthStateChanged(u=>{nav.hidden=!u||u.email!==ADMIN_EMAIL;});
