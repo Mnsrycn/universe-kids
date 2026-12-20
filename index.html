@@ -278,6 +278,9 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
       unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
     }
+    if (isAdmin || isSecretary()) {
+      unsubs.push(db.collection('childProfiles').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.id] = {id:d.id,childId:d.id,...d.data()}); render(); }, fail));
+    }
     if (isAdmin) {
       initExtras();
       unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()}); }, fail));
