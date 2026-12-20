@@ -927,6 +927,7 @@ function payRow(it) {
  if(!total&&!p&&mode!=='k')return '';
  return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0&&!(mode==='k'&&today()>addDaysISO(it.start,30))?'disabled':''}>إضافة دفعة</button></div>
  <div class="sm">${mode==='k'&&carryFor(it)?'الدين السابق: <b>'+fmt(carryFor(it))+'</b> · ':''}المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
+ ${mode==='k'&&carryFor(it)>0?`<div class="sm">المسدّد من الدين السابق: ${fmt(Math.min(paid,carryFor(it)))} · المتبقي منه: ${fmt(Math.max(0,carryFor(it)-paid))}</div>`:''}
  ${p?`<button class="lnk b" onclick="receipt('${it.id}')">وصل الدفع القديم</button>`:''}
  ${txs.map(t=>`<div class="row sm"><span>${esc(t.at)} · ${fmt(t.amount)} · ${esc(t.method||'')}</span><button class="lnk b" onclick="installmentReceipt('${t.id}')">طباعة الوصل</button></div>`).join('')}
  ${mode==='k'?`<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>`:''}`;
