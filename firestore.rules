@@ -144,12 +144,14 @@ service cloud.firestore {
       allow update: if isAdmin()
         && resource.data.status == 'building'
         && request.resource.data.status in ['closed', 'error'];
-      allow delete: if false;
+      allow delete: if isAdmin() && resource.data.status == 'error';
       match /records/{recordId} {
         allow read: if isAdmin();
         allow create: if isAdmin()
           && get(/databases/$(database)/documents/monthlyArchives/$(month)).data.status == 'building';
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isAdmin()
+          && get(/databases/$(database)/documents/monthlyArchives/$(month)).data.status == 'error';
       }
     }
 
