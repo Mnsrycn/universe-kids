@@ -152,6 +152,17 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
       <h2 class="sectionTitle">المصاريف</h2>
       <div class="box"><label>تاريخ الدفع</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat" onchange="toggleSalaryFields()"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><div id="salaryFields"><label>اسم الموظفة</label><input id="salaryStaff" placeholder="أدخل اسم الموظفة"><label>الصفة الوظيفية</label><select id="salaryRole"><option>مربية الرضع</option><option>مربية التمهيدي</option><option>مربية التحضيري</option><option>معلمة دروس الدعم</option><option>السكرتيرة</option><option>عاملة النظافة</option><option>موظفة أخرى</option></select><p class="sm">تنتهي فترة الراتب بعد 30 يوماً من تاريخ الدفع، وسيظهر تذكير عند اقتراب موعده.</p></div><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
       <label>الشهر</label><input id="exMonth" type="month" onchange="renderExpenses()"><div id="expenseList"></div>
+      <div class="box" style="margin-top:14px"><h3 class="sectionTitle">إدارة الموظفات والرواتب</h3>
+        <p class="sm">أنشئ ملفاً لكل موظفة وحدد راتبها الشهري. كل دفعة تُحفظ كسجل مستقل دون حذف الدفعات السابقة.</p>
+        <input id="staffEditId" type="hidden">
+        <label>اسم الموظفة</label><input id="staffName" placeholder="الاسم الكامل">
+        <label>الوظيفة</label><select id="staffRole"><option>مربية الرضع</option><option>مربية التمهيدي</option><option>مربية التحضيري</option><option>معلمة دروس الدعم</option><option>السكرتيرة</option><option>عاملة النظافة</option><option>موظفة أخرى</option></select>
+        <label>رقم الهاتف</label><input id="staffPhone" type="tel" placeholder="رقم الهاتف">
+        <label>تاريخ التوظيف</label><input id="staffHireDate" type="date">
+        <label>الراتب الشهري المتفق عليه (د.ج)</label><input id="staffFixedSalary" type="number" min="1" step="1" placeholder="مثال: 30000">
+        <div class="row" style="gap:8px"><button class="go" onclick="saveStaff()">حفظ ملف الموظفة</button><button class="go secondary" onclick="resetStaffForm()">تفريغ</button></div>
+      </div>
+      <div id="staffPayrollList"></div>
     </section>
     <div class="seg" id="modeSeg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
     <div id="flt"></div>
@@ -220,7 +231,7 @@ const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
-let expenses = [], tasks = [], profiles = {};
+let expenses = [], tasks = [], profiles = {}, staffMembers = [];
 let attendanceReady = false;
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 let userRole = 'none', roleReady = false;
@@ -290,6 +301,7 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { s.docs.forEach(d => { const old=d.data(); if (!profiles[old.childId]) profiles[old.childId] = {id:d.id,...old}; }); }, fail));
       unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
       unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
+      unsubs.push(db.collection('meta').where('type','==','staffMember').onSnapshot(s => { staffMembers = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6) renderExpenses(); }, fail));
       unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
     }
     render();
@@ -758,6 +770,53 @@ function renderTasks(){
 $('taskForm').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin)return;const name=$('taskText').value.trim(),date=$('taskDate').value;if(!name)return;try{await db.collection('meta').add({type:'adminTask',name,date,done:false});$('taskText').value='';$('taskDate').value='';}catch(err){fail(err);}});
 $('taskList').addEventListener('click',async e=>{const b=e.target.closest('button[data-task]');if(!b||!isAdmin)return;const t=tasks.find(x=>x.id===b.dataset.task);if(!t)return;try{const ref=db.collection('meta').doc(t.id);if(b.dataset.action==='toggle')await ref.update({done:!t.done});else if(confirm('حذف المهمة؟'))await ref.delete();}catch(err){fail(err);}});
 function toggleSalaryFields(){const el=$('salaryFields');if(el)el.hidden=$('exCat').value!=='أجور';}
+
+function resetStaffForm(){['staffEditId','staffName','staffPhone','staffHireDate','staffFixedSalary'].forEach(id=>$(id).value='');$('staffRole').selectedIndex=0;}
+async function saveStaff(){
+ if(!isAdmin)return;
+ const id=$('staffEditId').value,name=$('staffName').value.trim(),role=$('staffRole').value,phone=$('staffPhone').value.trim(),hireDate=$('staffHireDate').value,fixedSalary=Number($('staffFixedSalary').value);
+ if(!name||!Number.isFinite(fixedSalary)||fixedSalary<=0){alert('أدخل اسم الموظفة والراتب الشهري الصحيح.');return;}
+ const data={type:'staffMember',name,role,phone,hireDate,fixedSalary,active:true,updatedAt:today()};
+ try{if(id)await db.collection('meta').doc(id).update(data);else await db.collection('meta').add({...data,createdAt:today()});resetStaffForm();}catch(e){fail(e);}
+}
+function editStaff(id){
+ if(!isAdmin)return;const x=staffMembers.find(v=>v.id===id);if(!x)return;
+ $('staffEditId').value=x.id;$('staffName').value=x.name||'';$('staffRole').value=x.role||'موظفة أخرى';$('staffPhone').value=x.phone||'';$('staffHireDate').value=x.hireDate||'';$('staffFixedSalary').value=x.fixedSalary||'';
+ $('staffName').scrollIntoView({behavior:'smooth',block:'center'});
+}
+async function toggleStaffActive(id,active){
+ if(!isAdmin)return;try{await db.collection('meta').doc(id).update({active:!active,updatedAt:today()});}catch(e){fail(e);}
+}
+async function payStaffSalary(id){
+ if(!isAdmin)return;const x=staffMembers.find(v=>v.id===id);if(!x)return;
+ const date=today(),amount=Number(x.fixedSalary)||0;if(amount<=0){alert('حدد الراتب الشهري أولاً.');return;}
+ if(!confirm('تأكيد تسجيل دفع راتب '+x.name+' بمبلغ '+fmt(amount)+' د.ج؟'))return;
+ try{
+  const record={type:'expense',cat:'أجور',name:'راتب '+x.name,staffId:x.id,staffName:x.name,staffRole:x.role,date,amount,expiryDate:addDaysISO(date,30),salaryPeriodDays:30,fixedSalary:amount,paymentSource:'staffPayroll'};
+  await db.collection('meta').add(record);
+  const w=window.open('','_blank');if(w){w.document.write(salaryReceiptHtml(x,record));w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+ }catch(e){fail(e);}
+}
+function salaryReceiptHtml(x,p){
+ const logo=location.origin+location.pathname.replace(/[^/]*$/,'')+'logo.svg';
+ return '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل استلام راتب</title><style>body{font-family:Tahoma,Arial;padding:32px;color:#222}main{max-width:680px;margin:auto;border:1px solid #ddd;border-radius:16px;padding:28px}header{text-align:center;border-bottom:2px solid #2b2d6e;padding-bottom:16px}img{width:75px;height:75px}h2{color:#2b2d6e}table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:12px;border-bottom:1px solid #ddd}.amount{font-size:22px;font-weight:bold;color:#167a55}.sign{display:flex;justify-content:space-between;margin-top:55px}</style><main><header><img src="'+logo+'"><h2>روضة وأكاديمية النجاح</h2><b>وصل استلام راتب</b></header><table><tr><td>اسم الموظفة</td><td>'+esc(x.name)+'</td></tr><tr><td>الوظيفة</td><td>'+esc(x.role)+'</td></tr><tr><td>تاريخ الدفع</td><td>'+esc(p.date)+'</td></tr><tr><td>المبلغ المدفوع</td><td class="amount">'+fmt(p.amount)+' د.ج</td></tr><tr><td>يغطي فترة 30 يوماً حتى</td><td>'+esc(p.expiryDate)+'</td></tr></table><p>أقرّ باستلام مبلغ الراتب المذكور أعلاه.</p><div class="sign"><span>إمضاء الموظفة: ................</span><span>إمضاء الإدارة: ................</span></div></main></html>';
+}
+function renderStaffPayroll(){
+ const root=$('staffPayrollList');if(!root)return;
+ const active=staffMembers.filter(x=>x.active!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+ const rows=active.map(x=>{
+  const history=expenses.filter(e=>e.staffId===x.id||(!e.staffId&&e.cat==='أجور'&&e.staffName===x.name&&e.staffRole===x.role)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  const last=history[0],due=last?addDaysISO(last.date,30):'',remaining=last?Math.ceil((new Date(due+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000):null;
+  const status=!last?'لم يُسجل دفع':remaining<0?'متأخر':remaining===0?'ينتهي اليوم':'ساري';
+  return '<div class="box"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(x.name)+'</b><span class="sm">'+esc(x.role)+'</span></div><div class="sm">الهاتف: '+esc(x.phone||'—')+' · تاريخ التوظيف: '+esc(x.hireDate||'—')+'</div><div class="financeLine row"><span>الراتب الثابت</span><b>'+fmt(x.fixedSalary)+' د.ج</b></div><div class="financeLine row"><span>آخر دفع</span><b>'+(last?esc(last.date)+' · '+fmt(last.amount)+' د.ج':'—')+'</b></div><div class="financeLine row"><span>نهاية فترة 30 يوماً</span><b class="'+(remaining!==null&&remaining<0?'danger':'')+'">'+(due||'—')+' · '+status+'</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="go" onclick="payStaffSalary(\''+x.id+'\')">تسجيل دفع الراتب</button><button class="go secondary" onclick="editStaff(\''+x.id+'\')">تعديل الملف</button><button class="lnk" onclick="toggleStaffActive(\''+x.id+'\',true)">إيقاف الموظفة</button></div><details><summary>سجل الدفعات ('+history.length+')</summary>'+(history.map(p=>'<div class="financeLine row"><span>'+esc(p.date)+' · '+fmt(p.amount)+' د.ج</span><button class="lnk" onclick="printExistingSalary(\''+p.id+'\')">طباعة الوصل</button></div>').join('')||'<p class="sm">لا توجد دفعات.</p>')+'</details></div>';
+ }).join('');
+ const inactive=staffMembers.filter(x=>x.active===false);
+ root.innerHTML='<h3 class="sectionTitle">ملفات الموظفات والرواتب</h3>'+ (rows||'<div class="empty">لا توجد ملفات موظفات بعد. أضف أول موظفة من النموذج أعلاه.</div>')+(inactive.length?'<details class="box"><summary>الموظفات الموقوفات ('+inactive.length+')</summary>'+inactive.map(x=>'<div class="financeLine row"><span>'+esc(x.name)+' · '+esc(x.role)+'</span><button class="lnk" onclick="toggleStaffActive(\''+x.id+'\',false)">إعادة تفعيل</button></div>').join('')+'</details>':'');
+}
+function printExistingSalary(id){
+ const p=expenses.find(e=>e.id===id);if(!p)return;const x=staffMembers.find(v=>v.id===p.staffId)||{name:p.staffName||'',role:p.staffRole||''};
+ const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لطباعة الوصل.');return;}w.document.write(salaryReceiptHtml(x,p));w.document.close();w.focus();setTimeout(()=>w.print(),300);
+}
 function renderExpenses(){
  if(!isAdmin)return; if(!$('exMonth').value)$('exMonth').value=today().slice(0,7); toggleSalaryFields();
  const rows=expenses.filter(e=>(e.date||'').slice(0,7)===$('exMonth').value).sort((a,b)=>b.date.localeCompare(a.date));
@@ -767,6 +826,7 @@ function renderExpenses(){
  const salaryRows=salary.map(e=>'<div class="financeLine row"><span>'+esc(e.staffName||e.name)+' · '+esc(e.staffRole||'')+'<small class="sm" style="display:block">دفع '+esc(e.date)+' · ينتهي '+esc(e.expiryDate)+' · '+fmt(e.amount)+'</small></span><b class="'+(e.expiryDate<today()?'danger':'')+'">'+(e.expiryDate<today()?'انتهت الفترة':e.expiryDate===today()?'ينتهي اليوم':'ساري')+'</b></div>').join('')||'<p class="sm">لا توجد رواتب مسجلة بعد.</p>';
  const expenseRows=rows.map(e=>'<div class="financeLine row"><span>'+esc(e.name)+(e.staffName?' · '+esc(e.staffName):'')+'<br><small>'+esc(e.cat)+' · '+esc(e.date)+' · '+fmt(e.amount)+(e.expiryDate?' · نهاية الراتب '+esc(e.expiryDate):'')+'</small></span><button class="lnk" onclick="removeExpense(\''+e.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد مصاريف مسجلة.</p>';
  $('expenseList').innerHTML=reminder+'<div class="box"><b>إجمالي مصاريف الشهر: '+fmt(rows.reduce((a,e)=>a+(+e.amount||0),0))+'</b>'+expenseRows+'</div><div class="box"><h3 class="sectionTitle">سجل الرواتب ومواعيد انتهائها</h3>'+salaryRows+'</div>';
+ renderStaffPayroll();
 }
 async function addExpense(){
  if(!isAdmin)return; const name=$('exName').value.trim(),date=$('exDate').value||today(),amount=Number($('exAmount').value),cat=$('exCat').value;
