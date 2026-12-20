@@ -333,6 +333,34 @@ nav button.on .navico{background:#d9f1eb}
 @media(max-width:600px){#workspaceIntro{border-radius:18px!important}.workspace-heading{align-items:flex-start}.workspace-badges{gap:5px}.workspace-title{font-size:23px!important}.workspace-description{font-size:12px}.workspace-mark{font-size:10px;padding:6px 9px}.workspace-role{font-size:9px;padding:4px 8px}.workspace-shortcuts{gap:7px;margin-top:16px}.workspace-shortcut{min-height:55px;padding:8px;font-size:11px}.workspace-shortcut>span:first-child{width:30px;height:30px;flex-basis:30px}.workspace-foot{font-size:9px}#login main{padding:27px 22px!important;border-radius:24px}#login h2{font-size:29px!important}}
 @media(prefers-reduced-motion:reduce){#v1,#v2,#v3,#v4,#v5,#v6,#v7,#v8,#v9{animation:none!important}.login-brand-orbit svg{animation:none!important}}
 
+
+/* Executive dashboards · visual hierarchy and operational progress */
+.uk-command{position:relative;overflow:hidden;margin:0 0 18px;padding:23px 25px;border:1px solid #dce7f2;border-radius:23px;background:linear-gradient(120deg,#101e45 0%,#1d3c79 58%,#087e83 125%);color:#fff;box-shadow:0 18px 40px #12275124}
+.uk-command:after{content:"";position:absolute;left:-65px;bottom:-150px;width:290px;height:290px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 0 0 24px #ffffff08,0 0 0 50px #ffffff06;pointer-events:none}
+.uk-command-top{position:relative;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.uk-command-kicker{font-size:10px;font-weight:900;letter-spacing:1.3px;color:#a9e6dc}
+.uk-command-top h3{margin:6px 0 4px;color:#fff;font-size:22px;font-weight:900}
+.uk-command-top p{margin:0;color:#d3deef;font-size:12px}
+.uk-live{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid #ffffff30;border-radius:30px;background:#ffffff12;color:#effcfb;font-size:10px;font-weight:800;white-space:nowrap}
+.uk-live i{width:7px;height:7px;border-radius:50%;background:#64e2b4;box-shadow:0 0 0 4px #64e2b425}
+.uk-command-stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0 16px}
+.uk-command-stats>div{min-width:0;padding:12px 14px;border:1px solid #ffffff1e;border-radius:15px;background:#ffffff12;backdrop-filter:blur(8px)}
+.uk-command-stats small{display:block;min-height:22px;color:#cbd8ec;font-size:11px;font-weight:700}
+.uk-command-stats b{display:block;overflow-wrap:anywhere;color:#fff;font-size:21px;font-weight:900;line-height:1.5}
+.uk-progress-head{position:relative;z-index:1;display:flex;justify-content:space-between;gap:12px;margin:0 0 7px;color:#edf7ff;font-size:11px;font-weight:800}
+.uk-progress-head b{color:#ffe09a;font-size:13px}
+.uk-progress{position:relative;z-index:1;height:9px;overflow:hidden;border-radius:20px;background:#ffffff25}
+.uk-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#56d6b1,#f0ce78);transition:width .8s ease}
+.uk-command-foot{position:relative;z-index:1;display:flex;justify-content:space-between;gap:10px;margin-top:8px;color:#c5d5e9;font-size:10px}
+#dash>.box:first-of-type{border-radius:20px}
+#dash .notification-center{border-color:#e0e8f1}
+#dash .kpi,#secretaryDash .kpi{transition:transform .2s ease,box-shadow .2s ease}
+#dash .kpi:hover,#secretaryDash .kpi:hover{transform:translateY(-3px);box-shadow:0 13px 28px #1c37621a}
+#secretaryDash .financeLine{padding:12px 14px;border-bottom:1px solid #edf1f6}
+#secretaryDash .financeLine:last-child{border-bottom:0}
+#secretaryDash .profile-grid .financeLine{border:1px solid #e7edf4;border-radius:14px;background:#fbfdff}
+@media(max-width:650px){.uk-command{padding:18px 15px;border-radius:18px}.uk-command-top h3{font-size:18px}.uk-command-top p{max-width:260px;font-size:11px}.uk-command-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:15px 0 13px}.uk-command-stats>div{padding:9px 11px}.uk-command-stats b{font-size:19px}.uk-command-foot{font-size:9px}.uk-live{font-size:9px;padding:6px 8px}}
+
 </style>
 </head>
 <body>
@@ -1351,6 +1379,7 @@ function renderSecretaryDashboard(){
     '<div class="box"><h3 class="sectionTitle">حضور الروضة حسب القسم</h3>'+groups+'</div>'+
     '<div class="box"><h3 class="sectionTitle">متابعة الاشتراكات</h3><div class="profile-grid"><div class="financeLine"><b>الروضة</b><div class="sm">'+paidNursery+' لديهم سجل دفع · '+unpaidNursery+' دون سجل دفع</div><button class="lnk b" onclick="setMode(\'k\');nav(2)">فتح اشتراكات الروضة ←</button></div><div class="financeLine"><b>دروس الدعم</b><div class="sm">'+paidTutoring+' لديهم سجل دفع · '+unpaidTutoring+' دون سجل دفع</div><button class="lnk b" onclick="setMode(\'s\');nav(2)">فتح اشتراكات الدعم ←</button></div></div><p class="sm">هذه الأعداد تعتمد على وجود سجل دفع للفترة الحالية، ولا تعني بالضرورة أن المبلغ مسدد بالكامل.</p></div>'+
     '<div class="box"><h3 class="sectionTitle">حضور الموظفات اليوم</h3><div class="kpis">'+kpi('حاضرات',staffPresent)+kpi('متأخرات',staffLate)+kpi('غائبات',staffAbsent)+kpi('دون تسجيل',staffUnmarked)+'</div><p class="sm">عدد الموظفات النشطات: '+activeStaff.length+' · راجعي السجل أسفل الصفحة لتسجيل أو تدقيق الحضور.</p><button class="go secondary" onclick="$(\'secretaryStaffAttendance\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">الانتقال إلى سجل حضور الموظفات</button></div>';
+  $('secretaryDash').insertAdjacentHTML('afterbegin','<section class="uk-command uk-secretary-command"><div class="uk-command-top"><div><div class="uk-command-kicker">UNIVERSE KIDS · DAILY OPERATIONS</div><h3>صباح الخير، إليك ملخص العمل اليومي</h3><p>ابدئي بالأولويات، ثم تابعي التسجيل والحضور والاشتراكات.</p></div><span class="uk-live"><i></i> '+esc(day)+'</span></div><div class="uk-command-stats"><div><small>أطفال الروضة</small><b>'+kids.length+'</b></div><div><small>تلاميذ الدعم</small><b>'+tuts.length+'</b></div><div><small>حاضرون اليوم</small><b>'+present+'</b></div><div><small>دون تسجيل حضور</small><b>'+unmarked+'</b></div></div><div class="uk-progress-head"><span>اكتمال تسجيل حضور الأطفال والتلاميذ</span><b>'+(all.length?Math.round((present+absent)/all.length*100):0)+'%</b></div><div class="uk-progress"><i style="width:'+(all.length?Math.round((present+absent)/all.length*100):0)+'%"></i></div><div class="uk-command-foot"><span>'+present+' حاضر · '+absent+' غائب · '+unmarked+' دون تسجيل</span><span>البيانات حسب السجلات الحالية</span></div></section>');
 }
 
 // V3: financial overview is based on recorded payments, not estimated cash receipts.
@@ -1437,6 +1466,7 @@ function renderDashboard(){
    '<div class="box"><h3 class="sectionTitle">الاشتراكات والدورات التي تحتاج متابعة</h3><div class="kpis">'+kpi('اشتراكات روضة منتهية',expiredNursery.length)+kpi('تنتهي خلال 7 أيام',dueNursery.length)+kpi('دورات دعم مكتملة',completedTutoring.length)+kpi('تبقى حصتان أو أقل',nearTutoring.length)+'</div><p class="sm">فترة الروضة محسوبة من تاريخ البداية حتى اليوم الثلاثين. دورة الدعم تعتمد على عدد الحصص المسجلة بحالة حاضر.</p></div>'+
    '<div class="grid2"><div class="box"><h3 class="sectionTitle">الموارد البشرية والسلف</h3><div class="financeLine row"><span>الموظفات النشطات</span><b>'+activeStaff.length+'</b></div><div class="financeLine row"><span>سلف قيد التسديد</span><b>'+openAdvances.length+'</b></div><div class="financeLine row"><span>الرصيد المتبقي للسلف</span><b>'+fmt(advanceBalance)+'</b></div><div class="financeLine row"><span>تأخر الموظفات اليوم</span><b>'+staffLate+'</b></div><button class="go secondary" onclick="nav(6)">إدارة الرواتب والحضور والسلف</button></div>'+
    '<div class="box"><h3 class="sectionTitle">المهام الإدارية</h3><div class="financeLine row"><span>المهام المفتوحة</span><b>'+openTasks.length+'</b></div><div class="financeLine row"><span>المهام المتأخرة</span><b class="danger">'+overdueTasks.length+'</b></div><div class="sm">'+(openTasks.slice(0,4).map(t=>'• '+esc(t.name)+(t.date?' — '+esc(t.date):'')).join('<br>')||'لا توجد مهام مفتوحة.')+'</div><button class="go secondary" onclick="$(&quot;taskText&quot;).focus();$(&quot;taskForm&quot;).scrollIntoView({behavior:&quot;smooth&quot;,block:&quot;center&quot;})">إضافة / متابعة مهمة</button></div></div>';
+ $('dash').insertAdjacentHTML('afterbegin', '<section class="uk-command"><div class="uk-command-top"><div><div class="uk-command-kicker">UNIVERSE KIDS · MANAGEMENT OVERVIEW</div><h3>مرحباً بك في مركز قيادة المؤسسة</h3><p>نظرة سريعة على أداء الروضة والأكاديمية اليوم.</p></div><span class="uk-live"><i></i> متابعة اليوم</span></div><div class="uk-command-stats"><div><small>أطفال الروضة</small><b>'+activeKids.length+'</b></div><div><small>تلاميذ الدعم</small><b>'+activeTuts.length+'</b></div><div><small>مداخيل هذا الشهر</small><b>'+fmt(d.received)+'</b></div><div><small>تنبيهات المتابعة</small><b>'+alertCount+'</b></div></div><div class="uk-progress-head"><span>اكتمال تسجيل الحضور اليوم</span><b>'+ (activeAll.length?Math.round(marked/activeAll.length*100):0)+'%</b></div><div class="uk-progress"><i style="width:'+(activeAll.length?Math.round(marked/activeAll.length*100):0)+'%"></i></div><div class="uk-command-foot"><span>'+marked+' من '+activeAll.length+' سجل حضور تم تسجيله</span><span>آخر تحديث عند فتح اللوحة</span></div></section>');
  renderNotificationCenter();
  renderInsights(d);
  renderFinancialPanel();
