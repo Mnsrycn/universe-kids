@@ -194,6 +194,7 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
   </main>
   <dialog id="dlg"><div id="ef"></div><div class="two"><button class="go" onclick="saveEdit()">حفظ</button><button class="go" style="background:#8b8eb5" onclick="$('dlg').close()">إلغاء</button></div></dialog>
   <dialog id="profileDlg"><div id="profileBody"></div></dialog>
+  <dialog id="monthReportDlg" style="width:min(900px,96vw);max-height:90vh;overflow:auto"><div id="monthReportBody"></div><div class="actions no-print"><button class="go secondary" onclick="printMonthlyReport()">طباعة التقرير</button><button class="go" onclick="closeMonthlyReport()">إغلاق</button></div></dialog>
   <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
     <button id="n7" hidden onclick="extraNav()"><span class="navico">✦</span> إدارة الروضة</button>
     <button id="n8" hidden onclick="nav(8)"><span class="navico">▦</span> لوحة السكرتيرة</button>
@@ -635,7 +636,7 @@ function receipt(id){
 </style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
 }
 // ملف الطفل: معلومات إضافية مستقلة عن سجل التسجيل والحضور.
-let profileId = '', profileTab = 'info';
+let profileId = '', profileTab = 'info', profilePhotoData = '', profilePhotoRemoved = false;
 const profileFields = [
  ['info','المعلومات الشخصية',[['dob','تاريخ الميلاد','date'],['birthplace','مكان الميلاد'],['address','العنوان'],['parent1','اسم الأب'],['parent2','اسم الأم'],['emergencyName','جهة اتصال للطوارئ'],['emergencyPhone','هاتف الطوارئ','tel'],['pickup','الأشخاص المخولون بالاستلام','textarea']]],
  ['health','الصحة والتلقيحات',[['allergies','الحساسية المعروفة','textarea'],['healthNotes','ملاحظات صحية','textarea'],['vaccines','التلقيحات المسجلة','textarea'],['doctor','الطبيب أو جهة الاتصال'],['healthUpdated','تاريخ آخر تحديث صحي','date']]],
