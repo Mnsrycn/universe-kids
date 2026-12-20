@@ -926,12 +926,13 @@ async function issueParentAccessToken(it){
 async function renewParentAccess(id){
  if(!canRecordPayments())return;
  const it=kids.find(x=>x.id===id);if(!it)return;
+ const w=window.open('','_blank');
+ if(w)w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><body style="font-family:Tahoma;text-align:center;padding:35px">جارٍ إصدار رابط QR جديد...</body></html>');
  try{
   const token=await issueParentAccessToken(it),url=location.origin+location.pathname+'?parent='+encodeURIComponent(token);
-  const w=window.open('','_blank');
-  if(w){w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>رابط ولي الأمر</title><body style="font-family:Tahoma;text-align:center;padding:35px;color:#203052"><h2>تم إصدار رابط جديد وآمن</h2><p>امسح الرمز أو انسخ الرابط وشاركه مع ولي الأمر.</p><div id="qr" style="display:inline-block;padding:10px;background:white;border:1px solid #ddd"></div><p><a href="'+url+'" style="word-break:break-all">'+url+'</a></p><button onclick="navigator.clipboard.writeText('+JSON.stringify(url)+').then(()=>alert(\'تم نسخ الرابط\'))">نسخ الرابط</button></body></html>');w.document.close();const script=w.document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';script.onload=()=>new w.QRCode(w.document.getElementById('qr'),{text:url,width:180,height:180});w.document.head.appendChild(script);}
+  if(w){w.document.open();w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>رابط ولي الأمر</title><body style="font-family:Tahoma;text-align:center;padding:35px;color:#203052"><h2>تم إصدار رابط جديد وآمن</h2><p>امسح الرمز أو انسخ الرابط وشاركه مع ولي الأمر.</p><div id="qr" style="display:inline-block;padding:10px;background:white;border:1px solid #ddd"></div><p><a href="'+url+'" style="word-break:break-all">'+url+'</a></p><button id="copy">نسخ الرابط</button><script>document.getElementById("copy").onclick=()=>navigator.clipboard.writeText('+JSON.stringify(url)+').then(()=>alert("تم نسخ الرابط"));</script></body></html>');w.document.close();const script=w.document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';script.onload=()=>new w.QRCode(w.document.getElementById('qr'),{text:url,width:180,height:180});w.document.head.appendChild(script);}
   else prompt('انسخ رابط ولي الأمر الجديد:',url);
- }catch(error){console.error(error);alert('تعذر إصدار الرابط. تحقق من صلاحيات Firestore.');}
+ }catch(error){if(w)w.close();console.error(error);alert('تعذر إصدار الرابط. تحقق من صلاحيات Firestore.');}
 }
 async function renderParentPortal(token){
  const root=$('parentPortal');root.hidden=false;
