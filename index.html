@@ -147,6 +147,19 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
       <h2 class="sectionTitle">لوحة السكرتيرة</h2>
       <p class="sm">ملخص يومي للتسجيل والحضور والاشتراكات في الروضة والدعم.</p>
       <div id="secretaryDash"></div>
+      <section class="box" id="secretaryStaffAttendance" style="margin-top:16px">
+        <h3 class="sectionTitle">حضور المربيات والموظفات</h3>
+        <p class="sm">يمكن للسكرتيرة والمدير تسجيل حضور الموظفات ومتابعة سجل اليوم، دون الوصول إلى الرواتب أو المصاريف.</p>
+        <div class="profile-grid">
+          <label>الموظفة<select id="secStaffPick"></select></label>
+          <label>التاريخ<input id="secStaffDate" type="date"></label>
+          <label>الحالة<select id="secStaffStatus"><option value="present">حاضرة</option><option value="late">متأخرة</option><option value="absent">غائبة</option></select></label>
+          <label>وقت الحضور<input id="secStaffTime" type="time"></label>
+        </div>
+        <label>ملاحظة / سبب</label><input id="secStaffNote" maxlength="300" placeholder="اختياري">
+        <button class="go" onclick="saveSecretaryStaffAttendance()">حفظ الحضور</button>
+        <div id="secStaffTodayList" style="margin-top:14px"></div>
+      </section>
     </section>
     <section id="v6" hidden>
       <h2 class="sectionTitle">المصاريف</h2>
@@ -322,7 +335,11 @@ auth.onAuthStateChanged(async u => {
     if (isAdmin || isSecretary()) {
       unsubs.push(db.collection('childProfiles').onSnapshot(s => { s.docs.forEach(d => profiles[d.id] = {id:d.id,childId:d.id,...d.data()}); render(); }, fail));
     }
-    if (isSecretary()) unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
+    if (isSecretary()) {
+      unsubs.push(db.collection('meta').where('type','==','staffMember').onSnapshot(s => { staffMembers = s.docs.map(d => ({id:d.id,...d.data()})); renderSecretaryStaffAttendance(); }, fail));
+      unsubs.push(db.collection('staffAttendance').onSnapshot(s => { staffAttendance = s.docs.map(d => ({id:d.id,...d.data()})); renderSecretaryStaffAttendance(); }, fail));
+      unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
+    }
     if (isAdmin) {
       initExtras();
       unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { s.docs.forEach(d => { const old=d.data(); if (!profiles[old.childId]) profiles[old.childId] = {id:d.id,...old}; }); }, fail));
@@ -653,7 +670,7 @@ function render() {
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
   $('n8').hidden = !isSecretary(); $('n8').classList.toggle('on',view===8); $('v8').hidden = view !== 8;
   $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
-  if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses(); if (isSecretary() && view === 8) renderSecretaryDashboard();
+  if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses(); if (isSecretary() && view === 8) { renderSecretaryDashboard(); renderSecretaryStaffAttendance(); }
    renderMonthlyReminder();
   $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : ({ infant: 'مربية الرضّع', preschool: 'مربية التمهيدي', preparatory: 'مربية التحضيري', tutoring: 'معلم دروس الدعم' })[userRole] || 'موظف';
   const workspace = isAdmin
@@ -710,6 +727,24 @@ function render() {
   }
 }
 
+function canManageStaffAttendance(){return isAdmin||isSecretary();}
+function renderSecretaryStaffAttendance(){
+ if(!canManageStaffAttendance())return;
+ const pick=$('secStaffPick');if(!pick)return;
+ const active=staffMembers.filter(x=>x.active!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar')),old=pick.value;
+ pick.innerHTML=active.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' — '+esc(x.role)+'</option>').join('')||'<option value="">لا توجد موظفات نشطات</option>';
+ if(active.some(x=>x.id===old))pick.value=old;
+ if(!$('secStaffDate').value)$('secStaffDate').value=today();
+ const day=$('secStaffDate').value;
+ const rows=staffAttendance.filter(x=>x.date===day).sort((a,b)=>String(a.staffName).localeCompare(String(b.staffName),'ar'));
+ $('secStaffTodayList').innerHTML='<h4>سجل يوم '+esc(day)+'</h4>'+(rows.map(r=>'<div class="financeLine row"><span><b>'+esc(r.staffName)+'</b> · '+({present:'حاضرة',late:'متأخرة',absent:'غائبة'}[r.status]||r.status)+(r.checkIn?' · '+esc(r.checkIn):'')+(r.note?' · '+esc(r.note):'')+'</span><span class="sm">'+esc(r.staffRole||'')+'</span></div>').join('')||'<p class="sm">لم يسجل حضور الموظفات لهذا اليوم.</p>');
+}
+async function saveSecretaryStaffAttendance(){
+ if(!canManageStaffAttendance())return;
+ const staffId=$('secStaffPick').value,x=staffMembers.find(v=>v.id===staffId),date=$('secStaffDate').value,status=$('secStaffStatus').value,checkIn=$('secStaffTime').value,note=$('secStaffNote').value.trim();
+ if(!x||!date||date>today()){alert('اختر موظفة وتاريخاً صحيحاً لا يتجاوز اليوم.');return;}
+ try{await db.collection('staffAttendance').doc(staffAttendanceKey(staffId,date)).set({staffId,staffName:x.name,staffRole:x.role,date,status,checkIn:status==='late'||status==='present'?checkIn:'',note,updatedAt:today(),recordedBy:isAdmin?'admin':'secretary'},{merge:true});$('secStaffNote').value='';alert('تم حفظ سجل حضور الموظفة.');}catch(e){fail(e);}
+}
 function renderSecretaryDashboard(){
   if(!isSecretary()) return;
   const day=today(), all=[...kids,...tuts];
