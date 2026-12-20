@@ -220,6 +220,7 @@ const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيد�
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
 let expenses = [], tasks = [], profiles = {};
+let attendanceReady = false;
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 let userRole = 'none', roleReady = false;
 const isSecretary = () => userRole === 'secretary';
@@ -252,7 +253,7 @@ auth.onAuthStateChanged(async u => {
   $('login').hidden = !!u; $('app').hidden = !u;
   isAdmin = !!u && u.email === ADMIN_EMAIL; roleReady = false;
   userRole = isAdmin ? 'admin' : 'none'; view = isAdmin ? 5 : 1; pays = {}; prices = {};
-  kids = []; tuts = []; att = {}; profiles = {}; historyRows = []; expenses = []; tasks = [];
+  kids = []; tuts = []; att = {}; attendanceReady = false; profiles = {}; historyRows = []; expenses = []; tasks = [];
   if (!u) { extraRows=[]; return; }
   try {
     if (!isAdmin) {
@@ -274,7 +275,7 @@ auth.onAuthStateChanged(async u => {
     let aq = db.collection('attendance');
     if (isNurseryTeacher()) aq = aq.where('mode','==','k').where('group','==',teacherGroup());
     else if (userRole === 'tutoring') aq = aq.where('mode','==','s');
-    unsubs.push(aq.onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
+    unsubs.push(aq.onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); attendanceReady = true; render(); }, fail));
     if (canRecordPayments()) {
       unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
       unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
@@ -337,7 +338,7 @@ function lastPresentDate(it) {
 }
 const autoArchived=new Set();
 function autoArchiveInactive() {
-  if(!(isAdmin||isSecretary())||!roleReady)return;
+  if(!(isAdmin||isSecretary())||!roleReady||!attendanceReady)return;
   [...kids,...tuts].forEach(it=>{
     if(it.archived||autoArchived.has(it.id))return;
     const last=lastPresentDate(it); if(twoMonthsLater(last)>today())return;
@@ -367,7 +368,7 @@ function addTut() {
   if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
   const list = tuts.filter(t => t.year === year && t.subject === subject);
   const num = Math.max(list.length, ...list.map(t => t.num || 0)) + 1;
-  db.collection('tutoring').add({ name, year, subject, num, archived:false, target: Math.max(1, Math.floor(+$('st').value || 8)), start: $('sd').value || today(), phone: $('sp').value.trim() }).catch(fail);
+  db.collection('tutoring').add({ name, year, subject, num, archived:false, target: 8, start: $('sd').value || today(), phone: $('sp').value.trim() }).catch(fail);
   $('sn').value = ''; $('sp').value = '';
 }
 const coll = () => mode === 'k' ? 'children' : 'tutoring';
@@ -555,7 +556,7 @@ function edit(id) {
 function saveEdit() {
   if (!canManageRoster()) return;
   const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === editId);
-  const u = { name: $('e1').value.trim() || it.name, target: Math.max(1, Math.floor(+$('e4').value || it.target)), start: $('e5').value || it.start, phone: $('e6').value.trim() };
+  const u = { name: $('e1').value.trim() || it.name, target: k ? Math.max(1, Math.floor(+$('e4').value || it.target)) : 8, start: $('e5').value || it.start, phone: $('e6').value.trim() };
   if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
   if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
   else { u.year = $('e2').value; u.subject = $('e3').value.trim() || it.subject;
