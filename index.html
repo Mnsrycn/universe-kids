@@ -1167,6 +1167,7 @@ function printChildInvoice(id) {
     .actions button:last-child{background:#64748b}
     @media(max-width:560px){.meta{grid-template-columns:1fr}.meta .field:nth-child(odd){border-left:0}.balance{grid-template-columns:1fr}.balance div{border-left:0;border-bottom:1px solid #e0e8f4}.docbox{min-width:0}}
 .care-history{margin-top:16px;padding:14px;border:1px solid #dce6f5;border-radius:16px;background:#f8fbff}.care-history-item{padding:12px;margin:10px 0;border:1px solid #e0e8f4;border-radius:12px;background:#fff}.care-history-item p{margin:6px 0;font-size:13px}.care-history-item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.uk-finance-center{margin-top:16px;border:1px solid #dbe5f5;background:linear-gradient(145deg,#fff,#f6f9ff)}.uk-finance-center h4{margin:18px 0 8px;color:#263b70}.uk-finance-center .financeLine{padding:10px 2px;border-bottom:1px solid #e7edf6}.uk-finance-center .financeLine:last-child{border-bottom:0}.uk-finance-center .financeLine strong{color:#a33b38;font-variant-numeric:tabular-nums}.uk-finance-center .kpis{margin:14px 0}
 </style></head><body><article class="invoice">
     <header>${brandMark()}<div class="docbox muted"><b>رقم الفاتورة:</b> ${esc(invoiceNo)}<br><b>تاريخ الإصدار:</b> ${esc(today())}<br><b>الشهر:</b> ${esc(month)}</div></header>
     <div class="invoice-title">★　فاتورة شهرية　▤</div><div class="section-heading">بيانات الطفل وولي الأمر</div><div class="meta">
@@ -1420,6 +1421,7 @@ function renderSecretaryDashboard(){
     '<div class="box"><h3 class="sectionTitle">متابعة الاشتراكات</h3><div class="profile-grid"><div class="financeLine"><b>الروضة</b><div class="sm">'+paidNursery+' لديهم سجل دفع · '+unpaidNursery+' دون سجل دفع</div><button class="lnk b" onclick="setMode(\'k\');nav(2)">فتح اشتراكات الروضة ←</button></div><div class="financeLine"><b>دروس الدعم</b><div class="sm">'+paidTutoring+' لديهم سجل دفع · '+unpaidTutoring+' دون سجل دفع</div><button class="lnk b" onclick="setMode(\'s\');nav(2)">فتح اشتراكات الدعم ←</button></div></div><p class="sm">هذه الأعداد تعتمد على وجود سجل دفع للفترة الحالية، ولا تعني بالضرورة أن المبلغ مسدد بالكامل.</p></div>'+
     '<div class="box"><h3 class="sectionTitle">حضور الموظفات اليوم</h3><div class="kpis">'+kpi('حاضرات',staffPresent)+kpi('متأخرات',staffLate)+kpi('غائبات',staffAbsent)+kpi('دون تسجيل',staffUnmarked)+'</div><p class="sm">عدد الموظفات النشطات: '+activeStaff.length+' · راجعي السجل أسفل الصفحة لتسجيل أو تدقيق الحضور.</p><button class="go secondary" onclick="$(\'secretaryStaffAttendance\').scrollIntoView({behavior:\'smooth\',block:\'start\'})">الانتقال إلى سجل حضور الموظفات</button></div>';
   $('secretaryDash').insertAdjacentHTML('afterbegin','<section class="uk-command uk-secretary-command"><div class="uk-command-top"><div><div class="uk-command-kicker">UNIVERSE KIDS · DAILY OPERATIONS</div><h3>صباح الخير، إليك ملخص العمل اليومي</h3><p>ابدئي بالأولويات، ثم تابعي التسجيل والحضور والاشتراكات.</p></div><span class="uk-live"><i></i> '+esc(day)+'</span></div><div class="uk-command-stats"><div><small>أطفال الروضة</small><b>'+kids.length+'</b></div><div><small>تلاميذ الدعم</small><b>'+tuts.length+'</b></div><div><small>حاضرون اليوم</small><b>'+present+'</b></div><div><small>دون تسجيل حضور</small><b>'+unmarked+'</b></div></div><div class="uk-progress-head"><span>اكتمال تسجيل حضور الأطفال والتلاميذ</span><b>'+(all.length?Math.round((present+absent)/all.length*100):0)+'%</b></div><div class="uk-progress"><i style="width:'+(all.length?Math.round((present+absent)/all.length*100):0)+'%"></i></div><div class="uk-command-foot"><span>'+present+' حاضر · '+absent+' غائب · '+unmarked+' دون تسجيل</span><span>البيانات حسب السجلات الحالية</span></div></section>');
+  $('secretaryDash').insertAdjacentHTML('beforeend',renderSubscriptionFinancePanel());
 }
 
 // V3: financial overview is based on recorded payments, not estimated cash receipts.
@@ -1430,13 +1432,28 @@ function dashboardData() {
   const month = day.slice(0,7);
   const received = Object.values(pays).filter(p => (p.at||'').slice(0,7)===month).reduce((a,p)=>a+(Number(p.amount)||0),0);
   const spent = expenses.filter(e => (e.date||'').slice(0,7)===month).reduce((a,e)=>a+(Number(e.amount)||0),0);
-  const due = all.filter(it => !pays[pkey(it)] && feeFor(it)>0);
-  return {all,present,absent,month,received,spent,due,owed:due.reduce((a,it)=>a+feeFor(it),0)};
+  const due = all.filter(it => Math.max(0,feeFor(it)-Math.max(0,Number((pays[pkey(it)]||{}).amount)||0))>0);
+  const owed=due.reduce((sum,it)=>sum+Math.max(0,feeFor(it)-Math.max(0,Number((pays[pkey(it)]||{}).amount)||0)),0);
+  return {all,present,absent,month,received,spent,due,owed};
 }
 function transportFee(it) { const p=profiles[it.id]||{}; return p.transport==='yes' ? Math.max(0,Number(p.transportPrice)||0) : 0; }
 function feeFor(it) {
   if (kids.some(k=>k.id===it.id)) return (+prices[it.plan||'full']||0)+(it.meal?+prices.meal||0:0)+transportFee(it);
   return +prices.tut||0;
+}
+function renderSubscriptionFinancePanel(){
+ if(!(isAdmin||isSecretary()))return '';
+ const day=today(),month=day.slice(0,7),all=[...kids.filter(x=>!x.archived),...tuts.filter(x=>!x.archived)];
+ const rows=all.map(it=>{const total=Math.max(0,Number(feeFor(it))||0),payment=pays[pkey(it)]||null,paid=Math.max(0,Number(payment&&payment.amount)||0),balance=Math.max(0,total-paid),nursery=kids.some(k=>k.id===it.id),expiry=nursery?addDaysISO(it.start,30):'';return {it,total,paid,balance,payment,nursery,expiry};});
+ const outstanding=rows.filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance);
+ const nurseryRows=rows.filter(x=>x.nursery),tutRows=rows.filter(x=>!x.nursery);
+ const transportTotal=nurseryRows.reduce((n,x)=>n+transportFee(x.it),0);
+ const paidToday=Object.values(pays).filter(p=>(p.at||'')===day).reduce((n,p)=>n+(Number(p.amount)||0),0);
+ const paidMonth=Object.values(pays).filter(p=>(p.at||'').slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
+ const expired=nurseryRows.filter(x=>x.expiry&&day>x.expiry).length;
+ const ending=nurseryRows.filter(x=>{const left=Math.round((new Date(x.expiry+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);return left>=0&&left<=7;}).length;
+ const table=outstanding.slice(0,12).map(x=>'<div class="financeLine"><div class="row"><b>'+esc(x.it.name)+'</b><strong>'+fmt(x.balance)+'</strong></div><div class="sm">'+(x.nursery?(esc(G[gOf(x.it)].n)+' · نهاية الفترة '+esc(x.expiry)):'دروس الدعم')+' · '+(x.paid>0?'دفع جزئي':'لا يوجد دفع مسجل')+'</div></div>').join('');
+ return '<section class="box uk-finance-center"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><div><h3 class="sectionTitle" style="margin:0">المركز المالي والاشتراكات</h3><div class="sm">ملخص مبني على الأسعار وسجلات الدفع المحفوظة · '+esc(day)+'</div></div><span class="pill">تحديث تلقائي</span></div><div class="kpis">'+kpi('مقبوضات اليوم',fmt(paidToday))+kpi('مقبوضات الشهر',fmt(paidMonth))+kpi('الرصيد المتبقي',fmt(outstanding.reduce((n,x)=>n+x.balance,0)))+kpi('ملفات عليها رصيد',outstanding.length)+kpi('اشتراكات منتهية',expired)+kpi('تنتهي خلال 7 أيام',ending)+kpi('رسوم النقل الشهرية المقدرة',fmt(transportTotal))+'</div><div class="profile-grid"><div class="financeLine"><b>الروضة</b><div class="sm">'+nurseryRows.length+' ملف · '+nurseryRows.filter(x=>x.balance===0&&x.total>0).length+' مكتمل الدفع · '+nurseryRows.filter(x=>x.balance>0).length+' عليه رصيد</div></div><div class="financeLine"><b>دروس الدعم</b><div class="sm">'+tutRows.length+' ملف · '+tutRows.filter(x=>x.balance===0&&x.total>0).length+' مكتمل الدفع · '+tutRows.filter(x=>x.balance>0).length+' عليه رصيد</div></div></div><h4>أعلى الأرصدة المتبقية</h4>'+(table||'<p class="sm">لا توجد أرصدة متبقية حسب الأسعار وسجلات الدفع الحالية.</p>')+(outstanding.length>12?'<p class="sm">يعرض أعلى 12 رصيداً فقط؛ افتح الاشتراكات لمراجعة القائمة.</p>':'')+'<div class="actions"><button class="go" onclick="setMode(\'k\');nav(2)">اشتراكات الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(2)">اشتراكات الدعم</button></div><p class="sm">تنبيه: الرصيد تقديري وفق الأسعار الحالية، وسجل الدفع الحالي يسجل مبلغاً واحداً لكل فترة؛ لا يُعدّ عدم وجود سجل دليلاً قاطعاً على عدم الدفع خارج التطبيق.</p></section>';
 }
 function kpi(label,value){return `<div class="kpi"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`;}
 function renderDashboard(){
@@ -1510,6 +1527,7 @@ function renderDashboard(){
  renderNotificationCenter();
  renderInsights(d);
  renderFinancialPanel();
+ $('dash').insertAdjacentHTML('beforeend',renderSubscriptionFinancePanel());
  applyDashboardPrefs();
  $('dashDetail').innerHTML='<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:'+ (d.all.length?Math.round(100*d.present/d.all.length):0)+'%"></i></div><div class="sm">'+d.present+' حاضر · '+d.absent+' غائب · '+(d.all.length-d.present-d.absent)+' دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة ('+d.due.length+')</b>'+d.due.slice(0,20).map(it=>'<div class="financeLine">'+esc(it.name)+' · '+fmt(feeFor(it))+'</div>').join('')+(d.due.length>20?'<p class="sm">يظهر أول 20 اسماً فقط؛ راجع تبويب الاشتراكات للقائمة الكاملة.</p>':'')+(d.due.length?'':'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>')+'</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. صافي التدفق ليس ربحًا محاسبيًا نهائيًا.</div>';
 }
