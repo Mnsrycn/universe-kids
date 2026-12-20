@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Universe Kids V5 | روضة وأكاديمية النجاح</title>
+<title>Universe Kids | روضة وأكاديمية النجاح</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="روضة وأكاديمية النجاح">
-<meta name="theme-color" content="#2b2d6e">
+<meta name="theme-color" content="#172b5c">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -223,6 +223,41 @@ nav button.on{font-weight:800}
 #v9 .ai-compose-panel #aiInput{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;height:112px!important;min-height:112px!important;max-height:220px!important;box-sizing:border-box!important;padding:14px!important;margin:0!important;color:#253263!important;background:#fff!important;border:2px solid #168d87!important;border-radius:12px!important;font:16px/1.6 Tahoma,Arial,sans-serif!important;resize:vertical!important;z-index:1!important}
 #v9 .ai-compose-panel #aiInput::placeholder{color:#68758d!important;opacity:1!important}
 #v9 .ai-compose-panel #aiSend{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-height:48px!important;flex:none!important}
+
+/* Universe Kids — modern visual identity */
+:root{--navy:#172b5c;--teal:#079b91;--sun:#ffc65d;--ink:#1d2b49;--ux-glow:0 18px 45px rgba(23,43,92,.11)}
+body{background:radial-gradient(ellipse at 8% 0%,#e8f4fb 0,transparent 34%),radial-gradient(ellipse at 92% 8%,#e5f7f2 0,transparent 30%),#f4f7fc}
+header{background:linear-gradient(115deg,#142654 0%,#203d7e 58%,#087f83 120%);box-shadow:0 10px 30px #14265425;border-bottom:1px solid #ffffff20}
+header svg{filter:drop-shadow(0 7px 10px #071b4b55);animation:brandFloat 5s ease-in-out infinite}
+header .t b{display:inline-block;color:#fff;font-size:clamp(21px,2.2vw,28px);font-weight:900;letter-spacing:.6px;text-shadow:0 2px 0 #8ba5d5,0 4px 0 #29477f,0 8px 16px #06163e99;transform:perspective(220px) rotateX(5deg)}
+header .t small{color:#d6e7ff;font-weight:700;letter-spacing:.3px}
+#workspaceIntro{position:relative;overflow:hidden;background:linear-gradient(125deg,#fff 0%,#f5f9ff 52%,#e9f8f5 100%)!important;border:1px solid #dce8f5!important;box-shadow:var(--ux-glow)!important}
+#workspaceIntro:after{content:"";position:absolute;left:-45px;top:-70px;width:190px;height:190px;border-radius:50%;background:linear-gradient(135deg,#b8e9e2aa,#dce8ff22);pointer-events:none}
+.workspace-eyebrow{letter-spacing:.4px}
+.sectionTitle,h2.sectionTitle{color:#172b5c;text-shadow:0 1px 0 #fff,0 2px 0 #d6e1f1,0 5px 12px #172b5c16;letter-spacing:.1px}
+.kpi,.box{border:1px solid #e2eaf4;box-shadow:0 7px 24px rgba(27,48,87,.055);transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease}
+.kpi{background:linear-gradient(145deg,#fff 0%,#fbfdff 100%)}
+.kpi strong{color:#1b3975;text-shadow:0 2px 0 #dfe8f5,0 4px 10px #1b39751c}
+.box:hover,.kpi:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(27,48,87,.10);border-color:#cbdced}
+button.go{background:linear-gradient(115deg,#172b5c,#28519a 65%,#087f83);box-shadow:0 7px 16px #172b5c24}
+button.go:hover{transform:translateY(-2px);box-shadow:0 11px 22px #172b5c30}
+button.secondary,.seg button.on{background:linear-gradient(120deg,#e8effb,#e4f6f2)!important}
+nav button.on{color:#087f83}
+nav button.on .navico{filter:drop-shadow(0 3px 4px #087f8340);transform:translateY(-2px)}
+nav button .navico{transition:transform .2s ease}
+.workspace-shortcut{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.workspace-shortcut:hover{transform:translateY(-3px);box-shadow:0 9px 20px #25326312}
+input,select,textarea{transition:border-color .2s ease,box-shadow .2s ease}
+dialog{border:1px solid #e1e9f4}
+.ai-mark{box-shadow:0 9px 24px #263a8330;animation:brandFloat 4.5s ease-in-out infinite}
+@keyframes brandFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes softRise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+#app>main{animation:softRise .42s ease both}
+#workspaceIntro,.kpi,.notification-center{animation:softRise .48s ease both}
+@media(hover:none){.box:hover,.kpi:hover,.workspace-shortcut:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:600px){header .t b{font-size:20px}.kpi,.box{border-radius:17px}}
+
 </style>
 </head>
 <body>
@@ -458,7 +493,25 @@ const canUseTutoring = () => isAdmin || isSecretary() || userRole === 'tutoring'
 const roleMode = () => isNurseryTeacher() ? 'k' : userRole === 'tutoring' ? 's' : '';
 
 const OLD_LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
-const LOGO = `<defs><linearGradient id="logoN" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#183b82"/><stop offset="1" stop-color="#087f91"/></linearGradient><linearGradient id="logoP" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dceeff"/></linearGradient></defs><circle cx="50" cy="50" r="48" fill="url(#logoN)"/><circle cx="50" cy="50" r="43" fill="none" stroke="#f8ce68" stroke-width="1.5"/><path d="m50 7 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#ffcc68"/><circle cx="35" cy="34" r="8" fill="#f3b39e"/><circle cx="65" cy="34" r="8" fill="#ffd0ae"/><path d="M27 33q3-12 17-4-8-2-17 4M57 29q12-9 16 5-8-6-16-5" fill="#26345f"/><path d="M25 48q10-8 19 0l5 12H20z" fill="#21b5a7"/><path d="M56 48q10-8 19 0l5 12H51z" fill="#f3a52e"/><path d="M12 60q19-9 38 4 19-13 38-4v22q-19-7-38 5-19-12-38-5z" fill="url(#logoP)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><path d="M50 64v25M19 67q14-4 25 4m27-4q-14-4-25 4" fill="none" stroke="#168dba" stroke-width="2.2" stroke-linecap="round"/>`;
+const LOGO = `<defs>
+ <linearGradient id="logoN" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#152d68"/><stop offset=".55" stop-color="#2453a5"/><stop offset="1" stop-color="#079b91"/></linearGradient>
+ <linearGradient id="logoBook" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dcecff"/></linearGradient>
+ <linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe69a"/><stop offset="1" stop-color="#f4b83f"/></linearGradient>
+ <filter id="logoShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#102653" flood-opacity=".25"/></filter>
+ </defs>
+ <circle cx="50" cy="50" r="48" fill="url(#logoN)"/>
+ <circle cx="50" cy="50" r="44" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="1.5"/>
+ <path d="m50 7 4.1 8.3 9.2 1.3-6.7 6.5 1.6 9.1-8.2-4.3-8.2 4.3 1.6-9.1-6.7-6.5 9.2-1.3z" fill="url(#logoGold)" filter="url(#logoShadow)"/>
+ <g filter="url(#logoShadow)">
+ <circle cx="37" cy="39" r="8.2" fill="#ffd2b5"/><circle cx="63" cy="39" r="8.2" fill="#f6b99c"/>
+ <path d="M28 37q2-12 17-8-8 0-17 8M55 30q14-7 18 8-8-8-18-8" fill="#152d68"/>
+ <path d="M25 57q1-14 12-14t13 14v5H25z" fill="#24b8aa"/>
+ <path d="M50 57q1-14 13-14t13 14v5H50z" fill="#ffc65d"/>
+ <path d="M13 62q18-8 37 5 19-13 37-5v19q-19-7-37 6-19-13-37-6z" fill="url(#logoBook)" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
+ <path d="M50 67v20M20 68q14-3 25 5m35-5q-14-3-25 5" fill="none" stroke="#4d83b9" stroke-width="2" stroke-linecap="round"/>
+ </g>`;
+$('logo').setAttribute('viewBox','0 0 100 100'); $('bigLogo').setAttribute('viewBox','0 0 100 100');
+$('logo').innerHTML = LOGO; $('bigLogo').innerHTML = LOGO;
 $('logo').setAttribute('viewBox','0 0 100 100'); $('bigLogo').setAttribute('viewBox','0 0 100 100');
 $('logo').innerHTML = LOGO; $('bigLogo').innerHTML = LOGO;
 
