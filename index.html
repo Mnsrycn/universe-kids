@@ -495,6 +495,11 @@ auth.onAuthStateChanged(async u => {
 function setMode(m) { if (!isAdmin && !isSecretary()) return; mode = m; yf = ''; sf = ''; render(); }
 function nav(n) { view = n; render(); }
 let dashboardNotifications=[];
+const dashboardWidgets=[['kpis','المؤشرات الرئيسية'],['alerts','التنبيهات التفصيلية'],['subscriptions','الاشتراكات ودروس الدعم'],['hr','الموارد البشرية والسلف'],['tasks','المهام الإدارية'],['finance','المركز المالي'],['details','تفاصيل الحضور والديون'],['groups','متابعة الأقسام']];
+function dashboardPrefs(){const d={kpis:true,alerts:true,subscriptions:true,hr:true,tasks:true,finance:true,details:true,groups:true};try{return Object.assign(d,JSON.parse(localStorage.getItem('ukDashboardPrefs_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'))||'{}'));}catch(e){return d;}}
+function saveDashboardPrefs(){if(!isAdmin)return;const p={};dashboardWidgets.forEach(([id])=>{const el=$('dashPref_'+id);p[id]=el?el.checked:true;});try{localStorage.setItem('ukDashboardPrefs_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'),JSON.stringify(p));}catch(e){}renderDashboard();}
+function toggleDashboardSettings(){const el=$('dashboardSettings');if(el)el.hidden=!el.hidden;}
+function dashboardWidget(id,html){return '<section class="dash-widget" data-widget="'+id+'">'+html+'</section>';}
 function alertState(){try{return JSON.parse(localStorage.getItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'))||'{}')||{};}catch(e){return {};}}
 function setAlertHandled(id,done){if(!isAdmin)return;const state=alertState();if(done)state[id]=today();else delete state[id];try{localStorage.setItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'),JSON.stringify(state));}catch(e){}renderNotificationCenter();}
 function renderNotificationCenter(){
