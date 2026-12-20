@@ -279,7 +279,7 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
     }
     if (isAdmin || isSecretary()) {
-      unsubs.push(db.collection('childProfiles').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.id] = {id:d.id,childId:d.id,...d.data()}); render(); }, fail));
+      unsubs.push(db.collection('childProfiles').onSnapshot(s => { s.docs.forEach(d => profiles[d.id] = {id:d.id,childId:d.id,...d.data()}); render(); }, fail));
     }
     if (isSecretary()) unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
     if (isAdmin) {
