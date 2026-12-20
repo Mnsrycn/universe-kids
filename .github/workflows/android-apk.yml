@@ -51,10 +51,16 @@ jobs:
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android.permission.INTERNET"/>
+            <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+            <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
             <application android:label="Universe Kids" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
               <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
                 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
               </activity>
+              <receiver android:name=".ReminderReceiver" android:exported="false"/>
+              <receiver android:name=".BootReceiver" android:enabled="true" android:exported="false">
+                <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter>
+              </receiver>
             </application>
           </manifest>
           EOF
@@ -76,13 +82,19 @@ jobs:
           import android.view.View;
           import android.widget.ProgressBar;
           import android.widget.FrameLayout;
+          import android.os.Build;
+          import android.content.pm.PackageManager;
+          import android.Manifest;
+          import android.content.Context;
+          import android.webkit.JavascriptInterface;
           public class MainActivity extends Activity {
             private WebView web;
             private ValueCallback<Uri[]> fileCallback;
-            private static final int PICK = 41;
+            private static final int PICK = 41, NOTIFY_PERMISSION = 72;
             private static final String HOME = "https://mnsrycn.github.io/universe-kids/";
             @Override public void onCreate(Bundle state) {
               super.onCreate(state);
+              ReminderReceiver.createChannel(this);
               FrameLayout frame = new FrameLayout(this);
               web = new WebView(this);
               frame.addView(web);
@@ -95,6 +107,7 @@ jobs:
               w.setDomStorageEnabled(true);
               w.setAllowFileAccess(false);
               w.setAllowContentAccess(true);
+              web.addJavascriptInterface(new NotificationBridge(this), "AndroidNotifications");
               web.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                   Uri u = r.getUrl();
@@ -116,12 +129,103 @@ jobs:
               if(state!=null && web.restoreState(state)!=null) return;
               web.loadUrl(HOME);
             }
+            private class NotificationBridge {
+              private final Context context;
+              NotificationBridge(Context c){context=c.getApplicationContext();}
+              @JavascriptInterface public void enableAndSchedule(String json) {
+                getSharedPreferences("uk_reminders",MODE_PRIVATE).edit().putString("events",json).putBoolean("enabled",true).apply();
+                runOnUiThread(()->{
+                  if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY_PERMISSION);
+                  else ReminderScheduler.schedule(context,json);
+                });
+              }
+            }
+            @Override public void onRequestPermissionsResult(int request,String[] permissions,int[] results) {
+              super.onRequestPermissionsResult(request,permissions,results);
+              if(request==NOTIFY_PERMISSION && results.length>0 && results[0]==PackageManager.PERMISSION_GRANTED) {
+                String json=getSharedPreferences("uk_reminders",MODE_PRIVATE).getString("events","[]");
+                ReminderScheduler.schedule(this,json);
+              }
+            }
             @Override protected void onActivityResult(int request,int result,Intent data) {
               super.onActivityResult(request,result,data);
               if(request==PICK && fileCallback!=null) { fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data)); fileCallback=null; }
             }
             @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
             @Override public void onBackPressed() { if(web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+          }
+          EOF
+          cat > app/src/main/java/dz/universe/kids/ReminderScheduler.java <<'EOF'
+          package dz.universe.kids;
+          import android.app.AlarmManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.text.SimpleDateFormat;
+          import java.util.Calendar;
+          import java.util.Locale;
+          public class ReminderScheduler {
+            private static int code(String key){return key.hashCode() & 0x7fffffff;}
+            private static PendingIntent pending(Context c,String key,String title,String body){
+              Intent i=new Intent(c,ReminderReceiver.class);i.setAction("dz.universe.kids.REMINDER."+key);i.putExtra("title",title);i.putExtra("body",body);
+              return PendingIntent.getBroadcast(c,code(key),i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+            }
+            public static void schedule(Context c,String json){
+              if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+              AlarmManager am=(AlarmManager)c.getSystemService(Context.ALARM_SERVICE);
+              try{
+                String old=c.getSharedPreferences("uk_reminders",0).getString("scheduled","[]");
+                JSONArray prev=new JSONArray(old);
+                for(int i=0;i<prev.length();i++){String key=prev.getString(i);PendingIntent pi=pending(c,key,"","");am.cancel(pi);pi.cancel();}
+                JSONArray events=new JSONArray(json),keys=new JSONArray();long now=System.currentTimeMillis();
+                for(int i=0;i<events.length();i++){
+                  JSONObject e=events.getJSONObject(i);String date=e.optString("date");String title=e.optString("title","Universe Kids");String body=e.optString("body","لديك تذكير إداري.");String id=e.optString("id",String.valueOf(i));int before=e.optInt("beforeDays",1);
+                  java.util.Date parsed=new SimpleDateFormat("yyyy-MM-dd",Locale.US).parse(date);
+                  Calendar due=Calendar.getInstance();due.setTime(parsed);due.set(Calendar.HOUR_OF_DAY,9);due.set(Calendar.MINUTE,0);due.set(Calendar.SECOND,0);due.set(Calendar.MILLISECOND,0);
+                  Calendar early=(Calendar)due.clone();early.add(Calendar.DAY_OF_YEAR,-before);
+                  if(before>0 && early.getTimeInMillis()>now){String key=id+"-early";am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,early.getTimeInMillis(),pending(c,key,"تذكير مسبق: "+title,body));keys.put(key);}
+                  if(due.getTimeInMillis()>now){String key=id+"-due";am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,due.getTimeInMillis(),pending(c,key,title,body));keys.put(key);}
+                }
+                c.getSharedPreferences("uk_reminders",0).edit().putString("scheduled",keys.toString()).putString("events",json).putBoolean("enabled",true).apply();
+              }catch(Exception ignored){}
+            }
+            public static void restore(Context c){android.content.SharedPreferences p=c.getSharedPreferences("uk_reminders",0);if(p.getBoolean("enabled",false))schedule(c,p.getString("events","[]"));}
+          }
+          EOF
+          cat > app/src/main/java/dz/universe/kids/ReminderReceiver.java <<'EOF'
+          package dz.universe.kids;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.os.Build;
+          public class ReminderReceiver extends BroadcastReceiver {
+            static final String CHANNEL="universe_kids_reminders";
+            public static void createChannel(Context c){if(Build.VERSION.SDK_INT>=26){NotificationChannel ch=new NotificationChannel(CHANNEL,"تذكيرات Universe Kids",NotificationManager.IMPORTANCE_HIGH);ch.setDescription("تنبيهات الاشتراكات والرواتب والمهام الإدارية");((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).createNotificationChannel(ch);}}
+            @Override public void onReceive(Context c,Intent i){
+              if(Build.VERSION.SDK_INT>=33 && c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+              createChannel(c);String title=i.getStringExtra("title"),body=i.getStringExtra("body");
+              Intent open=c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());PendingIntent tap=PendingIntent.getActivity(c,1,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+              Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(c,CHANNEL):new Notification.Builder(c);
+              Notification n=b.setSmallIcon(c.getApplicationInfo().icon).setContentTitle(title==null?"Universe Kids":title).setContentText(body==null?"لديك تذكير إداري":body).setStyle(new Notification.BigTextStyle().bigText(body)).setAutoCancel(true).setContentIntent(tap).build();
+              ((NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE)).notify((int)(System.currentTimeMillis()%Integer.MAX_VALUE),n);
+            }
+          }
+          EOF
+          cat > app/src/main/java/dz/universe/kids/BootReceiver.java <<'EOF'
+          package dz.universe.kids;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          public class BootReceiver extends BroadcastReceiver {
+            @Override public void onReceive(Context c,Intent i){if(Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()))ReminderScheduler.restore(c);}
           }
           EOF
       - name: Build debug APK
