@@ -518,9 +518,9 @@ function universeLocalAnswer(question){
     return 'حضور الموظفات اليوم ('+day+'):\n- حاضرات: '+staffPresent+'\n- غائبات: '+staffAbsent+'\n- متأخرات: '+staffLate+'\n- دون تسجيل: '+Math.max(0,activeStaff.length-todayStaff.length)+'.';
   }
   if(/حضور|غائب|غياب|حاضر/.test(q))return 'ملخص حضور الأطفال والتلاميذ اليوم ('+day+'):\n- حاضرون: '+present+'\n- غائبون: '+absent+'\n- دون تسجيل حضور: '+unmarked+'.';
-  if(/رضع|رضّع|الرضع/.test(q))return 'عدد الأطفال في قسم الرضّع: '+activeKids.filter(x=>x.group==='inf'||x.grp==='inf').length+'.';
-  if(/تمهيد/.test(q))return 'عدد الأطفال في قسم التمهيدي: '+activeKids.filter(x=>x.group==='tam'||x.grp==='tam').length+'.';
-  if(/تحضير/.test(q))return 'عدد الأطفال في قسم التحضيري: '+activeKids.filter(x=>x.group==='tah'||x.grp==='tah').length+'.';
+  if(/رضع|رضّع|الرضع/.test(q))return 'عدد الأطفال في قسم الرضّع: '+activeKids.filter(x=>x.g==='inf').length+'.';
+  if(/تمهيد/.test(q))return 'عدد الأطفال في قسم التمهيدي: '+activeKids.filter(x=>x.g==='tam').length+'.';
+  if(/تحضير/.test(q))return 'عدد الأطفال في قسم التحضيري: '+activeKids.filter(x=>x.g==='tah').length+'.';
   if(/دعم|تلميذ|تلاميذ/.test(q)&&/عدد|كم|إحصاء/.test(q))return 'عدد تلاميذ دروس الدعم النشطين: '+activeTuts.length+'.';
   if(/طفل|أطفال|مسجل|عدد|كم/.test(q)&&!/اشتراك|دفع|مبلغ|حضور/.test(q))return 'عدد أطفال الروضة النشطين: '+activeKids.length+'.\nعدد تلاميذ دروس الدعم النشطين: '+activeTuts.length+'.\nالمجموع: '+all.length+'.';
   if(/مداخيل|إيراد|إيرادات|مدفوعات|دفعات|قبض|دخل/.test(q)){
