@@ -148,6 +148,13 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin() || isSecretary();
     }
 
+    // Parent QR tokens: allow only direct reads of active, unexpired random-token documents.
+    match /parentAccessTokens/{token} {
+      allow get: if resource.data.revoked != true && resource.data.expiresAt > request.time;
+      allow list: if isAdmin() || isSecretary();
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
     match /settings/{id} {
       allow read: if isAdmin() || isSecretary();
       allow create, update, delete: if isAdmin();
