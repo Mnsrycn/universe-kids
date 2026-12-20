@@ -282,10 +282,9 @@ nav button.on{font-weight:800}
     <section id="v9" hidden>
       <div class="ai-hero">
         <div class="ai-mark">✦</div>
-        <div><h2 class="sectionTitle">المساعد الذكي · Universe AI</h2><p class="sm">اسأل عن الحضور والاشتراكات والتسجيل والمداخيل والموظفات، وسيحلل المساعد البيانات المتاحة لحسابك.</p></div>
+        <div><h2 class="sectionTitle">مساعد Universe · النسخة المجانية</h2><p class="sm">مساعد فوري يفهم الأسئلة الشائعة ويحلل البيانات المتاحة داخل التطبيق دون تكلفة API إضافية.</p></div>
       </div>
-      <div class="ai-privacy sm">🔒 المساعد متاح للمدير والسكرتيرة فقط. تُرسل إلى OpenAI بيانات لازمة للإجابة مثل أسماء الأطفال والأقسام والحضور والاشتراكات والمدفوعات؛ ولحساب المدير قد تشمل أيضًا المصاريف والرواتب والسلف وحضور الموظفات وإجازاتهن. لا تُرسل كلمات المرور أو الصور أو الملفات الصحية أو أرقام هواتف الأولياء. المساعد للقراءة والتحليل فقط ولا ينفذ أي تعديل أو دفع.</div>
-      <label class="ai-consent"><input type="checkbox" id="aiConsent"> أوافق على إرسال السؤال والبيانات التشغيلية الموضحة أعلاه إلى OpenAI للحصول على الإجابة.</label>
+      <div class="ai-privacy sm">🔒 مساعد محلي مجاني يعمل داخل التطبيق اعتماداً على البيانات المحمّلة لحسابك في Firebase. لا يرسل الأسئلة أو بيانات الأطفال إلى OpenAI أو أي خدمة ذكاء اصطناعي خارجية. يحترم صلاحيات حسابك، ويقدّم ملخصات وإرشادات للقراءة فقط؛ ولا ينفذ أي تعديل أو حذف أو دفع.</div>
       <div class="ai-chat box">
         <div id="aiMessages" class="ai-messages" aria-live="polite"></div>
         <div class="ai-suggestions">
@@ -492,32 +491,73 @@ async function exportFullBackup(){
 let aiMessages=[], aiBusy=false;
 function renderAIChat(){
   const root=$('aiMessages');if(!root)return;
-  if(!aiMessages.length)aiMessages=[{role:'assistant',content:'مرحباً! أنا مساعد Universe Kids الذكي. أستطيع مساعدتك في فهم بيانات المؤسسة وتحليلها، لكنني لا أنفذ أي تعديل أو دفع. ما الذي تريد معرفته؟'}];
-  root.innerHTML=aiMessages.map(m=>'<div class="ai-message '+(m.role==='user'?'ai-user':'ai-assistant')+'"><div class="ai-who">'+(m.role==='user'?'أنت':'Universe AI')+'</div><div class="ai-content">'+esc(m.content).replace(/\n/g,'<br>')+'</div></div>').join('');
+  if(!aiMessages.length)aiMessages=[{role:'assistant',content:'مرحباً! أنا مساعد Universe المجاني. اسألني عن الحضور والاشتراكات والمدفوعات والأقسام، أو اطلب إرشادات استعمال التطبيق. أجيب من البيانات المتاحة لحسابك فقط.'}];
+  root.innerHTML=aiMessages.map(m=>'<div class="ai-message '+(m.role==='user'?'ai-user':'ai-assistant')+'"><div class="ai-who">'+(m.role==='user'?'أنت':'Universe Assistant')+'</div><div class="ai-content">'+esc(m.content).replace(/\n/g,'<br>')+'</div></div>').join('');
   root.scrollTop=root.scrollHeight;
 }
 function askAIQuick(q){const input=$('aiInput');if(input)input.value=q;sendAIQuestion();}
+function universeLocalAnswer(question){
+  const q=String(question||'').toLowerCase(),day=today(),month=day.slice(0,7);
+  const activeKids=kids.filter(x=>!x.archived),activeTuts=tuts.filter(x=>!x.archived),all=[...activeKids,...activeTuts];
+  const present=all.filter(x=>att[x.id+'_'+day]==='p').length;
+  const absent=all.filter(x=>att[x.id+'_'+day]==='a').length;
+  const unmarked=all.filter(x=>x.start&&x.start<=day&&!att[x.id+'_'+day]).length;
+  const received=Object.values(pays).filter(p=>(p.at||'').slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
+  const paidCount=Object.keys(pays).length;
+  const activeStaff=staffMembers.filter(x=>x.active!==false);
+  const todayStaff=staffAttendance.filter(x=>x.date===day);
+  const staffPresent=todayStaff.filter(x=>x.status==='present').length;
+  const staffAbsent=todayStaff.filter(x=>x.status==='absent').length;
+  const staffLate=todayStaff.filter(x=>x.status==='late').length;
+  const secretary=isSecretary();
+  const money=n=>fmt(n)+' د.ج';
+  if(/مرحبا|السلام|سلام|صباح الخير|مساء الخير/.test(q))return 'أهلاً بك! أنا مساعد Universe. يمكنني إحصاء الأطفال والتلاميذ، متابعة الحضور والاشتراكات، والإجابة عن طريقة استعمال التطبيق. اكتب سؤالك بطريقتك.';
+  if(/ماذا تستطيع|ماذا يمكن|مساعد|قدراتك|كيف تساعد/.test(q))return 'أستطيع حالياً تقديم إحصاءات مباشرة من بيانات التطبيق: عدد الأطفال والتلاميذ، الحضور والغياب، غير المسجل حضورهم، ملخص المدفوعات، وحضور الموظفات. ويمكنني أيضاً شرح خطوات التسجيل والحضور والدفع. أنا مساعد محلي مجاني، ولست نموذج محادثة خارجي كامل.';
+  if(/حضور|غائب|غياب|حاضر|اليوم/.test(q)&&/موظف|مربي|مربية|سكرتير|عاملة|عامل/.test(q)){
+    if(!secretary&&!isAdmin)return 'هذه المعلومات غير متاحة لصلاحية حسابك.';
+    return 'حضور الموظفات اليوم ('+day+'):\n- حاضرات: '+staffPresent+'\n- غائبات: '+staffAbsent+'\n- متأخرات: '+staffLate+'\n- دون تسجيل: '+Math.max(0,activeStaff.length-todayStaff.length)+'.';
+  }
+  if(/حضور|غائب|غياب|حاضر/.test(q))return 'ملخص حضور الأطفال والتلاميذ اليوم ('+day+'):\n- حاضرون: '+present+'\n- غائبون: '+absent+'\n- دون تسجيل حضور: '+unmarked+'.';
+  if(/رضع|رضّع|الرضع/.test(q))return 'عدد الأطفال في قسم الرضّع: '+activeKids.filter(x=>x.group==='inf'||x.grp==='inf').length+'.';
+  if(/تمهيد/.test(q))return 'عدد الأطفال في قسم التمهيدي: '+activeKids.filter(x=>x.group==='tam'||x.grp==='tam').length+'.';
+  if(/تحضير/.test(q))return 'عدد الأطفال في قسم التحضيري: '+activeKids.filter(x=>x.group==='tah'||x.grp==='tah').length+'.';
+  if(/دعم|تلميذ|تلاميذ/.test(q)&&/عدد|كم|إحصاء/.test(q))return 'عدد تلاميذ دروس الدعم النشطين: '+activeTuts.length+'.';
+  if(/طفل|أطفال|مسجل|عدد|كم/.test(q)&&!/اشتراك|دفع|مبلغ|حضور/.test(q))return 'عدد أطفال الروضة النشطين: '+activeKids.length+'.\nعدد تلاميذ دروس الدعم النشطين: '+activeTuts.length+'.\nالمجموع: '+all.length+'.';
+  if(/مداخيل|إيراد|إيرادات|مدفوعات|دفعات|قبض|دخل/.test(q)){
+    return 'ملخص المدفوعات المسجلة خلال '+month+':\n- مجموع المبالغ المسجلة: '+money(received)+'\n- عدد سجلات الدفع المحمّلة: '+paidCount+'.\nتنبيه: هذا مجموع السجلات المتاحة، وليس بالضرورة مجموع الفواتير المستحقة.';
+  }
+  if(/مصاريف|مصروف|نفقات|أجور|رواتب|سلف/.test(q)){
+    if(!isAdmin)return 'تفاصيل المصاريف والرواتب والسلف متاحة للمدير فقط. لا يمكنني عرضها من حساب السكرتيرة.';
+    const spent=expenses.filter(e=>(e.date||'').slice(0,7)===month).reduce((n,e)=>n+(Number(e.amount)||0),0);
+    const advances=staffAdvances.filter(a=>Number(a.remainingAmount)>0).reduce((n,a)=>n+(Number(a.remainingAmount)||0),0);
+    return 'ملخص المدير المالي لشهر '+month+':\n- المصاريف المسجلة: '+money(spent)+'\n- الرواتب ضمن المصاريف المسجلة أعلاه إذا صُنّفت كذلك.\n- الرصيد المتبقي للسلف المسجلة: '+money(advances)+'.';
+  }
+  if(/مهمة|مهام|متأخر/.test(q)){
+    if(!isAdmin)return 'متابعة المهام الإدارية متاحة للمدير فقط.';
+    const overdue=tasks.filter(t=>!t.done&&t.date&&t.date<day);
+    const open=tasks.filter(t=>!t.done);
+    return 'المهام الإدارية:\n- مهام مفتوحة: '+open.length+'\n- مهام متأخرة: '+overdue.length+(overdue.length?'\n- '+overdue.slice(0,8).map(t=>(t.title||t.name||'مهمة دون عنوان')+' ('+t.date+')').join('\n- '):'')+'.';
+  }
+  if(/انتهى|منتهية|اشتراك|اشتراكات|تجديد/.test(q))return 'لمتابعة الاشتراكات بدقة افتح تبويب «الشهر»، ثم اختر قائمة الروضة أو دروس الدعم. يعرض التطبيق حالة كل اشتراك وتاريخ بدايته ونهايته وفق مدة الاشتراك المسجلة. أستطيع حالياً إحصاء الحضور والمدفوعات العامة، لكن لا أستنتج انتهاء اشتراك فردي من سجل دفع غير مكتمل.';
+  if(/كيف|طريقة|أضيف|اضافة|إضافة|أسجل|تسجيل|أعدل|تعديل/.test(q))return 'لإجراء '+(q.includes('حضور')?'تسجيل الحضور':'العملية')+' استخدم التبويب المناسب من القائمة:\n- «التسجيل» لإضافة طفل أو تلميذ.\n- «الحضور» لتسجيل الحضور والغياب.\n- «الشهر» لمتابعة الاشتراكات والمدفوعات.\nالمساعد يشرح الخطوات ولا ينفذ التغييرات نيابة عنك.';
+  return 'فهمت سؤالك، لكن هذه النسخة المجانية تعمل بإجابات وتحليلات محلية محددة وليست نموذج ذكاء اصطناعي توليدي. جرّب مثلاً: «كم طفل لدينا؟»، «ملخص الحضور اليوم»، «كم غائبة من الموظفات؟»، أو «ما مجموع المدفوعات هذا الشهر؟».';
+}
 async function sendAIQuestion(){
   if(aiBusy||(!isAdmin&&!isSecretary()))return;
-  if(!$('aiConsent')||!$('aiConsent').checked){alert('يرجى الموافقة أولاً على معالجة البيانات لدى OpenAI.');return;}
   const input=$('aiInput'),question=(input&&input.value||'').trim();if(!question)return;
   if(question.length>1200){alert('السؤال طويل جداً. اختصره إلى 1200 حرف.');return;}
   aiMessages.push({role:'user',content:question});if(input)input.value='';
-  aiBusy=true;const button=$('aiSend'),status=$('aiStatus');if(button)button.disabled=true;if(status)status.textContent='يفكر المساعد ويحلل البيانات المتاحة…';renderAIChat();
+  aiBusy=true;const button=$('aiSend'),status=$('aiStatus');if(button)button.disabled=true;if(status)status.textContent='يحلل البيانات المحلية…';renderAIChat();
   try{
-    const callable=firebase.app().functions('europe-west1').httpsCallable('askUniverseAI');
-    const history=aiMessages.slice(-9).map(m=>({role:m.role,content:m.content}));
-    const result=await callable({question,history,consent:true});
-    aiMessages.push({role:'assistant',content:result.data.answer||'لم يصل رد من المساعد.'});
-    if(status)status.textContent='تمت الإجابة. الأسئلة اليومية المتبقية: '+(result.data.remainingDailyQuestions??'—');
+    await Promise.resolve();
+    aiMessages.push({role:'assistant',content:universeLocalAnswer(question)});
+    if(status)status.textContent='تمت الإجابة محلياً — لا توجد تكلفة API ولا إرسال بيانات إلى خدمة خارجية.';
   }catch(error){
-    const code=error&&error.code?error.code:'';
-    const message=code==='functions/not-found'?'لم يتم نشر خدمة المساعد على Firebase بعد.':code==='functions/unauthenticated'?'انتهت جلسة الدخول. أعد تسجيل الدخول.':code==='functions/permission-denied'?'هذا الحساب غير مخوّل لاستخدام المساعد.':code==='functions/resource-exhausted'?'تم بلوغ الحد اليومي أو حصة الخدمة.':(error&&error.message?error.message:'تعذر الاتصال بالمساعد.');
-    aiMessages.push({role:'assistant',content:message});
+    console.error('Universe local assistant error:',error);
+    aiMessages.push({role:'assistant',content:'تعذر تحليل البيانات الحالية. حدّث الصفحة وحاول مرة أخرى.'});
     if(status)status.textContent='تعذر إكمال الطلب.';
   }finally{aiBusy=false;if(button)button.disabled=false;renderAIChat();}
 }
-
 function doLogin() {
   $('err').textContent = '';
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
