@@ -361,6 +361,29 @@ nav button.on .navico{background:#d9f1eb}
 #secretaryDash .profile-grid .financeLine{border:1px solid #e7edf4;border-radius:14px;background:#fbfdff}
 @media(max-width:650px){.uk-command{padding:18px 15px;border-radius:18px}.uk-command-top h3{font-size:18px}.uk-command-top p{max-width:260px;font-size:11px}.uk-command-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:15px 0 13px}.uk-command-stats>div{padding:9px 11px}.uk-command-stats b{font-size:19px}.uk-command-foot{font-size:9px}.uk-live{font-size:9px;padding:6px 8px}}
 
+
+/* Role-focused educator workspace */
+.uk-educator-overview{position:relative;overflow:hidden;margin:0 0 18px;padding:21px;border:1px solid #dce8ee;border-radius:22px;background:linear-gradient(125deg,#102b4d 0%,#155b70 58%,#168b83 130%);color:#fff;box-shadow:0 16px 34px #0d33401c}
+.uk-educator-overview:after{content:"";position:absolute;right:-55px;top:-105px;width:230px;height:230px;border:1px solid #ffffff20;border-radius:50%;box-shadow:0 0 0 22px #ffffff09,0 0 0 46px #ffffff07;pointer-events:none}
+.uk-educator-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.uk-educator-kicker{font-size:10px;font-weight:900;letter-spacing:1px;color:#a7eee0}
+.uk-educator-head h3{margin:5px 0;color:#fff;font-size:21px;font-weight:900}
+.uk-educator-head p{margin:0;color:#d4e8ed;font-size:11px}
+.uk-educator-symbol{display:grid;place-items:center;width:48px;height:48px;border:1px solid #ffffff38;border-radius:16px;background:#ffffff17;color:#ffdf9a;font-size:25px}
+.uk-educator-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:17px 0}
+.uk-educator-metric{min-width:0;padding:11px;border:1px solid #ffffff20;border-radius:14px;background:#ffffff12}
+.uk-educator-metric small{display:block;min-height:29px;color:#d1e4ec;font-size:10px;font-weight:700}
+.uk-educator-metric b{display:block;color:#fff;font-size:22px;font-weight:900}
+.uk-educator-progressline{position:relative;z-index:1;display:flex;justify-content:space-between;margin:0 0 7px;color:#e5f4f5;font-size:11px;font-weight:800}
+.uk-educator-progressline b{color:#ffdf9a}
+.uk-educator-progress{position:relative;z-index:1;height:8px;overflow:hidden;border-radius:20px;background:#ffffff2b}
+.uk-educator-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#60e0b9,#ffdc8d);transition:width .7s ease}
+.uk-educator-actions{position:relative;z-index:1;display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.uk-educator-actions button{padding:9px 14px;border:1px solid #ffffff36;border-radius:11px;background:#ffffff18;color:#fff;font-size:11px;font-weight:800;cursor:pointer}
+.uk-educator-actions button:first-child{background:#fff;color:#17465a}
+.uk-educator-note{position:relative;z-index:1;margin:12px 0 0;color:#c9e1e8;font-size:10px}
+@media(max-width:650px){.uk-educator-overview{padding:16px;border-radius:18px}.uk-educator-head h3{font-size:18px}.uk-educator-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:13px 0}.uk-educator-metric{padding:9px}.uk-educator-metric b{font-size:20px}.uk-educator-metric small{min-height:20px}}
+
 </style>
 </head>
 <body>
@@ -1257,6 +1280,14 @@ function renderList(fn) {
   return mode === 'k' ? list.map((k, i) => fn(k, i + 1)).join('') : grouped(list, fn);
 }
 
+function educatorOverviewMarkup(rows,date,present,absent){
+ if(isAdmin||isSecretary())return '';
+ const isTut=userRole==='tutoring',total=rows.length,marked=present+absent,missing=Math.max(0,total-marked),rate=total?Math.round(marked/total*100):0;
+ const completed=rows.reduce((n,it)=>n+stats(it).p,0),targets=rows.reduce((n,it)=>n+Math.max(1,Number(it.target)||8),0),remaining=Math.max(0,targets-completed);
+ const roleName=isTut?'دروس الدعم':userRole==='infant'?'قسم الرضّع':userRole==='preschool'?'قسم التمهيدي':'قسم التحضيري';
+ const extra=isTut?'<div class="uk-educator-metric"><small>الحصص المسجلة حضوراً</small><b>'+completed+'</b></div><div class="uk-educator-metric"><small>الحصص المتبقية للدورات</small><b>'+remaining+'</b></div>':'<div class="uk-educator-metric"><small>الحضور المسجل</small><b>'+marked+'</b></div><div class="uk-educator-metric"><small>الحالات غير المسجلة</small><b>'+missing+'</b></div>';
+ return '<section class="uk-educator-overview"><div class="uk-educator-head"><div><span class="uk-educator-kicker">مساحة الفريق التربوي</span><h3>لوحة '+roleName+'</h3><p>ملخص مهامك اليومية · '+esc(date)+'</p></div><span class="uk-educator-symbol">'+(isTut?'✎':'✿')+'</span></div><div class="uk-educator-grid"><div class="uk-educator-metric"><small>'+(isTut?'التلاميذ في قائمتك':'الأطفال في قائمتك')+'</small><b>'+total+'</b></div><div class="uk-educator-metric"><small>حاضر</small><b>'+present+'</b></div><div class="uk-educator-metric"><small>غائب</small><b>'+absent+'</b></div>'+extra+'</div><div class="uk-educator-progressline"><span>اكتمال تسجيل الحضور</span><b>'+rate+'%</b></div><div class="uk-educator-progress"><i style="width:'+rate+'%"></i></div><div class="uk-educator-actions"><button type="button" onclick="nav(1)">✓ تسجيل الحضور</button><button type="button" onclick="nav(2)">◷ متابعة التقدم</button></div><p class="uk-educator-note">'+(isTut?'تابع عدد الحصص المسجلة لكل تلميذ، وتظهر الدورة مكتملة عند بلوغ هدفها.':'سجّل حالة كل طفل يومياً، وراجع غير المسجلين قبل نهاية الدوام.')+'</p></section>';
+}
 function render() {
   if ($('app').hidden) return;
   autoArchiveInactive();
@@ -1311,6 +1342,11 @@ function render() {
   const L = listNow(false), d = $('day').value; let p = 0, a = 0;
   L.forEach(it => { const v = att[it.id + '_' + d]; v === 'p' ? p++ : v === 'a' && a++; });
   $('sum').textContent = `حاضر ${p} · غائب ${a} · لم يُسجَّل ${L.length - p - a}`;
+  if(!isAdmin&&!isSecretary()){
+    let panel=$('educatorOverview');
+    if(!panel){panel=document.createElement('div');panel.id='educatorOverview';const section=$('v1'),head=section.querySelector('.work-section-head');if(head)section.insertBefore(panel,head);else section.prepend(panel);}
+    panel.innerHTML=educatorOverviewMarkup(listNow(false),d,p,a);
+  }
   $('l1').innerHTML = renderList(attRow);
 
   // تذكير
