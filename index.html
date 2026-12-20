@@ -786,6 +786,26 @@ function toggleDashboardSettings(){const el=$('dashboardSettings');if(el)el.hidd
 function dashboardWidget(id,html){return '<section class="dash-widget" data-widget="'+id+'">'+html+'</section>';}
 function alertState(){try{return JSON.parse(localStorage.getItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'))||'{}')||{};}catch(e){return {};}}
 function setAlertHandled(id,done){if(!isAdmin)return;const state=alertState();if(done)state[id]=today();else delete state[id];try{localStorage.setItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'),JSON.stringify(state));}catch(e){}renderNotificationCenter();}
+// Daily executive brief: read-only summary of existing notifications.
+function renderDailyBrief(){
+ if(!isAdmin)return;
+ const dash=$('dash'); if(!dash)return;
+ const state=alertState();
+ const pending=dashboardNotifications.map((n,i)=>({...n,i})).filter(n=>!state[n.id]);
+ const priority=n=>/متأخرة|منتهٍ|اكتملت/.test(n.title)?0:/راتب|غياب/.test(n.title)?1:2;
+ pending.sort((a,b)=>priority(a)-priority(b));
+ const urgent=pending.filter(n=>priority(n)===0).length;
+ const panel=document.createElement('section');
+ panel.className='box';panel.id='dailyBrief';
+ panel.style.cssText='border:1px solid var(--line);border-inline-start:5px solid var(--teal);margin:12px 0;padding:16px';
+ panel.innerHTML='<div class="row"><div><h3 class="sectionTitle" style="margin:0">ملخص المدير اليومي</h3><div class="sm">'+esc(today())+' · أولويات المتابعة</div></div><span class="pill">'+pending.length+' متابعة</span></div>'+
+ '<div class="sm" style="margin:10px 0">'+(urgent?urgent+' عناصر عاجلة تحتاج مراجعة.':'لا توجد عناصر عاجلة ضمن التنبيهات الحالية.')+'</div>'+
+ (pending.length?pending.slice(0,5).map(n=>'<div class="financeLine row"><div><b>'+esc(n.title)+'</b><div class="sm">'+esc(n.detail)+'</div></div><button class="lnk b" data-brief-index="'+n.i+'">فتح</button></div>').join(''):'<div class="sm">لا توجد تنبيهات غير معالجة حالياً.</div>')+
+ (pending.length>5?'<button class="go secondary" style="margin-top:10px" data-brief-all>عرض جميع التنبيهات</button>':'');
+ dash.insertBefore(panel,dash.firstChild);
+ panel.querySelectorAll('[data-brief-index]').forEach(b=>b.addEventListener('click',()=>{const n=dashboardNotifications[Number(b.dataset.briefIndex)];if(n)openDashboardAlert(n.type,n.target);}));
+ const all=panel.querySelector('[data-brief-all]');if(all)all.addEventListener('click',()=>{const el=$('notificationCenter');if(el){el.hidden=false;el.scrollIntoView({behavior:'smooth',block:'start'});}});
+}
 function renderNotificationCenter(){
  const root=$('notificationCenter');if(!root||!isAdmin)return;const state=alertState();
  const pending=dashboardNotifications.filter(n=>!state[n.id]),done=dashboardNotifications.filter(n=>state[n.id]);
@@ -1466,6 +1486,7 @@ function renderDashboard(){
    '<div class="box"><h3 class="sectionTitle">المهام الإدارية</h3><div class="financeLine row"><span>المهام المفتوحة</span><b>'+openTasks.length+'</b></div><div class="financeLine row"><span>المهام المتأخرة</span><b class="danger">'+overdueTasks.length+'</b></div><div class="sm">'+(openTasks.slice(0,4).map(t=>'• '+esc(t.name)+(t.date?' — '+esc(t.date):'')).join('<br>')||'لا توجد مهام مفتوحة.')+'</div><button class="go secondary" onclick="$(&quot;taskText&quot;).focus();$(&quot;taskForm&quot;).scrollIntoView({behavior:&quot;smooth&quot;,block:&quot;center&quot;})">إضافة / متابعة مهمة</button></div></div>';
  $('dash').insertAdjacentHTML('afterbegin', '<section class="uk-command"><div class="uk-command-top"><div><div class="uk-command-kicker">UNIVERSE KIDS · MANAGEMENT OVERVIEW</div><h3>مرحباً بك في مركز قيادة المؤسسة</h3><p>نظرة سريعة على أداء الروضة والأكاديمية اليوم.</p></div><span class="uk-live"><i></i> متابعة اليوم</span></div><div class="uk-command-stats"><div><small>أطفال الروضة</small><b>'+activeKids.length+'</b></div><div><small>تلاميذ الدعم</small><b>'+activeTuts.length+'</b></div><div><small>مداخيل هذا الشهر</small><b>'+fmt(d.received)+'</b></div><div><small>تنبيهات المتابعة</small><b>'+alertCount+'</b></div></div><div class="uk-progress-head"><span>اكتمال تسجيل الحضور اليوم</span><b>'+ (activeAll.length?Math.round(marked/activeAll.length*100):0)+'%</b></div><div class="uk-progress"><i style="width:'+(activeAll.length?Math.round(marked/activeAll.length*100):0)+'%"></i></div><div class="uk-command-foot"><span>'+marked+' من '+activeAll.length+' سجل حضور تم تسجيله</span><span>آخر تحديث عند فتح اللوحة</span></div></section>');
  renderNotificationCenter();
+ renderDailyBrief();
  renderInsights(d);
  renderFinancialPanel();
  $('dash').insertAdjacentHTML('beforeend',renderSubscriptionFinancePanel());
