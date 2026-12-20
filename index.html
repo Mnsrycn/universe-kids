@@ -128,6 +128,7 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
     <button class="lnk" onclick="auth.signOut()">خروج</button>
   </header>
   <main>
+    <section id="workspaceIntro" class="box" aria-live="polite" style="margin-bottom:18px"></section>
     <section id="v5" hidden>
       <h2 class="sectionTitle">لوحة الإدارة</h2>
       <div class="sm">ملخص المؤسسة · الروضة والدعم الخصوصي</div>
@@ -491,6 +492,21 @@ function render() {
   $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
   $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : ({ infant: 'مربية الرضّع', preschool: 'مربية التمهيدي', preparatory: 'مربية التحضيري', tutoring: 'معلم دروس الدعم' })[userRole] || 'موظف';
+  const workspace = isAdmin
+    ? ['مساحة المدير', 'إدارة شاملة للمؤسسة: متابعة الأقسام والحضور والاشتراكات والمصاريف.']
+    : isSecretary()
+      ? ['مساحة السكرتيرة', 'تسجيل الأطفال والتلاميذ، متابعة الحضور والاشتراكات، وإدارة بيانات التسجيل.']
+      : userRole === 'tutoring'
+        ? ['مساحة معلم دروس الدعم', 'قائمة تلاميذ الدعم حسب السنة والمادة، مع تسجيل الحضور ومتابعة تقدم الحصص.']
+        : userRole === 'infant'
+          ? ['مساحة مربية الرضّع', 'هذه المساحة مخصصة لأطفال قسم الرضّع. يمكنك متابعة القائمة وتسجيل الحضور اليومي.']
+          : userRole === 'preschool'
+            ? ['مساحة مربية التمهيدي', 'هذه المساحة مخصصة لأطفال قسم التمهيدي. يمكنك متابعة القائمة وتسجيل الحضور اليومي.']
+            : ['مساحة مربية التحضيري', 'هذه المساحة مخصصة لأطفال قسم التحضيري. يمكنك متابعة القائمة وتسجيل الحضور اليومي.'];
+  $('workspaceIntro').innerHTML = '<div class="row"><div><h2 class="sectionTitle" style="font-size:22px;margin:0 0 4px">' + workspace[0] + '</h2><div class="sm">' + workspace[1] + '</div></div><span class="pill">Universe Kids</span></div>';
+  $('n1').innerHTML = '<span class="navico">✓</span>' + (isNurseryTeacher() ? 'حضور القسم' : userRole === 'tutoring' ? 'حضور الدعم' : 'الحضور');
+  $('n2').innerHTML = '<span class="navico">◷</span>' + (isNurseryTeacher() || userRole === 'tutoring' ? 'تقدم الشهر' : 'الشهر') + '<i id="bdg" hidden></i>';
+  $('n3').innerHTML = '<span class="navico">♙</span>' + (isSecretary() ? 'التسجيل والإدارة' : 'التسجيل');
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
   $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
   [1, 2, 3, 4].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
