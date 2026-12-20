@@ -831,6 +831,17 @@ function salaryReceiptHtml(x,p){
  const logo=location.origin+location.pathname.replace(/[^/]*$/,'')+'logo.svg';
  return '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل استلام راتب</title><style>body{font-family:Tahoma,Arial;padding:32px;color:#222}main{max-width:680px;margin:auto;border:1px solid #ddd;border-radius:16px;padding:28px}header{text-align:center;border-bottom:2px solid #2b2d6e;padding-bottom:16px}img{width:75px;height:75px}h2{color:#2b2d6e}table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:12px;border-bottom:1px solid #ddd}.amount{font-size:22px;font-weight:bold;color:#167a55}.sign{display:flex;justify-content:space-between;margin-top:55px}</style><main><header><img src="'+logo+'"><h2>روضة وأكاديمية النجاح</h2><b>وصل استلام راتب</b></header><table><tr><td>اسم الموظفة</td><td>'+esc(x.name)+'</td></tr><tr><td>الوظيفة</td><td>'+esc(x.role)+'</td></tr><tr><td>تاريخ الدفع</td><td>'+esc(p.date)+'</td></tr><tr><td>المبلغ المدفوع</td><td class="amount">'+fmt(p.amount)+' د.ج</td></tr><tr><td>يغطي فترة 30 يوماً حتى</td><td>'+esc(p.expiryDate)+'</td></tr></table><p>أقرّ باستلام مبلغ الراتب المذكور أعلاه.</p><div class="sign"><span>إمضاء الموظفة: ................</span><span>إمضاء الإدارة: ................</span></div></main></html>';
 }
+function staffLeaveDays(staffId,month){
+ const [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1),last=new Date(y,m,0),days=new Set();
+ staffLeaves.filter(x=>x.staffId===staffId).forEach(x=>{
+  const start=x.start>month+'-01'?x.start:month+'-01',end=x.end<month+'-'+String(last.getDate()).padStart(2,'0')?x.end:month+'-'+String(last.getDate()).padStart(2,'0');
+  if(end<start)return;
+  const d=new Date(start+'T12:00:00'),stop=new Date(end+'T12:00:00');
+  while(d<=stop){if(d.getDay()!==5&&d.getDay()!==6)days.add(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));d.setDate(d.getDate()+1);}
+ });
+ staffAttendance.filter(x=>x.staffId===staffId&&x.status==='leave'&&(x.date||'').startsWith(month)).forEach(x=>days.add(x.date));
+ return days.size;
+}
 function staffAttendanceKey(staffId,date){return staffId+'_'+date;}
 function renderStaffHR(){
  if(!isAdmin)return;
@@ -839,7 +850,7 @@ function renderStaffHR(){
  if(!$('hrDate').value)$('hrDate').value=today();
  if(!$('hrMonth').value)$('hrMonth').value=today().slice(0,7);
  const month=$('hrMonth').value,rows=staffAttendance.filter(x=>(x.date||'').slice(0,7)===month);
- const count=(id,status)=>rows.filter(x=>x.staffId===id&&x.status===status).length;
+ const count=(id,status)=>status==='leave'?staffLeaveDays(id,month):rows.filter(x=>x.staffId===id&&x.status===status).length;
  $('staffHRReport').innerHTML=active.map(x=>'<div class="box"><div class="row"><b>'+esc(x.name)+'</b><span class="sm">'+esc(x.role)+'</span></div><div class="kpis"><div class="kpi"><strong>'+count(x.id,'present')+'</strong><small>حضور</small></div><div class="kpi"><strong>'+count(x.id,'late')+'</strong><small>تأخر</small></div><div class="kpi"><strong>'+count(x.id,'absent')+'</strong><small>غياب</small></div><div class="kpi"><strong>'+count(x.id,'leave')+'</strong><small>إجازة مسجلة</small></div></div><details><summary>تفاصيل الشهر</summary>'+(rows.filter(r=>r.staffId===x.id).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>'<div class="financeLine row"><span>'+esc(r.date)+' · '+({present:'حاضرة',late:'متأخرة',absent:'غائبة',leave:'إجازة'}[r.status]||r.status)+(r.checkIn?' · '+esc(r.checkIn):'')+(r.note?' · '+esc(r.note):'')+'</span><button class="lnk" onclick="deleteStaffAttendance(\''+r.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد سجلات.</p>')+'</details></div>').join('')||'<p class="empty">أضف ملفات الموظفات أولاً لبدء تسجيل الحضور.</p>';
  const leaves=staffLeaves.filter(x=>x.end>=today()).sort((a,b)=>a.start.localeCompare(b.start));
  $('staffLeaveList').innerHTML='<h4>الإجازات القادمة والحالية</h4>'+(leaves.map(x=>'<div class="financeLine row"><span><b>'+esc(x.staffName)+'</b> · '+esc(x.type)+'<small class="sm" style="display:block">'+esc(x.start)+' إلى '+esc(x.end)+(x.reason?' · '+esc(x.reason):'')+'</small></span><button class="lnk" onclick="deleteStaffLeave(\''+x.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد إجازات حالية أو قادمة.</p>');
@@ -859,7 +870,7 @@ async function deleteStaffAttendance(id){if(isAdmin&&confirm('حذف سجل ال
 async function deleteStaffLeave(id){if(isAdmin&&confirm('حذف سجل الإجازة هذا؟'))try{await db.collection('staffLeaves').doc(id).delete();}catch(e){fail(e);}}
 function printStaffHRReport(){
  if(!isAdmin)return;const month=$('hrMonth').value||today().slice(0,7),active=staffMembers.filter(x=>x.active!==false),rows=staffAttendance.filter(x=>(x.date||'').slice(0,7)===month);let body='';
- active.forEach(x=>{const mine=rows.filter(r=>r.staffId===x.id),n=s=>mine.filter(r=>r.status===s).length;body+='<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+n('present')+'</td><td>'+n('late')+'</td><td>'+n('absent')+'</td><td>'+n('leave')+'</td></tr>';});
+ active.forEach(x=>{const mine=rows.filter(r=>r.staffId===x.id),n=s=>s==='leave'?staffLeaveDays(x.id,month):mine.filter(r=>r.status===s).length;body+='<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+n('present')+'</td><td>'+n('late')+'</td><td>'+n('absent')+'</td><td>'+n('leave')+'</td></tr>';});
  const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لطباعة التقرير.');return;}
  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير الموظفات</title><style>body{font-family:Tahoma,Arial;padding:28px;color:#253263}h2{color:#253263}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #ccd3df;padding:10px;text-align:center}</style><h2>روضة وأكاديمية النجاح — تقرير الموارد البشرية</h2><p>الشهر: '+esc(month)+'</p><table><tr><th>الموظفة</th><th>الوظيفة</th><th>حضور</th><th>تأخر</th><th>غياب</th><th>إجازة</th></tr>'+body+'</table></html>');w.document.close();w.focus();w.print();
 }
