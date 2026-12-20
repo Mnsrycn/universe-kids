@@ -956,7 +956,7 @@ function renderDashboard(){
  if(!isAdmin)return;
  const d=dashboardData(),day=today(),activeKids=kids.filter(x=>!x.archived),activeTuts=tuts.filter(x=>!x.archived),activeAll=[...activeKids,...activeTuts];
  const marked=activeAll.filter(it=>!!att[it.id+'_'+day]).length;
- const attendanceMissing=Math.max(0,activeAll.length-marked);
+ const attendanceMissing=activeAll.filter(it=>it.start&&it.start<=day&&!att[it.id+'_'+day]).length;
  const overdueTasks=tasks.filter(t=>!t.done&&t.date&&t.date<day);
  const openTasks=tasks.filter(t=>!t.done);
  const activeStaff=staffMembers.filter(x=>x.active!==false);
@@ -996,7 +996,7 @@ function renderDashboard(){
  nurseryAlerts.forEach(x=>addAlert('nursery-'+x.x.id+'-'+x.expiry,'kid',x.x.id,x.status==='expired'?'اشتراك منتهٍ':'اشتراك يقترب من النهاية',x.x.name+' · '+x.expiry,'فتح الطفل'));
  tutoringAlerts.forEach(x=>addAlert('tutoring-'+x.x.id+'-'+x.completed,'tut',x.x.id,x.status==='complete'?'اكتملت دورة الدعم':'اقترب اكتمال الدورة',x.x.name+' · '+x.completed+'/'+x.target+' حصة','فتح التلميذ'));
  todayStaff.filter(x=>x.status==='absent').forEach(x=>{const staff=activeStaff.find(v=>v.id===x.staffId);if(staff)addAlert('staffabs-'+staff.id+'-'+day,'staff',staff.id,'غياب موظفة مسجل',staff.name+' · '+day,'فتح الموظفة');});
- activeStaff.filter(x=>!todayStaff.some(a=>a.staffId===x.id)).forEach(x=>addAlert('staffatt-'+x.id+'-'+day,'staff',x.id,'حضور موظفة غير مسجل',x.name+' · '+day,'فتح الموظفة'));
+ if(new Date(day+'T12:00:00').getDay()>=0&&new Date(day+'T12:00:00').getDay()<=4)activeStaff.filter(x=>(!x.hireDate||x.hireDate<=day)&&!todayStaff.some(a=>a.staffId===x.id)).forEach(x=>addAlert('staffatt-'+x.id+'-'+day,'staff',x.id,'حضور موظفة غير مسجل',x.name+' · '+day,'فتح الموظفة'));
 
  const alertCount=attendanceMissing+overdueTasks.length+salaryDue.length+salaryMissing.length+staffMissing+staffAbsent+expiredNursery.length+dueNursery.length+completedTutoring.length+nearTutoring.length;
  $('dash').innerHTML=
