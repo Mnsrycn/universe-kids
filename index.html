@@ -389,6 +389,8 @@ nav button.on .navico{background:#d9f1eb}
 </head>
 <body>
 
+<div id="parentPortal" hidden></div>
+
 <div id="login" hidden>
   <main style="padding-top:50px;text-align:center">
     <div class="login-brand-orbit"><span class="login-orbit orbit-one"></span><span class="login-orbit orbit-two"></span><svg id="bigLogo" viewBox="0 0 64 64" style="width:104px;height:104px"></svg></div>
@@ -606,6 +608,7 @@ nav button.on .navico{background:#d9f1eb}
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth(), db = firebase.firestore();
+const parentPortalToken = new URLSearchParams(location.search).get('parent') || '';
 const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
@@ -893,7 +896,62 @@ function doLogin() {
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
     .catch(() => $('err').textContent = 'البريد أو كلمة المرور غير صحيحة، أو النطاق غير مضاف في Firebase.');
 }
+
+function randomParentToken(){
+ const bytes=new Uint8Array(24);crypto.getRandomValues(bytes);
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function issueParentAccessToken(it){
+ if(!canRecordPayments())throw new Error('not-authorized');
+ const token=randomParentToken(),month=today().slice(0,7),end=addDaysISO(it.start,30);
+ const attendance=Object.keys(att).filter(key=>key.startsWith(it.id+'_')).map(key=>({date:key.slice(it.id.length+1),status:att[key]})).filter(x=>x.date>=it.start&&x.date<=end&&x.date.slice(0,7)===month).sort((a,b)=>a.date.localeCompare(b.date));
+ const payments=[];
+ const legacy=pays[pkey(it)];
+ if(legacy&&Number(legacy.amount)>0)payments.push({date:legacy.at||'—',amount:Number(legacy.amount)||0});
+ paymentTransactions.filter(p=>p.childId===it.id&&p.start===it.start).forEach(p=>payments.push({date:p.at||'—',amount:Number(p.amount)||0}));
+ payments.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const total=Math.max(0,feeFor(it)),paid=totalPaidFor(it),remaining=Math.max(0,total-paid);
+ const payload={childName:it.name,groupName:G[gOf(it)].n,month,start:it.start,end,
+  present:attendance.filter(x=>x.status==='p').length,absent:attendance.filter(x=>x.status==='a').length,
+  attendance,total,paid,remaining,payments,revoked:false,
+  issuedAt:firebase.firestore.FieldValue.serverTimestamp(),
+  expiresAt:firebase.firestore.Timestamp.fromDate(new Date(Date.now()+60*24*60*60*1000))};
+ const old=await db.collection('parentAccessTokens').where('childId','==',it.id).where('month','==',month).get();
+ const batch=db.batch();
+ batch.set(db.collection('parentAccessTokens').doc(token),{...payload,childId:it.id});
+ old.docs.forEach(doc=>batch.update(doc.ref,{revoked:true}));
+ await batch.commit();
+ return token;
+}
+async function renewParentAccess(id){
+ if(!canRecordPayments())return;
+ const it=kids.find(x=>x.id===id);if(!it)return;
+ try{
+  const token=await issueParentAccessToken(it),url=location.origin+location.pathname+'?parent='+encodeURIComponent(token);
+  const w=window.open('','_blank');
+  if(w){w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>رابط ولي الأمر</title><body style="font-family:Tahoma;text-align:center;padding:35px;color:#203052"><h2>تم إصدار رابط جديد وآمن</h2><p>امسح الرمز أو انسخ الرابط وشاركه مع ولي الأمر.</p><div id="qr" style="display:inline-block;padding:10px;background:white;border:1px solid #ddd"></div><p><a href="'+url+'" style="word-break:break-all">'+url+'</a></p><button onclick="navigator.clipboard.writeText('+JSON.stringify(url)+').then(()=>alert(\'تم نسخ الرابط\'))">نسخ الرابط</button></body></html>');w.document.close();const script=w.document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';script.onload=()=>new w.QRCode(w.document.getElementById('qr'),{text:url,width:180,height:180});w.document.head.appendChild(script);}
+  else prompt('انسخ رابط ولي الأمر الجديد:',url);
+ }catch(error){console.error(error);alert('تعذر إصدار الرابط. تحقق من صلاحيات Firestore.');}
+}
+async function renderParentPortal(token){
+ const root=$('parentPortal');root.hidden=false;
+ root.innerHTML='<main style="max-width:760px;margin:8vh auto;padding:24px;text-align:center;font-family:Cairo,Tahoma,sans-serif"><h2>Universe Kids</h2><p>جارٍ تحميل ملف الطفل بأمان...</p></main>';
+ try{
+  const snap=await db.collection('parentAccessTokens').doc(token).get();
+  if(!snap.exists)throw new Error('missing');
+  const d=snap.data()||{};
+  if(d.revoked===true||!d.expiresAt||d.expiresAt.toDate().getTime()<=Date.now())throw new Error('expired');
+  const rows=Array.isArray(d.attendance)?d.attendance:[];
+  const payments=Array.isArray(d.payments)?d.payments:[];
+  root.innerHTML='<style>#parentPortal{min-height:100vh;background:#f3f6fb;color:#203052;font-family:Cairo,Tahoma,sans-serif}#parentPortal main{max-width:760px;margin:auto;padding:24px 14px 60px}#parentPortal .pp-card{background:#fff;border:1px solid #dce5f2;border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 25px #2532630c}#parentPortal .pp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#parentPortal .pp-stat{padding:13px;background:#f1f5fc;border-radius:13px}#parentPortal .pp-stat b{display:block;font-size:22px;color:#17448c}#parentPortal table{width:100%;border-collapse:collapse}#parentPortal td,#parentPortal th{padding:9px;border-bottom:1px solid #e4eaf3;text-align:right}#parentPortal .pp-muted{color:#65728a;font-size:13px}@media(max-width:520px){#parentPortal .pp-grid{grid-template-columns:1fr 1fr}#parentPortal main{padding:14px 10px}}</style><main><header style="position:static;background:#253263;color:white;border-radius:18px;padding:18px"><div><b style="font-size:22px">Universe Kids</b><div>روضة وأكاديمية النجاح · بوابة ولي الأمر</div></div></header><section class="pp-card"><div class="pp-muted">الملف الإلكتروني الخاص بالطفل</div><h1 style="margin:5px 0;color:#17448c">'+esc(d.childName||'الطفل')+'</h1><b>'+esc(d.groupName||'')+'</b><p class="pp-muted">الفترة: '+esc(d.start||'—')+' إلى '+esc(d.end||'—')+' · '+esc(d.month||'')+'</p></section><section class="pp-card"><h2 style="margin-top:0">ملخص الاشتراك</h2><div class="pp-grid"><div class="pp-stat">قيمة الاشتراك<b>'+fmt(d.total||0)+'</b></div><div class="pp-stat">المدفوع<b>'+fmt(d.paid||0)+'</b></div><div class="pp-stat">المتبقي<b>'+fmt(d.remaining||0)+'</b></div><div class="pp-stat">حالة الاشتراك<b style="font-size:16px">'+(Number(d.remaining||0)<=0?'مسدد':'متبقي مبلغ')+'</b></div></div></section><section class="pp-card"><h2 style="margin-top:0">الحضور والغياب</h2><div class="pp-grid"><div class="pp-stat">أيام الحضور<b>'+Number(d.present||0)+'</b></div><div class="pp-stat">أيام الغياب<b>'+Number(d.absent||0)+'</b></div></div><table style="margin-top:12px"><thead><tr><th>التاريخ</th><th>الحالة</th></tr></thead><tbody>'+(rows.length?rows.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+(x.status==='p'?'حاضر':'غائب')+'</td></tr>').join(''):'<tr><td colspan="2">لا توجد سجلات حضور أو غياب لهذه الفترة حتى الآن.</td></tr>')+'</tbody></table></section><section class="pp-card"><h2 style="margin-top:0">المدفوعات المسجلة</h2><table><thead><tr><th>التاريخ</th><th>المبلغ</th></tr></thead><tbody>'+(payments.length?payments.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+fmt(x.amount)+'</td></tr>').join(''):'<tr><td colspan="2">لا توجد دفعات مسجلة لهذه الفترة.</td></tr>')+'</tbody></table><p class="pp-muted">تعرض هذه الصفحة السجلات التي أدخلتها الروضة في التطبيق، ويمكن التواصل مع الإدارة عند وجود استفسار.</p></section><p class="pp-muted" style="text-align:center">رابط خاص بالطفل — لا تشارك هذا الرابط مع الآخرين.</p></main>';
+ }catch(error){
+  root.innerHTML='<main style="max-width:680px;margin:10vh auto;padding:24px;text-align:center;font-family:Cairo,Tahoma,sans-serif;color:#203052"><h2>تعذر فتح الرابط</h2><p>قد يكون الرابط غير صحيح أو تم إلغاؤه أو انتهت صلاحيته.</p><p>يرجى طلب فاتورة أو رمز QR جديد من إدارة الروضة.</p></main>';
+ }
+}
+
 auth.onAuthStateChanged(async u => {
+  if(parentPortalToken){$('login').hidden=true;$('app').hidden=true;renderParentPortal(parentPortalToken);return;}
+  $('parentPortal').hidden=true;
   unsubs.forEach(f => f()); unsubs = [];
   $('login').hidden = !!u; $('app').hidden = !u;
   isAdmin = !!u && u.email === ADMIN_EMAIL; roleReady = false;
@@ -1113,7 +1171,7 @@ function payRow(it) {
  ${txs.map(t=>`<div class="row sm"><span>${esc(t.at)} · ${fmt(t.amount)} · ${esc(t.method||'')}</span><button class="lnk b" onclick="installmentReceipt('${t.id}')">طباعة الوصل</button></div>`).join('')}
  ${mode==='k'?`<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>`:''}`;
 }
-function printChildInvoice(id) {
+async function printChildInvoice(id) {
   if (!canRecordPayments()) return;
   const it = kids.find(x => x.id === id); if (!it) return;
   const profile = profiles[id] || {}, payment = pays[pkey(it)] || {};
@@ -1125,6 +1183,11 @@ function printChildInvoice(id) {
   const month = today().slice(0,7), invoiceNo = 'UK-' + id.slice(0,6).toUpperCase() + '-' + month.replace('-','');
   const parent = [profile.parent1, profile.parent2].filter(Boolean).join(' / ') || 'غير مسجل';
   const w = window.open('', '_blank'); if (!w) { alert('اسمح بالنوافذ المنبثقة لطباعة الفاتورة.'); return; }
+  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>إعداد الفاتورة</title><body style="font-family:Tahoma;text-align:center;padding:40px">جارٍ إعداد رابط QR الآمن...</body></html>');
+  let parentToken='';
+  try { parentToken = await issueParentAccessToken(it); }
+  catch(error) { w.close(); console.error(error); alert('تعذر إنشاء رابط ولي الأمر. تحقق من صلاحيات Firestore والاتصال.'); return; }
+  const parentUrl = location.origin + location.pathname + '?parent=' + encodeURIComponent(parentToken);
   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة شهرية - ${esc(it.name)}</title><style>
     *{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#202c49;margin:0;padding:28px;background:#fff}
     .invoice{max-width:820px;margin:auto;background:#fff;border:1px solid #d6e1f3;border-radius:22px;padding:30px;box-shadow:0 12px 36px #153b7515;position:relative;overflow:hidden}
@@ -1135,6 +1198,7 @@ function printChildInvoice(id) {
     table{width:100%;border-collapse:separate;border-spacing:0;margin:16px 0;border:1px solid #9bb9e5;border-radius:12px;overflow:hidden}th,td{padding:12px;border-bottom:1px solid #c5d4eb;text-align:right}th{background:#123f8d;color:#fff;font-size:15px}td{background:#fff}.total{font-weight:bold;font-size:18px;color:#fff;background:#123f8d}.total td{background:#123f8d;color:#fff}.balance{margin-top:16px;padding:16px;border:1px solid #b8cce9;border-radius:14px;line-height:2;background:linear-gradient(110deg,#f4f8ff,#fff)}.balance div{padding:7px 10px;border-bottom:1px solid #e0e8f4}.balance div:last-child{border:0}.balance b{font-size:16px}
     .balance b{color:#147d35}.stamp{width:116px;height:116px;border:4px double #16418f;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;color:#16418f;font-weight:bold;font-size:13px;line-height:1.6;transform:rotate(-9deg);padding:12px}
     .status{font-weight:bold;color:${remaining===0&&total>0?'#16835f':'#b45309'}}.sign{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:35px;font-size:12px;color:#52627c}
+    .parent-qr{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:22px 0;padding:14px;border:1px solid #b8cce9;border-radius:15px;background:#f5f9ff;break-inside:avoid}.parent-qr p{margin:5px 0;color:#52627c;font-size:12px}.parent-qr small{color:#087b78;font-weight:bold}.parent-qr #parentQr{width:142px;height:142px;padding:5px;background:#fff;border:1px solid #dbe5f3;border-radius:10px;flex:none}.parent-qr img{display:block;width:130px;height:130px}
     .actions{max-width:760px;margin:18px auto;display:flex;gap:10px}.actions button{padding:12px 20px;border:0;border-radius:10px;background:#253263;color:white;cursor:pointer}
     @page{size:A4;margin:12mm}@media print{body{padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.invoice{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0}.actions{display:none}tr,.meta,.balance,.sign{break-inside:avoid}}
   
@@ -1182,10 +1246,15 @@ function printChildInvoice(id) {
     <tr class="total"><td>المجموع الإجمالي</td><td>${fmt(total)}</td></tr></tbody></table>
     <div class="balance"><div>إجمالي الاشتراك<b>${fmt(total)} دج</b></div><div>المبلغ المدفوع<b>${fmt(paid)} دج</b></div><div>المبلغ المتبقي<b>${fmt(remaining)} دج</b></div><div>حالة الفاتورة: <b class="status">${status}</b></div>
     ${payment.at?'<div>تاريخ الدفع: '+esc(payment.at)+'</div>':''}${payment.method?'<div>طريقة الدفع: '+esc(payment.method)+'</div>':''}</div>
+    <div class="parent-qr"><div><b>متابعة ملف الطفل إلكترونياً</b><p>امسح رمز QR للاطلاع على الحضور والاشتراك والمدفوعات الخاصة بهذه الفترة.</p><small>رابط خاص وآمن — لا يحتاج إلى حساب</small></div><div id="parentQr"></div></div>
     <div class="sign"><span>إمضاء الإدارة: ....................</span><span>إمضاء ولي الأمر: ....................</span><span class="stamp">روضة وأكاديمية النجاح<br>للغات والتدريب<br>✦ ✦ ✦</span></div>
     <p class="muted" style="text-align:center;line-height:2;margin-top:25px;border:1px solid #e58db2;border-radius:14px;padding:12px;background:#fffafd">نشكركم على ثقتكم الغالية في روضة وأكاديمية النجاح.<br>شراكتكم معنا تصنع فرقًا في رحلة أبنائكم نحو التعلّم والاستكشاف والنمو.<br><b style="color:#253263">معًا نحو بداية أجمل ومستقبل أكثر إشراقًا.</b></p>
   </article><div class="actions"><button onclick="window.print()">طباعة الفاتورة</button><button onclick="window.close()">إغلاق</button></div></body></html>`);
   w.document.close(); w.focus();
+  const qrScript=w.document.createElement('script'); qrScript.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';
+  qrScript.onload=()=>{const target=w.document.getElementById('parentQr');if(target&&w.QRCode)new w.QRCode(target,{text:parentUrl,width:130,height:130,colorDark:'#142d63',colorLight:'#ffffff',correctLevel:w.QRCode.CorrectLevel.M});};
+  qrScript.onerror=()=>{const target=w.document.getElementById('parentQr');if(target)target.innerHTML='<a href="'+parentUrl+'" style="font-size:11px;word-break:break-all">فتح الرابط</a>';};
+  w.document.head.appendChild(qrScript);
 }
 function periodTransactions(it){return paymentTransactions.filter(p=>p.childId===it.id&&p.start===it.start);}
 function totalPaidFor(it){const legacy=pays[pkey(it)];return Math.max(0,Number(legacy&&legacy.amount)||0)+periodTransactions(it).reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0);}
@@ -1893,7 +1962,7 @@ function openProfile(id){
  <div class="actions"><div class="box"><div class="row"><b>صورة الطفل</b><img id="profilePhotoPreview" src="${profilePhotoData}" alt="صورة الطفل" style="width:90px;height:90px;object-fit:cover;border-radius:16px;background:#e8e9f5;${profilePhotoData?'':'display:none'}"></div><input id="profilePhoto" type="file" accept="image/*"><button type="button" class="lnk" onclick="removeProfilePhoto()">حذف الصورة</button><div class="transport-pricing"><b>الاشتراك في النقل وتسعيرته الشهرية</b><label>هل الطفل مشترك في النقل؟<select id="pf_transport" onchange="toggleTransportPrice()"><option value="no" ${p.transport==='yes'?'':'selected'}>لا</option><option value="yes" ${p.transport==='yes'?'selected':''}>نعم</option></select></label><label id="transportPriceWrap" ${p.transport==='yes'?'':'hidden'}>سعر النقل الشهري (دج)<input id="pf_transportPrice" type="number" min="0" step="50" inputmode="numeric" placeholder="مثال: 2000" value="${Number(p.transportPrice)||''}"></label><small id="transportPriceHint" ${p.transport==='yes'?'hidden':''}>فعّل الاشتراك في النقل لإدخال التسعيرة الخاصة بهذا الطفل.</small></div></div><button type="button" class="go secondary" onclick="openPickup(profileId)">الأشخاص المخولون بالاستلام</button></div>
  <div class="profile-tabs">${tabs.map(t=>`<button type="button" id="pt_${t[0]}" onclick="switchProfile('${t[0]}')">${t[1]}</button>`).join('')}</div>
  <form id="profileForm">${profileFields.map(([key,title,fields])=>`<div class="profile-pane" id="pp_${key}" hidden><h3>${title}</h3><div class="profile-grid">${fields.map(([f,l,t])=>`<label>${l}${t==='textarea'?`<textarea id="pf_${f}">${esc(p[f]||'')}</textarea>`:`<input id="pf_${f}" type="${t||'text'}" value="${esc(p[f]||'')}">`}</label>`).join('')}</div></div>`).join('')}
- <div class="profile-pane" id="pp_history" hidden><h3>كشف الحساب والحضور</h3><p>هاتف الولي: ${esc(k.phone||'غير مسجل')}</p><p>بداية الفترة الحالية: ${esc(k.start)} · نهاية 30 يوماً: ${esc(addDaysISO(k.start,30))}</p><p>قيمة الفترة الحالية حسب الأسعار: ${fmt(feeFor(k))} · المدفوع: ${fmt(payment&&typeof payment.amount==='number'?payment.amount:0)} · المتبقي: ${fmt(Math.max(0,feeFor(k)-(payment&&typeof payment.amount==='number'?payment.amount:0)))}</p><p>النقل: ${(p.transport==='yes'?'مشترك · '+fmt(transportFee(k)):'غير مشترك')}</p><button type="button" class="go" onclick="printChildAccount(profileId)">طباعة كشف الحساب</button><h4>الفترات المؤرشفة</h4>${hist.length?hist.map(r=>`<p>${esc(r.start)} — ${esc(r.end)} · حضور ${Number(r.present)||0} · غياب ${Number(r.absent)||0} · ${r.paid?'مدفوع':'غير مدفوع'}</p>`).join(''):'<p>لا توجد فترات مؤرشفة.</p>'}<h4>سجل الفترة الحالية</h4>${dates.length?dates.map(key=>`<p>${esc(key.slice(id.length+1))} · ${att[key]==='p'?'حاضر':'غائب'}</p>`).join(''):'<p>لا توجد سجلات.</p>'}</div>
+ <div class="profile-pane" id="pp_history" hidden><h3>كشف الحساب والحضور</h3><p>هاتف الولي: ${esc(k.phone||'غير مسجل')}</p><p>بداية الفترة الحالية: ${esc(k.start)} · نهاية 30 يوماً: ${esc(addDaysISO(k.start,30))}</p><p>قيمة الفترة الحالية حسب الأسعار: ${fmt(feeFor(k))} · المدفوع: ${fmt(payment&&typeof payment.amount==='number'?payment.amount:0)} · المتبقي: ${fmt(Math.max(0,feeFor(k)-(payment&&typeof payment.amount==='number'?payment.amount:0)))}</p><p>النقل: ${(p.transport==='yes'?'مشترك · '+fmt(transportFee(k)):'غير مشترك')}</p><button type="button" class="go" onclick="printChildAccount(profileId)">طباعة كشف الحساب</button><button type="button" class="go secondary" onclick="renewParentAccess(profileId)">إعادة إصدار رابط QR لولي الأمر</button><h4>الفترات المؤرشفة</h4>${hist.length?hist.map(r=>`<p>${esc(r.start)} — ${esc(r.end)} · حضور ${Number(r.present)||0} · غياب ${Number(r.absent)||0} · ${r.paid?'مدفوع':'غير مدفوع'}</p>`).join(''):'<p>لا توجد فترات مؤرشفة.</p>'}<h4>سجل الفترة الحالية</h4>${dates.length?dates.map(key=>`<p>${esc(key.slice(id.length+1))} · ${att[key]==='p'?'حاضر':'غائب'}</p>`).join(''):'<p>لا توجد سجلات.</p>'}</div>
  <p class="profile-note">المعلومات الإضافية مخصصة للإدارة. لا تدخل إلا البيانات اللازمة وبموافقة الولي.</p><div class="actions"><button class="go" type="submit">حفظ الملف</button><button class="secondary" type="button" onclick="$('profileDlg').close()">إغلاق</button></div><p id="profileStatus" role="status"></p></form>`;
  $('profileForm').addEventListener('submit',saveProfile);$('profilePhoto').addEventListener('change',handleProfilePhoto);switchProfile('info');$('profileDlg').showModal();
 }
