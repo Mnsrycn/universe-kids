@@ -108,6 +108,11 @@ service cloud.firestore {
           && staffRole() == 'tutoring');
     }
 
+    // الملف الإلكتروني والصورة وبيانات النقل: المدير والسكرتيرة فقط.
+    match /childProfiles/{id} {
+      allow read, create, update, delete: if isAdmin() || isSecretary();
+    }
+
     match /payments/{id} {
       allow read, create, update, delete: if isAdmin() || isSecretary();
     }
