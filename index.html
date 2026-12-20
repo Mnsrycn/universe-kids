@@ -1161,7 +1161,7 @@ function exportFinancialCSV(){
  const year=String(Math.max(2020,Math.min(2100,Number($('finYear')?.value)||Number(now.slice(0,4)))));
  const key=period==='month'?($('finMonth')?.value||now.slice(0,7)):year;
  const inPeriod=v=>period==='month'?(v||'').slice(0,7)===key:(v||'').slice(0,4)===key;
- const people=[...kids,...tuts],nameById={};people.forEach(x=>nameById[x.id]=x.name||'');
+ const people=[...kids,...tuts];
  const rows=[['التاريخ','نوع العملية','اسم الطفل أو المستفيد','القسم / البيان','طريقة الدفع / التصنيف','المبلغ (دج)']];
  const transactions=[];
  Object.values(pays).filter(p=>inPeriod(p.at)).forEach(p=>{
@@ -1173,8 +1173,8 @@ function exportFinancialCSV(){
  });
  transactions.sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.type.localeCompare(b.type,'ar'));
  transactions.forEach(x=>rows.push([x.date,x.type,x.person,x.detail,x.method,String(x.amount)]));
- const safe=v=>{let x=String(v??'');if(/^[=+@\\-\\t\\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
- const csv='\\uFEFF'+rows.map(r=>r.map(safe).join(';')).join('\\r\\n');
+ const safe=v=>{let x=String(v??'');if(/^[=+@\-\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+ const csv='\uFEFF'+rows.map(r=>r.map(safe).join(';')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download='Universe-Kids-Finance-'+key+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
