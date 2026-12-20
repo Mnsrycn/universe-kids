@@ -557,7 +557,7 @@ function universeLocalAnswer(question){
   if(people.length===1)return universePersonReport(people[0]);
   if(people.length>1)return 'وجدت أكثر من ملف بهذا الاسم أو جزء منه. حدّد الاسم الكامل أو القسم:\n- '+people.slice(0,8).map(x=>x.name+(x._kind==='nursery'?' · روضة':' · دعم')).join('\n- ');
   if(/اشتراك|اشتراكات|ستنتهي|تنتهي|قريب|تجديد/.test(q)&&/قريب|ستنتهي|تنتهي|خلال|انتهت|منتهية|تجديد|اشتراكات/.test(q)){
-    const horizonMatch=q.match(/(?:خلال|في|آخر)\\s*(\\d{1,2})\\s*(?:أيام|ايام|يوم)/);
+    const horizonMatch=q.match(/(?:خلال|في|آخر)\s*(\d{1,2})\s*(?:أيام|ايام|يوم)/);
     const horizon=Math.min(30,Math.max(0,horizonMatch?Number(horizonMatch[1]):7));
     const rows=activeKids.map(k=>{
       const expiry=addDaysISO(k.start,30);
@@ -571,11 +571,11 @@ function universeLocalAnswer(question){
       const section=({inf:'الرضّع',tam:'التمهيدي',tah:'التحضيري'}[x.k.g]||'غير محدد');
       return '- '+x.k.name+' · '+section+' · '+state+' ('+x.expiry+')'+(x.balance>0?' · متبقٍ '+money(x.balance):' · لا يوجد مبلغ متبقٍ حسب سجل الدفع');
     });
-    return 'متابعة اشتراكات الروضة — '+(horizon===7?'الأيام السبعة القادمة': 'خلال '+horizon+' يومًا')+':\\n'+
-      'عدد الحالات: '+rows.length+'\\n'+
-      'منتهية: '+rows.filter(x=>x.remaining<0).length+' · تنتهي اليوم: '+rows.filter(x=>x.remaining===0).length+' · قادمة: '+rows.filter(x=>x.remaining>0).length+'\\n'+
-      lines.join('\\n')+(rows.length>40?'\\n... توجد '+(rows.length-40)+' حالات إضافية.':'')+
-      '\\n\\nملاحظة: الحساب يعتمد تاريخ البداية + 30 يومًا، والمبلغ المتبقي محسوب وفق الأسعار الحالية وسجل الدفع المحمّل.';
+    return 'متابعة اشتراكات الروضة — '+(horizon===7?'الأيام السبعة القادمة': 'خلال '+horizon+' يومًا')+':\n'+
+      'عدد الحالات: '+rows.length+'\n'+
+      'منتهية: '+rows.filter(x=>x.remaining<0).length+' · تنتهي اليوم: '+rows.filter(x=>x.remaining===0).length+' · قادمة: '+rows.filter(x=>x.remaining>0).length+'\n'+
+      lines.join('\n')+(rows.length>40?'\n... توجد '+(rows.length-40)+' حالات إضافية.':'')+
+      '\n\nملاحظة: الحساب يعتمد تاريخ البداية + 30 يومًا، والمبلغ المتبقي محسوب وفق الأسعار الحالية وسجل الدفع المحمّل.';
   }
   if(/مرحبا|السلام|سلام|صباح الخير|مساء الخير/.test(q))return 'أهلاً بك! أنا مساعد Universe. يمكنني إحصاء الأطفال والتلاميذ، متابعة الحضور والاشتراكات، والإجابة عن طريقة استعمال التطبيق. اكتب سؤالك بطريقتك.';
   if(/ماذا تستطيع|ماذا يمكن|مساعد|قدراتك|كيف تساعد/.test(q))return 'أستطيع حالياً تقديم إحصاءات مباشرة من بيانات التطبيق: عدد الأطفال والتلاميذ، الحضور والغياب، غير المسجل حضورهم، ملخص المدفوعات، وحضور الموظفات. ويمكنني أيضاً شرح خطوات التسجيل والحضور والدفع. أنا مساعد محلي مجاني، ولست نموذج محادثة خارجي كامل.';
