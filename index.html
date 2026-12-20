@@ -593,6 +593,8 @@ const $ = id => document.getElementById(id);
    host.append(bar,frame);document.body.appendChild(host);
    back.onclick=()=>host.remove();
    const docWindow=frame.contentWindow;
+   const originalWrite=docWindow.document.write.bind(docWindow.document);let firstDocumentWrite=true;
+   docWindow.document.write=(...parts)=>{originalWrite(...parts);if(firstDocumentWrite){firstDocumentWrite=false;docWindow.document.close();}};
    docWindow.close=()=>host.remove();
    docWindow.focus=()=>{};
    docWindow.print=()=>{try{window.AndroidPrint.printPage();}catch(e){alert('تعذرت الطباعة. حاول مجدداً.');}};
