@@ -1,14 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t d">
-<title id="t">شعار روضة وأكاديمية النجاح للغات والتدريب</title><desc id="d">شخصيتان بأذرع مرفوعة فوق كتاب مفتوح ونجمة ذهبية.</desc>
-<defs><linearGradient id="book" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#153f91"/><stop offset="1" stop-color="#071f68"/></linearGradient></defs>
-<path d="M128 226C95 194 49 174 9 181l8-23c43-8 81 6 111 30 30-24 68-38 111-30l8 23c-40-7-86 13-119 45z" fill="url(#book)"/>
-<path d="M128 202c-34-32-74-47-111-43l9-17c38-3 74 13 102 39 28-26 64-42 102-39l9 17c-37-4-77 11-111 43z" fill="#f6b719"/>
-<path d="M128 218c-30-27-67-39-99-35l7-13c34-1 66 13 92 36 26-23 58-37 92-36l7 13c-32-4-69 8-99 35z" fill="#173b8e"/>
-<path d="M128 191c-2-37-12-72-31-101 15 5 25 17 31 35 6-18 16-30 31-35-19 29-29 64-31 101z" fill="#fff"/>
-<path d="M94 94c-22 17-44 23-65 13 19 26 45 37 77 33l22 51-4-66c-8-15-18-25-30-31z" fill="#4caf24"/>
-<path d="M162 94c22 17 44 23 65 13-19 26-45 37-77 33l-22 51 4-66c8-15 18-25 30-31z" fill="#16418f"/>
-<circle cx="69" cy="70" r="16" fill="#50b52c"/><circle cx="187" cy="70" r="16" fill="#17418e"/>
-<circle cx="128" cy="42" r="10" fill="#7645a6"/>
-<path d="m128 5 8 18 20 2-15 13 4 20-17-10-17 10 4-20-15-13 20-2z" fill="#f5b51b"/>
-<path d="m35 128 14 4-10 11M221 128l-14 4 10 11" fill="none" stroke="#d83e92" stroke-width="8" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+<title id="title">شعار روضة وأكاديمية النجاح — Universe Kids</title>
+<desc id="desc">طفلان مبتسمان فوق كتاب مفتوح مع نجمة ذهبية، بألوان أزرق وتركواز.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#142654"/><stop offset=".58" stop-color="#28519a"/><stop offset="1" stop-color="#079b91"/></linearGradient>
+ <linearGradient id="book" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dcecff"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe69a"/><stop offset="1" stop-color="#f2b53c"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#102653" flood-opacity=".28"/></filter>
+</defs>
+<circle cx="128" cy="128" r="122" fill="url(#bg)"/>
+<circle cx="128" cy="128" r="111" fill="none" stroke="#fff" stroke-opacity=".32" stroke-width="3"/>
+<path d="m128 19 13 26 29 4-21 20 5 29-26-14-26 14 5-29-21-20 29-4z" fill="url(#gold)" filter="url(#shadow)"/>
+<g filter="url(#shadow)">
+ <circle cx="95" cy="105" r="22" fill="#ffd2b5"/><circle cx="161" cy="105" r="22" fill="#f6b99c"/>
+ <path d="M72 100q7-31 47-20-22-1-47 20M138 80q38-19 48 22-21-23-48-22" fill="#142654"/>
+ <path d="M66 158q2-39 29-39t29 39v10H66z" fill="#25b8aa"/>
+ <path d="M132 158q2-39 29-39t29 39v10H132z" fill="#ffc65d"/>
+ <path d="M31 165q49-22 97 15 48-37 97-15v47q-49-18-97 19-48-37-97-19z" fill="url(#book)" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+ <path d="M128 180v49M48 179q37-9 65 13m95-13q-37-9-65 13" fill="none" stroke="#4d83b9" stroke-width="5" stroke-linecap="round"/>
+</g>
 </svg>
