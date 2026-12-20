@@ -143,6 +143,11 @@ service cloud.firestore {
       allow read, create, update, delete: if isAdmin() || isSecretary();
     }
 
+    // سجل مستقل لكل دفعة جزئية أو كاملة مع الحفاظ على سجلات الدفع القديمة.
+    match /paymentTransactions/{id} {
+      allow read, create, update, delete: if isAdmin() || isSecretary();
+    }
+
     match /settings/{id} {
       allow read: if isAdmin() || isSecretary();
       allow create, update, delete: if isAdmin();
