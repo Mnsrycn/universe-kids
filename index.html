@@ -258,14 +258,92 @@ dialog{border:1px solid #e1e9f4}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 @media(max-width:600px){header .t b{font-size:20px}.kpi,.box{border-radius:17px}}
 
+
+/* UNIVERSE KIDS · Signature workspace redesign */
+:root{--uk-midnight:#101d43;--uk-blue:#233f82;--uk-aqua:#0d9b91;--uk-gold:#e9b94f;--uk-cloud:#f4f7fc;--uk-glass:rgba(255,255,255,.84)}
+body{background:linear-gradient(135deg,#f7f9fd 0%,#eef4fa 48%,#f4f8f7 100%);background-attachment:fixed}
+#app>header{min-height:82px;padding:13px 30px;background:linear-gradient(110deg,#101d43 0%,#1c3671 60%,#087f83 120%);border-bottom:1px solid #ffffff24;box-shadow:0 12px 34px #101d4320}
+#app>header .t{display:flex;flex-direction:column;gap:3px}
+#app>header .t b{font-size:26px;letter-spacing:.7px;text-shadow:0 2px 0 #7892c2,0 5px 0 #203d78,0 9px 20px #071633aa}
+#app>header .t small{font-size:12px;color:#d8e9ff;letter-spacing:.25px}
+#app>header .lnk{border:1px solid #ffffff45;background:#ffffff12;color:#fff;border-radius:12px;padding:9px 18px;font-weight:800}
+#app>header .lnk:hover{background:#ffffff25;transform:translateY(-2px)}
+#app>main{padding-top:30px}
+#workspaceIntro{padding:25px 28px!important;border-radius:24px!important;background:linear-gradient(118deg,#fff 0%,#f7faff 54%,#eaf8f5 100%)!important;border:1px solid #dce7f2!important;box-shadow:0 18px 48px #1a376313!important}
+#workspaceIntro:before{content:"";position:absolute;left:25%;bottom:-110px;width:250px;height:250px;border-radius:50%;border:1px solid #168d8715;box-shadow:0 0 0 22px #168d8707,0 0 0 48px #168d8705;pointer-events:none}
+.workspace-heading{position:relative;align-items:center;z-index:1}
+.workspace-welcome{min-width:0}
+.workspace-eyebrow{display:flex;align-items:center;gap:8px;color:#0a8d84;font-size:12px;font-weight:900;letter-spacing:.2px}
+.welcome-dot{width:8px;height:8px;border-radius:50%;background:#16a58f;box-shadow:0 0 0 5px #16a58f19}
+.workspace-title{font-size:clamp(24px,3vw,34px)!important;margin:8px 0 6px!important;font-weight:900!important;letter-spacing:-.4px;text-shadow:0 2px 0 #fff,0 4px 0 #dbe5f2,0 9px 18px #172b5c19!important}
+.workspace-description{max-width:680px;color:#687791;font-size:14px;line-height:1.9}
+.workspace-badges{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.workspace-mark{padding:8px 15px;border-radius:12px;background:linear-gradient(120deg,#142754,#28539a);border:0;color:#fff;font-size:12px;font-weight:900;box-shadow:0 6px 15px #1b397526}
+.workspace-role{padding:5px 12px;border-radius:30px;background:#e8f5f2;border:1px solid #cce9e3;color:#087e77;font-size:11px;font-weight:800}
+.workspace-shortcuts{position:relative;z-index:1;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:11px;margin-top:23px}
+.workspace-shortcut{min-height:62px;padding:11px 13px;border-radius:16px;border:1px solid #e0e8f2;background:#ffffffdf;box-shadow:0 5px 15px #1b37620b;font-size:13px;transition:all .22s ease}
+.workspace-shortcut>span:first-child{width:36px;height:36px;flex-basis:36px;border-radius:12px;background:linear-gradient(145deg,#e9f3ff,#e4f6f1);font-size:20px}
+.workspace-shortcut .shortcut-label{flex:1;min-width:0}
+.workspace-shortcut>b{font-size:23px;color:#a7b3c4}
+.workspace-shortcut:hover{transform:translateY(-4px);border-color:#a8d8d1;box-shadow:0 12px 23px #1b376218}
+.workspace-shortcut.active{background:linear-gradient(115deg,#f1f8ff,#e9f8f4);border-color:#8acfc4;box-shadow:inset 0 0 0 1px #bde7df,0 7px 18px #168d8712}
+.workspace-foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px;padding-top:12px;border-top:1px solid #e8eef5;color:#8794a8;font-size:11px;font-weight:700}
+.workspace-foot span:first-child{color:#168d87}
+nav{background:linear-gradient(180deg,#fff 0%,#f9fbfe 100%);border-left:1px solid #e4eaf2}
+nav .navcaption{position:relative;margin:0 0 15px;padding:12px 13px 14px;color:#7d8ba2;font-size:11px;font-weight:900;letter-spacing:.8px}
+nav .navcaption:after{content:"";position:absolute;bottom:0;right:13px;width:34px;height:3px;border-radius:4px;background:linear-gradient(90deg,#0d9b91,#e9b94f)}
+nav button{border:1px solid transparent!important;min-height:54px!important;margin:1px 0;color:#687791!important;font-weight:800!important;transition:all .2s ease!important}
+nav button:hover{background:#f0f5fb!important;color:#233f82!important;transform:translateX(-3px)}
+nav button.on{background:linear-gradient(100deg,#e9f2fb,#e9f8f5)!important;border-color:#d8e9e8!important;box-shadow:inset -4px 0 0 #0d9b91!important;color:#1b3975!important}
+nav button.on .navico{color:#0b9389;transform:scale(1.08)}
+nav .navico{display:inline-grid;place-items:center;width:31px;height:31px;border-radius:10px;background:#f0f4fa;font-size:19px;transition:all .2s ease}
+nav button.on .navico{background:#d9f1eb}
+#v1,#v2,#v3,#v4,#v5,#v6,#v7,#v8,#v9{animation:ukViewIn .34s ease both}
+@keyframes ukViewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.sectionTitle{font-weight:900}
+#v5>.sectionTitle,#v6>.sectionTitle,#v7>.sectionTitle,#v8>.sectionTitle{font-size:29px;margin-bottom:5px}
+.kpis{gap:16px}
+.kpi{border-radius:19px;min-height:112px;padding:17px;background:linear-gradient(145deg,#fff,#f9fbff);box-shadow:0 9px 24px #1c37620c}
+.kpi:after{content:"";position:absolute;left:-22px;bottom:-30px;width:90px;height:90px;border-radius:50%;background:#eaf3fb80}
+.kpi small{font-size:12px;font-weight:800;color:#77849a}
+.kpi strong{position:relative;z-index:1;font-size:28px}
+.box{border-radius:19px;background:#ffffffed;box-shadow:0 8px 25px #1b37620b}
+.actions button{border-radius:13px}
+#login{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 15% 10%,#d9eff1 0,transparent 34%),radial-gradient(ellipse at 85% 90%,#e8eafa 0,transparent 35%),linear-gradient(135deg,#101d43,#1c3975 58%,#087f83)}
+#login main{position:relative;width:min(100% - 24px,470px);max-width:470px;margin:0 auto;padding:34px 38px!important;border:1px solid #ffffffa8;border-radius:30px;background:#fffffffa;box-shadow:0 30px 90px #07163355;overflow:hidden}
+#login main:before{content:"";position:absolute;top:0;right:0;left:0;height:7px;background:linear-gradient(90deg,#e9b94f,#0d9b91,#233f82)}
+.login-brand-orbit{position:relative;width:130px;height:130px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#fff 40%,#edf5fb 72%,#e4f1f2);box-shadow:inset 0 0 0 1px #e0eaf2,0 14px 30px #1b39751a}
+.login-brand-orbit:before{content:"";position:absolute;inset:9px;border:1px dashed #a9c9d6;border-radius:50%}
+.login-brand-orbit svg{position:relative;z-index:2;filter:drop-shadow(0 7px 10px #1b39752c);animation:brandFloat 4s ease-in-out infinite}
+.login-orbit{position:absolute;border-radius:50%;background:#e9b94f;box-shadow:0 2px 8px #e9b94f88}
+.orbit-one{width:9px;height:9px;top:13px;right:19px}.orbit-two{width:6px;height:6px;bottom:23px;left:15px;background:#0d9b91}
+.login-kicker{color:#0b9188;font-size:11px;font-weight:900;letter-spacing:1px}
+#login h2{font-size:34px!important;font-weight:900;letter-spacing:.3px;text-shadow:0 2px 0 #dce7f4,0 5px 13px #172b5c1b}
+#login .login-subtitle{margin:0;color:#1b3975;font-weight:900;font-size:16px}
+.login-welcome{max-width:330px;margin:12px auto 18px;color:#7a879c;font-size:13px;line-height:1.9}
+.login-divider{display:flex;align-items:center;gap:12px;margin:0 0 12px;color:#9aa6b8;font-size:11px;font-weight:800}
+.login-divider:before,.login-divider:after{content:"";height:1px;flex:1;background:#e7edf4}
+#login .box{padding:0!important;margin:0!important;background:transparent!important}
+#login input{height:52px;border-radius:14px;background:#f8fafd;margin-bottom:12px}
+#login .go{height:52px;border-radius:14px;background:linear-gradient(110deg,#172b5c,#28519a 65%,#087f83);box-shadow:0 9px 18px #172b5c26;font-size:15px}
+#login .go:hover{transform:translateY(-2px);box-shadow:0 13px 24px #172b5c35}
+#login #err{min-height:20px;text-align:center}
+@media(min-width:900px){#app>header{margin-right:270px}#app>main{margin-right:270px}nav{width:270px;padding-top:28px}nav .navcaption{margin-bottom:12px} }
+@media(max-width:899px){#app>header{padding:10px 16px;min-height:68px}#app>main{padding:18px 14px 96px}#workspaceIntro{padding:19px!important}.workspace-shortcuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#workspaceIntro{border-radius:18px!important}.workspace-heading{align-items:flex-start}.workspace-badges{gap:5px}.workspace-title{font-size:23px!important}.workspace-description{font-size:12px}.workspace-mark{font-size:10px;padding:6px 9px}.workspace-role{font-size:9px;padding:4px 8px}.workspace-shortcuts{gap:7px;margin-top:16px}.workspace-shortcut{min-height:55px;padding:8px;font-size:11px}.workspace-shortcut>span:first-child{width:30px;height:30px;flex-basis:30px}.workspace-foot{font-size:9px}#login main{padding:27px 22px!important;border-radius:24px}#login h2{font-size:29px!important}}
+@media(prefers-reduced-motion:reduce){#v1,#v2,#v3,#v4,#v5,#v6,#v7,#v8,#v9{animation:none!important}.login-brand-orbit svg{animation:none!important}}
+
 </style>
 </head>
 <body>
 
 <div id="login" hidden>
   <main style="padding-top:50px;text-align:center">
-    <svg id="bigLogo" viewBox="0 0 64 64" style="width:96px;height:96px"></svg>
-    <h2 style="margin:6px 0 16px">Universe Kids</h2><p>منصة إدارة الروضة والأكاديمية</p>
+    <div class="login-brand-orbit"><span class="login-orbit orbit-one"></span><span class="login-orbit orbit-two"></span><svg id="bigLogo" viewBox="0 0 64 64" style="width:104px;height:104px"></svg></div>
+    <div class="login-kicker">منصة الإدارة الذكية</div>
+    <h2 style="margin:5px 0 7px">Universe Kids</h2><p class="login-subtitle">روضة وأكاديمية النجاح</p>
+    <p class="login-welcome">كل تفاصيل مؤسستك التعليمية، في مساحة واحدة منظمة وآمنة.</p>
+    <div class="login-divider"><span>تسجيل الدخول</span></div>
     <div class="box" style="text-align:right">
       <input id="em" type="email" placeholder="البريد الإلكتروني" autocomplete="username" dir="ltr">
       <input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="ltr">
@@ -1179,7 +1257,7 @@ function render() {
       ? [{label:'لوحة السكرتيرة',icon:'▦',action:'nav(8)'},{label:'الحضور',icon:'✓',action:'nav(1)'},{label:'تسجيل طفل أو تلميذ',icon:'＋',action:'nav(3)'},{label:'متابعة الشهر',icon:'◷',action:'nav(2)'},{label:'المساعد الذكي',icon:'✦',action:'nav(9)'}]
       : [{label:'تسجيل الحضور',icon:'✓',action:'nav(1)'},{label:'متابعة الحصص والشهر',icon:'◷',action:'nav(2)'}];
   const todayLabel = new Intl.DateTimeFormat('ar-DZ',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
-  $('workspaceIntro').innerHTML = '<div class="workspace-heading"><div><div class="workspace-eyebrow">مساحة العمل · '+todayLabel+'</div><h2 class="sectionTitle" style="font-size:23px;margin:2px 0 5px">'+workspace[0]+'</h2><div class="sm">'+workspace[1]+'</div></div><span class="workspace-mark">Universe Kids</span></div><div class="workspace-shortcuts">'+quickLinks.map(x=>'<button type="button" class="workspace-shortcut '+(x.action.indexOf('nav('+view+')')>=0?'active':'')+'" onclick="'+x.action+'"><span>'+x.icon+'</span>'+x.label+'<b>‹</b></button>').join('')+'</div>';
+  $('workspaceIntro').innerHTML = '<div class="workspace-heading"><div class="workspace-welcome"><div class="workspace-eyebrow"><span class="welcome-dot"></span> مساحة العمل · '+todayLabel+'</div><h2 class="sectionTitle workspace-title">'+workspace[0]+'</h2><div class="workspace-description">'+workspace[1]+'</div></div><div class="workspace-badges"><span class="workspace-mark">✦ Universe Kids</span><span class="workspace-role">'+(isAdmin?'إدارة النظام':isSecretary()?'الإدارة المكتبية':userRole==='tutoring'?'التعليم والدعم':'الفريق التربوي')+'</span></div></div><div class="workspace-shortcuts">'+quickLinks.map(x=>'<button type="button" class="workspace-shortcut '+(x.action.indexOf('nav('+view+')')>=0?'active':'')+'" onclick="'+x.action+'"><span>'+x.icon+'</span><span class="shortcut-label">'+x.label+'</span><b>‹</b></button>').join('')+'</div><div class="workspace-foot"><span>✦ معاً نصنع مستقبلاً مشرقاً</span><span>منصة روضة وأكاديمية النجاح</span></div>';
   $('n1').innerHTML = '<span class="navico">✓</span>' + (isNurseryTeacher() ? 'حضور القسم' : userRole === 'tutoring' ? 'حضور الدعم' : 'الحضور');
   $('n2').innerHTML = '<span class="navico">◷</span>' + (isNurseryTeacher() || userRole === 'tutoring' ? 'تقدم الشهر' : 'الشهر') + '<i id="bdg" hidden></i>';
   $('n3').innerHTML = '<span class="navico">♙</span>' + (isSecretary() ? 'التسجيل والإدارة' : 'التسجيل');
