@@ -122,9 +122,12 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // الملفات الصحية والشخصية وسجلات الاستلام والإدارة تبقى للمدير فقط.
+    // بيانات الإدارة تبقى للمدير، مع السماح للسكرتيرة بإدارة جهات استلام الأطفال فقط.
     match /meta/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || (isSecretary() && resource.data.type == 'pickupContact');
+      allow create: if isAdmin() || (isSecretary() && request.resource.data.type == 'pickupContact');
+      allow update: if isAdmin() || (isSecretary() && resource.data.type == 'pickupContact' && request.resource.data.type == 'pickupContact' && request.resource.data.childId == resource.data.childId);
+      allow delete: if isAdmin() || (isSecretary() && resource.data.type == 'pickupContact');
     }
 
     match /periodHistory/{id} {
