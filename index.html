@@ -208,6 +208,16 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
         <div class="row" style="flex-wrap:wrap;gap:8px"><label>الشهر <input id="payrollReportMonth" type="month" style="max-width:190px" onchange="renderStaffPayrollReport()"></label></div>
         <div id="staffPayrollMonthlyReport"></div>
         <button class="go secondary" onclick="printStaffPayrollReport()">طباعة كشوف الرواتب / PDF</button>
+        <div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div>
+        <h3 class="sectionTitle">سلف الموظفات</h3>
+        <div class="profile-grid">
+          <label>الموظفة<select id="advanceStaff"></select></label>
+          <label>تاريخ السلفة<input id="advanceDate" type="date"></label>
+          <label>مبلغ السلفة (د.ج)<input id="advanceAmount" type="number" min="1" step="1"></label>
+          <label>البيان<input id="advanceNote" maxlength="250" placeholder="سبب أو ملاحظة السلفة"></label>
+        </div>
+        <button class="go" onclick="saveStaffAdvance()">تسجيل سلفة</button>
+        <div id="staffAdvanceList"></div>
       </section>
     </section>
     <div class="seg" id="modeSeg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
@@ -277,7 +287,7 @@ const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
-let expenses = [], tasks = [], profiles = {}, staffMembers = [], staffPayrollSettings = {}, staffAttendance = [], staffLeaves = [];
+let expenses = [], tasks = [], profiles = {}, staffMembers = [], staffPayrollSettings = {}, staffAttendance = [], staffLeaves = [], staffAdvances = [];
 let attendanceReady = false;
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 let userRole = 'none', roleReady = false;
@@ -355,6 +365,7 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('staffPayrollSettings').onSnapshot(snap => { staffPayrollSettings={}; snap.docs.forEach(d=>staffPayrollSettings[d.id]=d.data()||{}); applyStaffPayrollSettings(); if(view===6) renderExpenses(); }, fail));
       unsubs.push(db.collection('staffAttendance').onSnapshot(s => { staffAttendance = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6){ renderStaffHR(); renderStaffPayroll(); } }, fail));
       unsubs.push(db.collection('staffLeaves').onSnapshot(s => { staffLeaves = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6){ renderStaffHR(); renderStaffPayroll(); } }, fail));
+      unsubs.push(db.collection('staffAdvances').onSnapshot(s => { staffAdvances = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6){ renderStaffHR(); renderStaffPayroll(); renderStaffPayrollReport(); } }, fail));
       unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
     }
     render();
@@ -862,18 +873,23 @@ async function toggleStaffActive(id,active){
 }
 async function payStaffSalary(id){
  if(!isAdmin)return;const x=staffMembers.find(v=>v.id===id);if(!x)return;
- const date=today(),gross=Number(x.fixedSalary)||0,absenceDates=unsettledAbsences(x),deductionRate=Math.max(0,Number(x.absenceDeduction)||0),deduction=Math.min(gross,absenceDates.length*deductionRate),amount=Math.max(0,gross-deduction);if(gross<=0){alert('حدد الراتب الشهري أولاً.');return;}
- if(!confirm('الراتب: '+fmt(gross)+' د.ج\nأيام الغياب غير المسوّاة: '+absenceDates.length+'\nالخصم: '+fmt(deduction)+' د.ج\nالصافي للدفع: '+fmt(amount)+' د.ج\nهل تؤكد؟'))return;
+ const date=today(),gross=Number(x.fixedSalary)||0,absenceDates=unsettledAbsences(x),rate=Math.max(0,Number(x.absenceDeduction)||0),absenceDeduction=Math.min(gross,absenceDates.length*rate);
+ const openAdvances=staffAdvances.filter(v=>v.staffId===x.id&&Number(v.remainingAmount)>0).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
+ const advanceBalance=openAdvances.reduce((n,v)=>n+Number(v.remainingAmount||0),0),advanceDeduction=Math.min(Math.max(0,gross-absenceDeduction),advanceBalance),amount=Math.max(0,gross-absenceDeduction-advanceDeduction);
+ if(gross<=0){alert('حدد الراتب الشهري أولاً.');return;}
+ if(!confirm('الراتب الإجمالي: '+fmt(gross)+' د.ج\nخصم الغياب: '+fmt(absenceDeduction)+' د.ج\nرصيد السلف: '+fmt(advanceBalance)+' د.ج\nخصم السلف: '+fmt(advanceDeduction)+' د.ج\nالصافي للدفع: '+fmt(amount)+' د.ج\nهل تؤكد؟'))return;
  const w=window.open('','_blank');
  try{
-  const record={type:'expense',cat:'أجور',name:'راتب '+x.name,staffId:x.id,staffName:x.name,staffRole:x.role,date,amount,grossSalary:gross,absenceDeductionRate:deductionRate,absenceDays:absenceDates.length,absenceDeductionTotal:deduction,settledAbsenceDates:absenceDates,expiryDate:addDaysISO(date,30),salaryPeriodDays:30,fixedSalary:gross,paymentSource:'staffPayroll'};
-  await db.collection('meta').add(record);
+  const batch=db.batch(),settlements=[];let left=advanceDeduction;
+  for(const v of openAdvances){if(left<=0)break;const old=Number(v.remainingAmount)||0,take=Math.min(old,left),next=old-take;batch.update(db.collection('staffAdvances').doc(v.id),{remainingAmount:next,status:next<=0?'settled':'partial',updatedAt:date});settlements.push({advanceId:v.id,amount:take});left-=take;}
+  const record={type:'expense',cat:'أجور',name:'راتب '+x.name,staffId:x.id,staffName:x.name,staffRole:x.role,date,amount,grossSalary:gross,absenceDeductionRate:rate,absenceDays:absenceDates.length,absenceDeductionTotal:absenceDeduction,advanceDeductionTotal:advanceDeduction,advanceSettlements:settlements,settledAbsenceDates:absenceDates,expiryDate:addDaysISO(date,30),salaryPeriodDays:30,fixedSalary:gross,paymentSource:'staffPayroll'};
+  batch.set(db.collection('meta').doc(),record);await batch.commit();
   if(w){w.document.write(salaryReceiptHtml(x,record));w.document.close();w.focus();setTimeout(()=>w.print(),300);}
  }catch(e){if(w)w.close();fail(e);}
 }
 function salaryReceiptHtml(x,p){
  const logo=location.origin+location.pathname.replace(/[^/]*$/,'')+'logo.svg';
- return '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل استلام راتب</title><style>body{font-family:Tahoma,Arial;padding:32px;color:#222}main{max-width:680px;margin:auto;border:1px solid #ddd;border-radius:16px;padding:28px}header{text-align:center;border-bottom:2px solid #2b2d6e;padding-bottom:16px}img{width:75px;height:75px}h2{color:#2b2d6e}table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:12px;border-bottom:1px solid #ddd}.amount{font-size:22px;font-weight:bold;color:#167a55}.sign{display:flex;justify-content:space-between;margin-top:55px}</style><main><header><img src="'+logo+'"><h2>روضة وأكاديمية النجاح</h2><b>وصل استلام راتب</b></header><table><tr><td>اسم الموظفة</td><td>'+esc(x.name)+'</td></tr><tr><td>الوظيفة</td><td>'+esc(x.role)+'</td></tr><tr><td>تاريخ الدفع</td><td>'+esc(p.date)+'</td></tr><tr><td>الراتب قبل الخصم</td><td>'+fmt(p.grossSalary||p.amount)+' د.ج</td></tr><tr><td>خصم الغياب ('+(p.absenceDays||0)+' يوم)</td><td>'+fmt(p.absenceDeductionTotal||0)+' د.ج</td></tr><tr><td>صافي المبلغ المدفوع</td><td class="amount">'+fmt(p.amount)+' د.ج</td></tr><tr><td>يغطي فترة 30 يوماً حتى</td><td>'+esc(p.expiryDate)+'</td></tr></table><p>أقرّ باستلام مبلغ الراتب المذكور أعلاه.</p><div class="sign"><span>إمضاء الموظفة: ................</span><span>إمضاء الإدارة: ................</span></div></main></html>';
+ return '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل استلام راتب</title><style>body{font-family:Tahoma,Arial;padding:32px;color:#222}main{max-width:680px;margin:auto;border:1px solid #ddd;border-radius:16px;padding:28px}header{text-align:center;border-bottom:2px solid #2b2d6e;padding-bottom:16px}img{width:75px;height:75px}h2{color:#2b2d6e}table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:12px;border-bottom:1px solid #ddd}.amount{font-size:22px;font-weight:bold;color:#167a55}.sign{display:flex;justify-content:space-between;margin-top:55px}</style><main><header><img src="'+logo+'"><h2>روضة وأكاديمية النجاح</h2><b>وصل استلام راتب</b></header><table><tr><td>اسم الموظفة</td><td>'+esc(x.name)+'</td></tr><tr><td>الوظيفة</td><td>'+esc(x.role)+'</td></tr><tr><td>تاريخ الدفع</td><td>'+esc(p.date)+'</td></tr><tr><td>الراتب قبل الخصم</td><td>'+fmt(p.grossSalary||p.amount)+' د.ج</td></tr><tr><td>خصم الغياب ('+(p.absenceDays||0)+' يوم)</td><td>'+fmt(p.absenceDeductionTotal||0)+' د.ج</td></tr><tr><td>خصم السلف</td><td>'+fmt(p.advanceDeductionTotal||0)+' د.ج</td></tr><tr><td>صافي المبلغ المدفوع</td><td class="amount">'+fmt(p.amount)+' د.ج</td></tr><tr><td>يغطي فترة 30 يوماً حتى</td><td>'+esc(p.expiryDate)+'</td></tr></table><p>أقرّ باستلام مبلغ الراتب المذكور أعلاه.</p><div class="sign"><span>إمضاء الموظفة: ................</span><span>إمضاء الإدارة: ................</span></div></main></html>';
 }
 function staffLeaveDays(staffId,month){
  const [y,m]=month.split('-').map(Number),first=new Date(y,m-1,1),last=new Date(y,m,0),days=new Set();
@@ -899,12 +915,22 @@ function renderStaffHR(){
  const leaves=staffLeaves.filter(x=>x.end>=today()).sort((a,b)=>a.start.localeCompare(b.start));
  $('staffLeaveList').innerHTML='<h4>الإجازات القادمة والحالية</h4>'+(leaves.map(x=>'<div class="financeLine row"><span><b>'+esc(x.staffName)+'</b> · '+esc(x.type)+'<small class="sm" style="display:block">'+esc(x.start)+' إلى '+esc(x.end)+(x.reason?' · '+esc(x.reason):'')+'</small></span><button class="lnk" onclick="deleteStaffLeave(\''+x.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد إجازات حالية أو قادمة.</p>');
  renderStaffPayrollReport();
+ const advSel=$('advanceStaff');if(advSel){const old=advSel.value;advSel.innerHTML=active.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' — '+esc(x.role)+'</option>').join('')||'<option value="">لا توجد موظفات نشطات</option>';if(active.some(x=>x.id===old))advSel.value=old;}
+ if($('advanceDate')&&!$('advanceDate').value)$('advanceDate').value=today();
+ const advances=staffAdvances.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ $('staffAdvanceList').innerHTML='<h4>سجل السلف والأرصدة المتبقية</h4>'+(advances.map(a=>'<div class="financeLine row"><span><b>'+esc(a.staffName||'')+'</b><small class="sm" style="display:block">'+esc(a.date||'')+' · أصل السلفة '+fmt(a.amount)+' د.ج · المتبقي '+fmt(a.remainingAmount)+' د.ج'+(a.note?' · '+esc(a.note):'')+'</small></span><b>'+(Number(a.remainingAmount)>0?'قيد التسديد':'مسددة')+'</b></div>').join('')||'<p class="sm">لا توجد سلف مسجلة.</p>');
 }
 async function saveStaffAttendance(){
  if(!isAdmin)return;const staffId=$('hrStaff').value,x=staffMembers.find(v=>v.id===staffId),date=$('hrDate').value,status=$('hrStatus').value,checkIn=$('hrTime').value,note=$('hrNote').value.trim();
  if(!x||!date||date>today()){alert('اختر موظفة وتاريخاً صحيحاً لا يتجاوز اليوم.');return;}
  const id=staffAttendanceKey(staffId,date);
  try{await db.collection('staffAttendance').doc(id).set({staffId,staffName:x.name,staffRole:x.role,date,status,checkIn:status==='late'||status==='present'?checkIn:'',note,updatedAt:today()},{merge:true});$('hrNote').value='';alert('تم حفظ سجل الحضور.');}catch(e){fail(e);}
+}
+async function saveStaffAdvance(){
+ if(!isAdmin)return;const staffId=$('advanceStaff').value,x=staffMembers.find(v=>v.id===staffId),date=$('advanceDate').value||today(),amount=Number($('advanceAmount').value),note=$('advanceNote').value.trim();
+ if(!x||!date||date>today()||!Number.isFinite(amount)||amount<=0){alert('اختر موظفة وتاريخاً صحيحاً وأدخل مبلغاً أكبر من صفر.');return;}
+ if(!confirm('تسجيل سلفة '+fmt(amount)+' د.ج للموظفة '+x.name+'؟'))return;
+ try{await db.collection('staffAdvances').add({staffId:x.id,staffName:x.name,staffRole:x.role,date,amount,remainingAmount:amount,status:'open',note,createdAt:today()});$('advanceAmount').value='';$('advanceNote').value='';alert('تم تسجيل السلفة.');}catch(e){fail(e);}
 }
 async function saveStaffLeave(){
  if(!isAdmin)return;const staffId=$('leaveStaff').value,x=staffMembers.find(v=>v.id===staffId),start=$('leaveStart').value,end=$('leaveEnd').value,type=$('leaveType').value,reason=$('leaveReason').value.trim();
