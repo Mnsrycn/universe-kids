@@ -565,6 +565,32 @@ function universeLocalAnswer(question){
   const money=n=>fmt(n)+' د.ج';
   // تقارير إدارية محلية مبنية على البيانات المحمّلة وصلاحيات الحساب.
   const nurserySections=[['inf','الرضّع'],['tam','التمهيدي'],['tah','التحضيري']];
+  // مقارنة شهرية: تستخرج الأرقام من سجلات الحضور والدفع والمصاريف الموجودة محلياً.
+  if(/قارن|مقارنة|مقارن|الشهر الماضي|الشهر السابق|بين شهر/.test(q)){
+    const found=[...q.matchAll(/(20\d{2})[-/](0?[1-9]|1[0-2])/g)].map(m=>m[1]+'-'+String(m[2]).padStart(2,'0'));
+    const prevDate=new Date(day+'T12:00:00');prevDate.setDate(1);prevDate.setMonth(prevDate.getMonth()-1);
+    const previous=prevDate.getFullYear()+'-'+String(prevDate.getMonth()+1).padStart(2,'0');
+    const m1=found[0]||month,m2=found[1]||(found.length?previous:previous);
+    const monthStats=m=>{
+      let p=0,a=0,staffP=0,staffA=0,staffL=0;
+      Object.entries(att).forEach(([key,status])=>{const date=key.slice(-10);if(date.slice(0,7)!==m)return;if(status==='p')p++;else if(status==='a')a++;});
+      const payments=Object.values(pays).filter(x=>(x.at||'').slice(0,7)===m);
+      const income=payments.reduce((n,x)=>n+(Number(x.amount)||0),0);
+      const staff=staffAttendance.filter(x=>(x.date||'').slice(0,7)===m);
+      staffP=staff.filter(x=>x.status==='present').length;staffA=staff.filter(x=>x.status==='absent').length;staffL=staff.filter(x=>x.status==='late').length;
+      const spent=isAdmin?expenses.filter(x=>(x.date||'').slice(0,7)===m).reduce((n,x)=>n+(Number(x.amount)||0),0):null;
+      return {p,a,income,count:payments.length,staffP,staffA,staffL,spent};
+    };
+    const a=monthStats(m1),b=monthStats(m2),delta=(x,y)=>{const d=x-y;return (d>0?'+':'')+money(d);};
+    let out='مقارنة الأداء الشهري\\\\nالفترة الأولى: '+m1+'\\\\nالفترة الثانية: '+m2+'\\\\n\\\\n';
+    out+='الحضور المسجل: '+a.p+' حاضر / '+a.a+' غائب مقابل '+b.p+' حاضر / '+b.a+' غائب.\\\\n';
+    out+='فرق الحضور: '+(a.p-b.p>0?'+':'')+(a.p-b.p)+' حضور، و'+(a.a-b.a>0?'+':'')+(a.a-b.a)+' غياب.\\\\n';
+    out+='المدفوعات المسجلة: '+money(a.income)+' ('+a.count+' دفعة) مقابل '+money(b.income)+' ('+b.count+' دفعة).\\\\n';
+    out+='فرق المدفوعات: '+delta(a.income,b.income);
+    if(isAdmin)out+='\\\\nالمصاريف المسجلة: '+money(a.spent)+' مقابل '+money(b.spent)+'\\\\nفرق المصاريف: '+delta(a.spent,b.spent);
+    if(isAdmin||isSecretary())out+='\\\\nحضور الموظفات: '+a.staffP+' حاضر، '+a.staffA+' غائب، '+a.staffL+' متأخر مقابل '+b.staffP+' حاضر، '+b.staffA+' غائب، '+b.staffL+' متأخر.';
+    return out+'\\\\n\\\\nملاحظة: المقارنة تعتمد السجلات المسجلة والمحملة فقط، وقد تتأثر باكتمال تسجيل الحضور والدفع. إذا أردت شهرين محددين اكتب رقميهما بصيغة YYYY-MM.';
+  }
   if(/ملخص.*(اليوم|المؤسسة)|تقرير.*اليوم|وضع المؤسسة|صورة المؤسسة/.test(q)){
     const expired=activeKids.filter(k=>today()>addDaysISO(k.start,30));
     const soon=activeKids.filter(k=>{const d=Math.round((new Date(addDaysISO(k.start,30)+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);return d>=0&&d<=7;});
