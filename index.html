@@ -135,6 +135,7 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
       <h2 class="sectionTitle">لوحة الإدارة</h2>
       <div class="sm">ملخص المؤسسة · الروضة والدعم الخصوصي</div>
       <div id="dash"></div>
+      <section id="financePanel" class="box" style="margin:14px 0"><h3 class="sectionTitle">المركز المالي</h3><p class="sm">تحليل المقبوضات والمصاريف والديون المسجلة، مع مقارنة شهرية أو سنوية.</p><div class="two" style="align-items:end;flex-wrap:wrap"><div><label class="sm">نوع التقرير</label><select id="finPeriod" onchange="renderFinancialPanel()"><option value="month">شهري</option><option value="year">سنوي</option></select></div><div id="finMonthWrap"><label class="sm">الشهر</label><input id="finMonth" type="month" onchange="renderFinancialPanel()"></div><div id="finYearWrap" hidden><label class="sm">السنة</label><input id="finYear" type="number" min="2020" max="2100" onchange="renderFinancialPanel()"></div><div><button class="go secondary" onclick="printFinancialReport()">طباعة التقرير المالي</button></div></div><div id="finContent"></div></section>
       <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
       <div id="dashDetail"></div>
       <div class="box"><h3 class="sectionTitle">متابعة الأقسام</h3><div id="groupOverview"></div></div>
@@ -710,7 +711,36 @@ function renderDashboard(){
  if(!isAdmin)return; const d=dashboardData();
  $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
  renderInsights(d);
+ renderFinancialPanel();
  $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
+}
+function renderFinancialPanel(){
+ if(!isAdmin)return;
+ const period=$('finPeriod')?.value||'month', now=today();
+ if(!$('finMonth').value)$('finMonth').value=now.slice(0,7);
+ if(!$('finYear').value)$('finYear').value=now.slice(0,4);
+ $('finMonthWrap').hidden=period!=='month'; $('finYearWrap').hidden=period!=='year';
+ const year=String(Math.max(2020,Math.min(2100,Number($('finYear').value)||Number(now.slice(0,4)))));
+ const key=period==='month' ? $('finMonth').value : year;
+ const inPeriod=v=>period==='month' ? (v||'').slice(0,7)===key : (v||'').slice(0,4)===key;
+ const payments=Object.values(pays).filter(p=>inPeriod(p.at)), costs=expenses.filter(e=>inPeriod(e.date));
+ const received=payments.reduce((a,p)=>a+(Number(p.amount)||0),0), spent=costs.reduce((a,e)=>a+(Number(e.amount)||0),0);
+ const nursery=payments.filter(p=>kids.some(k=>k.id===p.id)).reduce((a,p)=>a+(Number(p.amount)||0),0);
+ const tutoring=payments.filter(p=>tuts.some(t=>t.id===p.id)).reduce((a,p)=>a+(Number(p.amount)||0),0);
+ const categories={}; costs.forEach(e=>{const c=e.cat||'أخرى';categories[c]=(categories[c]||0)+(Number(e.amount)||0);});
+ const active=[...kids,...tuts].filter(x=>!x.archived);
+ const debts=active.map(it=>{const total=feeFor(it),p=pays[pkey(it)],paid=p?Math.max(0,Number(p.amount)||0):0;return {it,total,paid,remaining:Math.max(0,total-paid)};}).filter(x=>x.remaining>0);
+ const owed=debts.reduce((a,x)=>a+x.remaining,0), label=period==='month'?key:year;
+ const rows=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([c,n])=>'<div class="financeLine row"><span>'+esc(c)+'</span><b>'+fmt(n)+'</b></div>').join('')||'<p class="sm">لا توجد مصاريف في هذه الفترة.</p>';
+ const debtRows=debts.sort((a,b)=>b.remaining-a.remaining).slice(0,30).map(x=>'<div class="financeLine row"><span>'+esc(x.it.name)+'<small class="sm" style="display:block">'+(kids.some(k=>k.id===x.it.id)?'الروضة':'دروس الدعم')+' · المستحق '+fmt(x.total)+' · المدفوع '+fmt(x.paid)+'</small></span><b class="danger">'+fmt(x.remaining)+'</b></div>').join('')||'<p class="sm">لا توجد ديون حالية حسب الأسعار والدفعات المسجلة.</p>';
+ $('finContent').innerHTML='<div class="kpis">'+kpi('المقبوض فعلياً',fmt(received))+kpi('المصاريف المسجلة',fmt(spent))+kpi('صافي التدفق النقدي',fmt(received-spent))+kpi('الديون الحالية التقديرية',fmt(owed))+'</div><div class="box"><h4 class="sectionTitle">مصادر المقبوضات · '+esc(label)+'</h4><div class="financeLine row"><span>اشتراكات الروضة</span><b>'+fmt(nursery)+'</b></div><div class="financeLine row"><span>دروس الدعم</span><b>'+fmt(tutoring)+'</b></div><div class="financeLine row"><span>عمليات دفع غير مرتبطة بسجل نشط</span><b>'+fmt(Math.max(0,received-nursery-tutoring))+'</b></div></div><div class="box"><h4 class="sectionTitle">المصاريف حسب النوع</h4>'+rows+'</div><div class="box"><h4 class="sectionTitle">متابعة الديون الحالية ('+debts.length+')</h4><p class="sm">تعرض هذه القائمة الفرق بين السعر الحالي والدفعة المسجلة للفترة الحالية؛ لا تمثل فواتير تاريخية للفترة المختارة.</p>'+debtRows+'</div><p class="sm">تنبيه محاسبي: صافي التدفق = المقبوض المسجل ناقص المصاريف المسجلة. لا يشمل العمليات غير المدخلة، ولا يُعد ربحاً محاسبياً نهائياً.</p>';
+}
+function printFinancialReport(){
+ if(!isAdmin)return; renderFinancialPanel();
+ const content=$('finContent').innerHTML, period=$('finPeriod').value, label=period==='month' ? $('finMonth').value : $('finYear').value;
+ const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لطباعة التقرير.');return;}
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>التقرير المالي '+esc(label)+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#202c49}.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.kpi,.box{border:1px solid #dbe2ee;border-radius:12px;padding:12px;margin:10px 0}.kpi strong{display:block;font-size:20px}.financeLine{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:8px}.sm{color:#66728b;font-size:12px}.danger{color:#c74e65}@media print{button{display:none}}</style><h1>روضة وأكاديمية النجاح</h1><h2>التقرير المالي — '+esc(label)+'</h2><p>تاريخ الاستخراج: '+today()+'</p>'+content+'<button onclick="window.print()">طباعة / حفظ PDF</button></html>');
+ w.document.close();w.focus();
 }
 function renderInsights(d){
  const day=today();
