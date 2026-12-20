@@ -1,23 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
-<title id="title">شعار روضة وأكاديمية النجاح</title>
-<desc id="desc">كتاب مفتوح يرمز إلى المعرفة، وطفلان يرمزان إلى الرعاية والنمو، ونجمة ترمز إلى النجاح.</desc>
-<defs>
- <linearGradient id="navy" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#183b82"/><stop offset="1" stop-color="#087f91"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffe58e"/><stop offset="1" stop-color="#f5a623"/></linearGradient>
- <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dceeff"/></linearGradient>
-</defs>
-<circle cx="128" cy="128" r="124" fill="#fff"/>
-<circle cx="128" cy="128" r="116" fill="url(#navy)"/>
-<circle cx="128" cy="128" r="106" fill="none" stroke="#f8ce68" stroke-width="3"/>
-<path d="m128 22 9 18 20 3-14 14 3 20-18-10-18 10 3-20-14-14 20-3z" fill="url(#gold)"/>
-<circle cx="91" cy="91" r="19" fill="#f3b39e"/>
-<circle cx="165" cy="91" r="19" fill="#ffd0ae"/>
-<path d="M72 88c2-22 33-29 42-7-10-5-25-4-42 7z" fill="#26345f"/>
-<path d="M146 82c8-18 34-17 39 5-13-7-26-8-39-5z" fill="#5b3a39"/>
-<path d="M79 114q12-13 25 0l11 24H68z" fill="#21b5a7"/>
-<path d="M153 114q12-13 25 0l11 24h-47z" fill="#f3a52e"/>
-<path d="M39 151q43-21 89 8 46-29 89-8v54q-47-17-89 13-42-30-89-13z" fill="url(#paper)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
-<path d="M128 159v61M55 166q33-10 59 8m87-8q-33-10-59 8" fill="none" stroke="#168dba" stroke-width="5" stroke-linecap="round"/>
-<path d="M103 144q25 17 50 0" fill="none" stroke="#f8ce68" stroke-width="5" stroke-linecap="round"/>
-<path d="m37 115 4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1zM219 115l4 8 9 1-7 6 2 9-8-5-8 5 2-9-7-6 9-1z" fill="#f8ce68"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="t d">
+<title id="t">شعار روضة وأكاديمية النجاح للغات والتدريب</title><desc id="d">شخصيتان بأذرع مرفوعة فوق كتاب مفتوح ونجمة ذهبية.</desc>
+<defs><linearGradient id="book" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#153f91"/><stop offset="1" stop-color="#071f68"/></linearGradient></defs>
+<path d="M128 226C95 194 49 174 9 181l8-23c43-8 81 6 111 30 30-24 68-38 111-30l8 23c-40-7-86 13-119 45z" fill="url(#book)"/>
+<path d="M128 202c-34-32-74-47-111-43l9-17c38-3 74 13 102 39 28-26 64-42 102-39l9 17c-37-4-77 11-111 43z" fill="#f6b719"/>
+<path d="M128 218c-30-27-67-39-99-35l7-13c34-1 66 13 92 36 26-23 58-37 92-36l7 13c-32-4-69 8-99 35z" fill="#173b8e"/>
+<path d="M128 191c-2-37-12-72-31-101 15 5 25 17 31 35 6-18 16-30 31-35-19 29-29 64-31 101z" fill="#fff"/>
+<path d="M94 94c-22 17-44 23-65 13 19 26 45 37 77 33l22 51-4-66c-8-15-18-25-30-31z" fill="#4caf24"/>
+<path d="M162 94c22 17 44 23 65 13-19 26-45 37-77 33l-22 51 4-66c8-15 18-25 30-31z" fill="#16418f"/>
+<circle cx="69" cy="70" r="16" fill="#50b52c"/><circle cx="187" cy="70" r="16" fill="#17418e"/>
+<circle cx="128" cy="42" r="10" fill="#7645a6"/>
+<path d="m128 5 8 18 20 2-15 13 4 20-17-10-17 10 4-20-15-13 20-2z" fill="#f5b51b"/>
+<path d="m35 128 14 4-10 11M221 128l-14 4 10 11" fill="none" stroke="#d83e92" stroke-width="8" stroke-linecap="round"/>
 </svg>
