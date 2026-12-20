@@ -216,6 +216,7 @@ nav button.on{font-weight:800}
  .notification-center{border-right:4px solid var(--teal);margin-bottom:14px}.notification-head,.notification-row,.notification-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}.notification-head{margin-bottom:8px}.notification-row{padding:10px 2px;border-bottom:1px solid var(--line);align-items:flex-start}.notification-row>div:first-child{flex:1;min-width:0}.notification-actions{flex-wrap:wrap;justify-content:flex-end}.notification-row:last-child{border-bottom:0}@media(max-width:520px){.notification-row{display:block}.notification-actions{justify-content:flex-start;margin-top:5px}}\n .alert-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:right;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;color:var(--navy);font:inherit;cursor:pointer}.alert-link:last-child{border-bottom:0}.alert-link span{flex:none;color:var(--teal);font-size:12px;font-weight:800}.alert-link:hover{background:#f3faf9;border-radius:10px}
 .ai-consent{display:flex;align-items:flex-start;gap:8px;margin:10px 0 14px;font-size:13px;line-height:1.6;color:var(--ink)}.ai-consent input{width:auto;margin:3px 0 0;flex:none}
 .ai-hero{display:flex;align-items:center;gap:14px;margin:8px 0 14px}.ai-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#263a83,#12a89a);color:#fff;font-size:25px;box-shadow:0 8px 20px #263a8325}.ai-hero h2{margin:0 0 4px}.ai-privacy{padding:10px 12px;background:#f1f8fb;border:1px solid #d9e9f1;border-radius:12px;margin-bottom:12px}.ai-chat{padding:14px}.ai-messages{display:flex;flex-direction:column;gap:12px;max-height:52vh;min-height:230px;overflow:auto;padding:4px}.ai-message{max-width:88%;padding:11px 13px;border-radius:14px;line-height:1.75;overflow-wrap:anywhere}.ai-user{align-self:flex-start;background:#e9f1ff;border:1px solid #d8e4fb}.ai-assistant{align-self:flex-end;background:#f3f7f6;border:1px solid #dcebe7}.ai-who{font-size:11px;font-weight:800;color:#58617c;margin-bottom:3px}.ai-content{font-size:14px;white-space:normal}.ai-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.ai-suggestions button{border:1px solid var(--line);border-radius:20px;padding:7px 11px;background:#fff;color:var(--ink);font-size:12px}.ai-compose{display:flex;gap:9px;align-items:end}.ai-compose textarea{flex:1;min-width:0;resize:vertical;margin:0}.ai-compose button{min-width:84px}.ai-compose button:disabled{opacity:.55}.ai-chat #aiStatus{margin-top:9px}@media(max-width:560px){.ai-message{max-width:96%}.ai-compose{align-items:stretch;flex-direction:column}.ai-compose button{width:100%}.ai-messages{max-height:55vh}}
+.ai-compose-panel{border:2px solid #168d87!important;background:linear-gradient(135deg,#fff 0%,#f0fbf9 100%)!important;padding:18px!important;margin:14px 0!important}.ai-compose-label{display:block;font-size:16px!important;font-weight:800!important;color:var(--navy)!important;margin-bottom:9px}.ai-compose textarea{display:block;width:100%;min-height:88px;padding:14px!important;font-size:16px!important;background:#fff!important;border:2px solid #cbd9e9!important}.ai-compose textarea:focus{border-color:var(--teal)!important}.ai-compose-panel #aiStatus{margin-top:9px}.ai-compose-panel .ai-compose button{min-width:130px;white-space:nowrap}@media(max-width:560px){.ai-compose-panel{padding:13px!important}.ai-compose-panel .ai-compose{gap:8px}.ai-compose-panel .ai-compose button{width:100%}}
 </style>
 </head>
 <body>
@@ -285,6 +286,14 @@ nav button.on{font-weight:800}
         <div><h2 class="sectionTitle">مساعد Universe · النسخة المجانية</h2><p class="sm">مساعد فوري يفهم الأسئلة الشائعة ويحلل البيانات المتاحة داخل التطبيق دون تكلفة API إضافية.</p></div>
       </div>
       <div class="ai-privacy sm">🔒 مساعد محلي مجاني يعمل داخل التطبيق اعتماداً على البيانات المحمّلة لحسابك في Firebase. لا يرسل الأسئلة أو بيانات الأطفال إلى OpenAI أو أي خدمة ذكاء اصطناعي خارجية. يحترم صلاحيات حسابك، ويقدّم ملخصات وإرشادات للقراءة فقط؛ ولا ينفذ أي تعديل أو حذف أو دفع.</div>
+      <div class="box ai-compose-panel">
+        <label for="aiInput" class="ai-compose-label">اكتب رسالتك إلى مساعد Universe</label>
+        <form class="ai-compose" onsubmit="event.preventDefault();sendAIQuestion();">
+          <textarea id="aiInput" rows="3" maxlength="1200" placeholder="مثلاً: من ستنتهي اشتراكاتهم خلال 3 أيام؟ أو اكتب اسم طفل لعرض ملفه..." aria-label="رسالتك إلى مساعد Universe"></textarea>
+          <button class="go" id="aiSend" type="submit">إرسال السؤال</button>
+        </form>
+        <div id="aiStatus" class="sm" aria-live="polite">اكتب سؤالك ثم اضغط إرسال. المساعد يجيب من البيانات المتاحة لحسابك.</div>
+      </div>
       <div class="ai-chat box">
         <div id="aiMessages" class="ai-messages" aria-live="polite"></div>
         <div class="ai-suggestions">
@@ -293,11 +302,6 @@ nav button.on{font-weight:800}
           <button type="button" onclick="askAIQuick('حلل الحضور والغياب خلال آخر فترة متاحة.')">تحليل الحضور</button>
           <button type="button" onclick="askAIQuick('حلل الاشتراكات والمدفوعات المتاحة.')">الاشتراكات والمدفوعات</button>
         </div>
-        <form class="ai-compose" onsubmit="event.preventDefault();sendAIQuestion();">
-          <textarea id="aiInput" rows="2" maxlength="1200" placeholder="اكتب سؤالك هنا... مثال: كم عدد أطفال التمهيدي؟"></textarea>
-          <button class="go" id="aiSend" type="submit">إرسال</button>
-        </form>
-        <div id="aiStatus" class="sm" aria-live="polite">المساعد يجيب من بيانات المؤسسة المتاحة لحسابك.</div>
       </div>
     </section>
     <section id="v6" hidden>
