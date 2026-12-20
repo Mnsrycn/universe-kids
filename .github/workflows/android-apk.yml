@@ -133,7 +133,7 @@ jobs:
               private final Context context;
               NotificationBridge(Context c){context=c.getApplicationContext();}
               @JavascriptInterface public void enableAndSchedule(String json) {
-                getSharedPreferences("uk_reminders",MODE_PRIVATE).edit().putString("events",json).putBoolean("enabled",true).apply();
+                getSharedPreferences("uk_reminders",Context.MODE_PRIVATE).edit().putString("events",json).putBoolean("enabled",true).apply();
                 runOnUiThread(()->{
                   if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},NOTIFY_PERMISSION);
