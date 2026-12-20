@@ -928,6 +928,7 @@ function payRow(it) {
  return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0&&!(mode==='k'&&today()>=addDaysISO(it.start,30))?'disabled':''}>إضافة دفعة</button></div>
  <div class="sm">${mode==='k'&&carryFor(it)?'الدين السابق: <b>'+fmt(carryFor(it))+'</b> · ':''}المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
  ${mode==='k'&&carryFor(it)>0?`<div class="sm">المسدّد من الدين السابق: ${fmt(Math.min(paid,carryFor(it)))} · المتبقي منه: ${fmt(Math.max(0,carryFor(it)-paid))}</div>`:''}
+ ${mode==='k' && today()>=addDaysISO(it.start,30) && txs.length ? `<button class="lnk b" onclick="repairRenewal('${it.id}')">تصحيح تجديد الاشتراك لآخر دفعة</button>`:''}
  ${p?`<button class="lnk b" onclick="receipt('${it.id}')">وصل الدفع القديم</button>`:''}
  ${txs.map(t=>`<div class="row sm"><span>${esc(t.at)} · ${fmt(t.amount)} · ${esc(t.method||'')}</span><button class="lnk b" onclick="installmentReceipt('${t.id}')">طباعة الوصل</button></div>`).join('')}
  ${mode==='k'?`<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>`:''}`;
@@ -1045,6 +1046,28 @@ function pay(id) {
     tx.update(ref,{start,carryDebt:nextDebt});
     tx.set(paymentRef,payment);
   }).then(()=>alert('تم تجديد الاشتراك وتسجيل الدفعة مع ترحيل الدين السابق.')).catch(fail);
+}
+// Repair an already recorded renewal payment without creating another payment.
+async function repairRenewal(id) {
+ if(!canRecordPayments())return;
+ const it=kids.find(x=>x.id===id); if(!it||today()<addDaysISO(it.start,30))return;
+ const list=periodTransactions(it).slice().sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))||String(b.id).localeCompare(String(a.id)));
+ const p=list[0]; if(!p){alert('لا توجد دفعة حديثة قابلة للتصحيح.');return;}
+ const start=p.at||today(), oldStart=it.start;
+ if(start<addDaysISO(oldStart,30)||start>today()){alert('تاريخ الدفعة ليس بعد انتهاء الفترة. لم يتم التعديل.');return;}
+ const amount=Math.max(0,Number(p.amount)||0), paid=totalPaidFor(it), total=feeFor(it), debt=Math.max(0,total-(paid-amount));
+ if(!confirm('سيتم نقل آخر دفعة بقيمة '+fmt(amount)+' بتاريخ '+start+' إلى الاشتراك الجديد، دون تسجيل دفعة ثانية. الدين المرحّل: '+fmt(debt)+' . هل تؤكد؟'))return;
+ const child=db.collection('children').doc(id), payment=db.collection('paymentTransactions').doc(p.id), archive=db.collection('periodHistory').doc(id+'_'+oldStart), st=stats(it);
+ try {
+  await db.runTransaction(async tx=>{
+   const c=await tx.get(child), q=await tx.get(payment);
+   if(!c.exists||c.data().start!==oldStart||!q.exists||q.data().start!==oldStart||q.data().childId!==id||Number(q.data().amount)!==amount)throw new Error('تغيرت البيانات. حدّث الصفحة وأعد المحاولة.');
+   tx.set(archive,{childId:id,kind:'children',name:it.name,year:it.year||'',subject:it.subject||'',start:oldStart,end:start,present:st.p,absent:st.a,target:Number(it.target)||0,amount:paid-amount,paid:paid-amount>=total&&total>0,carryDebt:carryFor(it),balance:debt,archivedAt:firebase.firestore.FieldValue.serverTimestamp()});
+   tx.update(child,{start,carryDebt:debt});
+   tx.update(payment,{start});
+  });
+  alert('تم تصحيح الاشتراك وربط الدفعة المسجلة به دون تكرارها.');
+ } catch(e){fail(e);}
 }
 function installmentReceipt(txId){
  if(!canRecordPayments())return;const p=paymentTransactions.find(x=>x.id===txId);if(!p)return;
