@@ -885,7 +885,7 @@ async function renew(id) {
       const snap = await tx.get(ref);
       if (!snap.exists || snap.data().start !== oldStart) throw new Error('تم تعديل الفترة مسبقًا. أعد المحاولة.');
       tx.set(archive, { childId: id, kind, name: it.name, year: it.year || '', subject: it.subject || '',
-        start: oldStart, end: next, present: st.p, absent: st.a, target: it.target,
+        start: oldStart, end: next, present: st.p, absent: st.a, target: Number(it.target)||0,
         amount: paidAmount,
         paid: paidAmount >= amount && amount > 0, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
       tx.update(ref, { start: next, ...(kind==='children'?{carryDebt:Math.max(0,amount-paidAmount)}:{}) });
@@ -895,7 +895,7 @@ async function renew(id) {
 }
 function mark(id, st) {
   const it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
-  if(it && mode==='k' && $('day').value>addDaysISO(it.start,30)){alert('انتهت مدة اشتراك الطفل ذات 30 يوماً. جدّد الاشتراك قبل تسجيل حضور جديد.');return;}
+  if(it && mode==='k' && $('day').value>=addDaysISO(it.start,30)){alert('انتهت مدة اشتراك الطفل ذات 30 يوماً. جدّد الاشتراك قبل تسجيل حضور جديد.');return;}
   if(it && mode==='s' && stats(it).p >= (Number(it.target)||8)){alert('أكمل التلميذ 8 حصص. يجب تجديد دورة الدعم قبل تسجيل حصص إضافية.');return;}
   if (!it || !$('day').value || $('day').value < it.start || $('day').value > today()) {
     alert('اختر تاريخًا من بداية الشهر إلى اليوم.'); return;
@@ -925,7 +925,7 @@ function payRow(it) {
  if(!canRecordPayments())return '';const p=pays[pkey(it)],total=Math.max(0,Number(fee(it))||0),paid=totalPaidFor(it),remaining=Math.max(0,total-paid),txs=periodTransactions(it);
  const status=remaining<=0&&total>0?'مدفوع':paid>0?'مدفوع جزئياً':'غير مدفوع';
  if(!total&&!p&&mode!=='k')return '';
- return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0&&!(mode==='k'&&today()>addDaysISO(it.start,30))?'disabled':''}>إضافة دفعة</button></div>
+ return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0&&!(mode==='k'&&today()>=addDaysISO(it.start,30))?'disabled':''}>إضافة دفعة</button></div>
  <div class="sm">${mode==='k'&&carryFor(it)?'الدين السابق: <b>'+fmt(carryFor(it))+'</b> · ':''}المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
  ${mode==='k'&&carryFor(it)>0?`<div class="sm">المسدّد من الدين السابق: ${fmt(Math.min(paid,carryFor(it)))} · المتبقي منه: ${fmt(Math.max(0,carryFor(it)-paid))}</div>`:''}
  ${p?`<button class="lnk b" onclick="receipt('${it.id}')">وصل الدفع القديم</button>`:''}
@@ -1024,7 +1024,7 @@ function pay(id) {
   if (!canRecordPayments()) return;
   const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;
   const total=Math.max(0,Number(fee(it))||0),paid=totalPaidFor(it),remaining=Math.max(0,total-paid);
-  const expired=mode==='k' && today()>addDaysISO(it.start,30);
+  const expired=mode==='k' && today()>=addDaysISO(it.start,30);
   if(remaining<=0&&!expired){alert('تم تسديد قيمة هذه الفترة بالكامل.');return;}
   const nextDebt=expired?Math.max(0,total-paid):0;
   const nextTotal=expired?Math.max(0,total-carryFor(it)+nextDebt):remaining;
@@ -1041,7 +1041,7 @@ function pay(id) {
   db.runTransaction(async tx=>{
     const snap=await tx.get(ref);
     if(!snap.exists||snap.data().start!==oldStart)throw new Error('تم تجديد الاشتراك مسبقاً. أعد المحاولة.');
-    tx.set(archive,{childId:id,kind,name:it.name,year:it.year||'',subject:it.subject||'',start:oldStart,end:start,present:st.p,absent:st.a,target:it.target,amount:paid,paid:paid>=total&&total>0,carryDebt:carryFor(it),balance:nextDebt,archivedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    tx.set(archive,{childId:id,kind,name:it.name,year:it.year||'',subject:it.subject||'',start:oldStart,end:start,present:st.p,absent:st.a,target:Number(it.target)||0,amount:paid,paid:paid>=total&&total>0,carryDebt:carryFor(it),balance:nextDebt,archivedAt:firebase.firestore.FieldValue.serverTimestamp()});
     tx.update(ref,{start,carryDebt:nextDebt});
     tx.set(paymentRef,payment);
   }).then(()=>alert('تم تجديد الاشتراك وتسجيل الدفعة مع ترحيل الدين السابق.')).catch(fail);
