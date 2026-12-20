@@ -710,7 +710,7 @@ function universePersonReport(it){
   const total=nursery
     ? Math.max(0,Number(prices[it.plan||'full'])||0)+(it.meal?Math.max(0,Number(prices.meal)||0):0)+transportFee(it)
     : Math.max(0,Number(prices.tut)||0);
-  const paid=payment?Math.max(0,Number(payment.amount)||0):0;
+  const paid=totalPaidFor(it);
   const remaining=Math.max(0,total-paid);
   const end=nursery?addDaysISO(it.start,30):null;
   const lesson=stats(it),target=Math.max(1,Number(it.target)||(nursery?24:8));
@@ -1059,7 +1059,7 @@ async function renew(id) {
   const next = today();
   if (next <= it.start) { alert('تاريخ البداية هو اليوم أو بعده بالفعل.'); return; }
   if (!confirm('أرشفة الفترة الحالية وبدء فترة جديدة من اليوم؟')) return;
-  const st = stats(it), oldStart = it.start, amount = fee(it), payment = pays[pkey(it)] || null;
+  const st = stats(it), oldStart = it.start, amount = fee(it), paidAmount = totalPaidFor(it);
   const ref = db.collection(kind).doc(id);
   const archive = db.collection('periodHistory').doc(id + '_' + oldStart);
   try {
@@ -1068,8 +1068,8 @@ async function renew(id) {
       if (!snap.exists || snap.data().start !== oldStart) throw new Error('تم تعديل الفترة مسبقًا. أعد المحاولة.');
       tx.set(archive, { childId: id, kind, name: it.name, year: it.year || '', subject: it.subject || '',
         start: oldStart, end: next, present: st.p, absent: st.a, target: it.target,
-        amount: payment && typeof payment.amount === 'number' ? payment.amount : amount,
-        paid: !!payment, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        amount: paidAmount,
+        paid: paidAmount >= amount && amount > 0, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
       tx.update(ref, { start: next });
     });
     alert('تمت أرشفة الفترة وبدء فترة جديدة.');
@@ -1120,7 +1120,7 @@ function printChildInvoice(id) {
   const base = Math.max(0, Number(prices[it.plan || 'full']) || 0);
   const meal = it.meal ? Math.max(0, Number(prices.meal) || 0) : 0;
   const transport = transportFee(it), total = base + meal + transport;
-  const paid = Math.max(0, Number(payment.amount) || 0), remaining = Math.max(0, total - paid);
+  const paid = totalPaidFor(it), remaining = Math.max(0, total - paid);
   const status = paid >= total && total > 0 ? 'مدفوع' : paid > 0 ? 'مدفوع جزئياً' : 'غير مدفوع';
   const month = today().slice(0,7), invoiceNo = 'UK-' + id.slice(0,6).toUpperCase() + '-' + month.replace('-','');
   const parent = [profile.parent1, profile.parent2].filter(Boolean).join(' / ') || 'غير مسجل';
@@ -1408,8 +1408,8 @@ function renderSecretaryDashboard(){
   const present=nurseryStatus.present+tutoringStatus.present;
   const absent=nurseryStatus.absent+tutoringStatus.absent;
   const unmarked=Math.max(0,all.length-present-absent);
-  const paidNursery=kids.filter(it=>!!pays[pkey(it)]).length;
-  const paidTutoring=tuts.filter(it=>!!pays[pkey(it)]).length;
+  const paidNursery=kids.filter(it=>totalPaidFor(it)>=feeFor(it)&&feeFor(it)>0).length;
+  const paidTutoring=tuts.filter(it=>totalPaidFor(it)>=feeFor(it)&&feeFor(it)>0).length;
   const unpaidNursery=Math.max(0,kids.length-paidNursery);
   const unpaidTutoring=Math.max(0,tuts.length-paidTutoring);
   const groups=Object.keys(G).map(g=>{
@@ -1539,7 +1539,7 @@ function renderDashboard(){
  renderFinancialPanel();
  $('dash').insertAdjacentHTML('beforeend',renderSubscriptionFinancePanel());
  applyDashboardPrefs();
- $('dashDetail').innerHTML='<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:'+ (d.all.length?Math.round(100*d.present/d.all.length):0)+'%"></i></div><div class="sm">'+d.present+' حاضر · '+d.absent+' غائب · '+(d.all.length-d.present-d.absent)+' دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة ('+d.due.length+')</b>'+d.due.slice(0,20).map(it=>'<div class="financeLine">'+esc(it.name)+' · متبقٍ '+fmt(Math.max(0,feeFor(it)-Math.max(0,Number((pays[pkey(it)]||{}).amount)||0)))+'</div>').join('')+(d.due.length>20?'<p class="sm">يظهر أول 20 اسماً فقط؛ راجع تبويب الاشتراكات للقائمة الكاملة.</p>':'')+(d.due.length?'':'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>')+'</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. صافي التدفق ليس ربحًا محاسبيًا نهائيًا.</div>';
+ $('dashDetail').innerHTML='<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:'+ (d.all.length?Math.round(100*d.present/d.all.length):0)+'%"></i></div><div class="sm">'+d.present+' حاضر · '+d.absent+' غائب · '+(d.all.length-d.present-d.absent)+' دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة ('+d.due.length+')</b>'+d.due.slice(0,20).map(it=>'<div class="financeLine">'+esc(it.name)+' · متبقٍ '+fmt(Math.max(0,feeFor(it)-totalPaidFor(it)))+'</div>').join('')+(d.due.length>20?'<p class="sm">يظهر أول 20 اسماً فقط؛ راجع تبويب الاشتراكات للقائمة الكاملة.</p>':'')+(d.due.length?'':'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>')+'</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. صافي التدفق ليس ربحًا محاسبيًا نهائيًا.</div>';
 }
 function renderFinancialPanel(){
  if(!isAdmin)return;
@@ -1556,7 +1556,7 @@ function renderFinancialPanel(){
  const tutoring=payments.filter(p=>tuts.some(t=>t.id===p.id)).reduce((a,p)=>a+(Number(p.amount)||0),0);
  const categories={}; costs.forEach(e=>{const c=e.cat||'أخرى';categories[c]=(categories[c]||0)+(Number(e.amount)||0);});
  const active=[...kids,...tuts].filter(x=>!x.archived);
- const debts=active.map(it=>{const total=feeFor(it),p=pays[pkey(it)],paid=p?Math.max(0,Number(p.amount)||0):0;return {it,total,paid,remaining:Math.max(0,total-paid)};}).filter(x=>x.remaining>0);
+ const debts=active.map(it=>{const total=feeFor(it),paid=totalPaidFor(it);return {it,total,paid,remaining:Math.max(0,total-paid)};}).filter(x=>x.remaining>0);
  const owed=debts.reduce((a,x)=>a+x.remaining,0), label=period==='month'?key:year;
  const rows=Object.entries(categories).sort((a,b)=>b[1]-a[1]).map(([c,n])=>'<div class="financeLine row"><span>'+esc(c)+'</span><b>'+fmt(n)+'</b></div>').join('')||'<p class="sm">لا توجد مصاريف في هذه الفترة.</p>';
  const debtRows=debts.sort((a,b)=>b.remaining-a.remaining).slice(0,30).map(x=>'<div class="financeLine row"><span>'+esc(x.it.name)+'<small class="sm" style="display:block">'+(kids.some(k=>k.id===x.it.id)?'الروضة':'دروس الدعم')+' · المستحق '+fmt(x.total)+' · المدفوع '+fmt(x.paid)+'</small></span><b class="danger">'+fmt(x.remaining)+'</b></div>').join('')||'<p class="sm">لا توجد ديون حالية حسب الأسعار والدفعات المسجلة.</p>';
