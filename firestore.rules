@@ -170,7 +170,8 @@ service cloud.firestore {
 
     match /periodHistory/{id} {
       allow read: if isAdmin() || isSecretary();
-      allow create, update, delete: if isAdmin();
+      allow create: if isAdmin() || isSecretary();
+      allow update, delete: if isAdmin();
     }
 
     // أرشيف شهري ثابت: المدير وحده يقرأه وينشئه، والسجلات الفرعية لا تقبل التعديل أو الحذف.
