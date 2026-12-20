@@ -810,6 +810,45 @@ function renderDebtDesk(){
  search.addEventListener('input',draw);filter.addEventListener('change',draw);draw();
  const brief=$('dailyBrief');if(brief&&brief.parentNode===dash)brief.insertAdjacentElement('afterend',panel);else dash.insertBefore(panel,dash.firstChild);
 }
+let adminCalMonth='',adminCalDay='';
+function renderAdminCalendar(){
+ if(!isAdmin)return;
+ const dash=$('dash');if(!dash)return;
+ const day=today();if(!adminCalMonth)adminCalMonth=day.slice(0,7);
+ const month=adminCalMonth,first=month+'-01',date=new Date(first+'T12:00:00');
+ const shift=n=>{const d=new Date(first+'T12:00:00');d.setDate(1);d.setMonth(d.getMonth()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');};
+ const end=addDaysISO(shift(1)+'-01',-1),events=[];
+ const add=(when,type,id,name)=>{if(when&&/^\d{4}-\d{2}-\d{2}$/.test(when)&&when>=first&&when<=end)events.push({when,type,id,name});};
+ kids.filter(x=>!x.archived&&x.start).forEach(x=>add(addDaysISO(x.start,30),'kid',x.id,'انتهاء اشتراك: '+x.name));
+ tasks.filter(x=>!x.done).forEach(x=>add(x.date,'task',x.id,'مهمة: '+x.name));
+ staffMembers.filter(x=>x.active!==false).forEach(x=>{
+  const last=expenses.filter(e=>e.cat==='أجور'&&(e.staffId===x.id||(!e.staffId&&e.staffName===x.name&&e.staffRole===x.role))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))[0];
+  if(last&&(last.expiryDate||last.date))add(last.expiryDate||addDaysISO(last.date,30),'staff',x.id,'موعد مراجعة الراتب: '+x.name);
+ });
+ events.sort((a,b)=>a.when.localeCompare(b.when));
+ const panel=document.createElement('section');panel.className='box';panel.id='adminCalendar';panel.style.cssText='border-inline-start:5px solid var(--teal);margin:12px 0;padding:16px';
+ const label=date.toLocaleDateString('ar-DZ',{month:'long',year:'numeric'});
+ const offset=(date.getDay()+1)%7,days=Number(end.slice(-2));
+ const selected=adminCalDay&&adminCalDay.startsWith(month)?adminCalDay:'';
+ const visible=selected?events.filter(e=>e.when===selected):events;
+ panel.innerHTML='<div class="row"><div><h3 class="sectionTitle" style="margin:0">التقويم الإداري</h3><div class="sm">'+esc(label)+' · '+events.length+' موعد</div></div></div>'+
+ '<div class="actions" style="margin:10px 0"><button class="lnk b" data-cal-prev>الشهر السابق</button><button class="lnk b" data-cal-now>اليوم</button><button class="lnk b" data-cal-next>الشهر القادم</button></div>'+
+ '<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center">'+
+ ['س','ح','ن','ث','ر','خ','ج'].map(x=>'<small>'+x+'</small>').join('')+
+ Array.from({length:offset},()=>'<span></span>').join('')+
+ Array.from({length:days},(_,i)=>{const d=month+'-'+String(i+1).padStart(2,'0'),count=events.filter(e=>e.when===d).length;return '<button class="lnk" data-cal-day="'+d+'" style="border:1px solid '+(d===selected||d===day?'var(--teal)':'var(--line)')+';border-radius:8px;padding:6px 0;min-width:0">'+(i+1)+(count?'<br><small>'+count+' ●</small>':'')+'</button>';}).join('')+'</div>'+
+ '<div class="row" style="margin-top:12px"><b>'+(selected?'مواعيد '+esc(selected):'مواعيد الشهر')+'</b>'+(selected?'<button class="lnk" data-cal-all>عرض الشهر</button>':'')+'</div>'+
+ (visible.length?visible.map((e,i)=>'<div class="financeLine row"><div><b>'+esc(e.name)+'</b><div class="sm">'+esc(e.when)+'</div></div><button class="lnk b" data-cal-open="'+i+'">فتح</button></div>').join(''):'<p class="sm">لا توجد مواعيد مسجلة لهذه الفترة.</p>')+
+ '<p class="sm">يعرض انتهاء اشتراكات الروضة ومواعيد مراجعة الرواتب والمهام غير المنجزة. مواعيد الدعم تعتمد على عدد الحصص وليست تاريخاً ثابتاً.</p>';
+ const redraw=()=>{panel.remove();renderAdminCalendar();};
+ panel.querySelector('[data-cal-prev]').onclick=()=>{adminCalMonth=shift(-1);adminCalDay='';redraw();};
+ panel.querySelector('[data-cal-next]').onclick=()=>{adminCalMonth=shift(1);adminCalDay='';redraw();};
+ panel.querySelector('[data-cal-now]').onclick=()=>{adminCalMonth=day.slice(0,7);adminCalDay=day;redraw();};
+ panel.querySelectorAll('[data-cal-day]').forEach(b=>b.onclick=()=>{adminCalDay=b.dataset.calDay;redraw();});
+ const all=panel.querySelector('[data-cal-all]');if(all)all.onclick=()=>{adminCalDay='';redraw();};
+ panel.querySelectorAll('[data-cal-open]').forEach(b=>b.onclick=()=>{const e=visible[Number(b.dataset.calOpen)];if(e)openDashboardAlert(e.type,e.id);});
+ const desk=$('debtDesk');if(desk&&desk.parentNode===dash)desk.insertAdjacentElement('afterend',panel);else dash.insertBefore(panel,dash.firstChild);
+}
 function renderDailyBrief(){
  if(!isAdmin)return;
  const dash=$('dash'); if(!dash)return;
@@ -1511,6 +1550,7 @@ function renderDashboard(){
  renderNotificationCenter();
  renderDailyBrief();
  renderDebtDesk();
+ renderAdminCalendar();
  renderInsights(d);
  renderFinancialPanel();
  $('dash').insertAdjacentHTML('beforeend',renderSubscriptionFinancePanel());
