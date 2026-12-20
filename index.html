@@ -212,7 +212,7 @@ nav button.on{font-weight:800}
  #v1 #l1 .pa button{flex:1}
 }
 
- .alert-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:right;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;color:var(--navy);font:inherit;cursor:pointer}.alert-link:last-child{border-bottom:0}.alert-link span{flex:none;color:var(--teal);font-size:12px;font-weight:800}.alert-link:hover{background:#f3faf9;border-radius:10px}
+ .notification-center{border-right:4px solid var(--teal);margin-bottom:14px}.notification-head,.notification-row,.notification-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}.notification-head{margin-bottom:8px}.notification-row{padding:10px 2px;border-bottom:1px solid var(--line);align-items:flex-start}.notification-row>div:first-child{flex:1;min-width:0}.notification-actions{flex-wrap:wrap;justify-content:flex-end}.notification-row:last-child{border-bottom:0}@media(max-width:520px){.notification-row{display:block}.notification-actions{justify-content:flex-start;margin-top:5px}}\n .alert-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:right;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;color:var(--navy);font:inherit;cursor:pointer}.alert-link:last-child{border-bottom:0}.alert-link span{flex:none;color:var(--teal);font-size:12px;font-weight:800}.alert-link:hover{background:#f3faf9;border-radius:10px}
 </style>
 </head>
 <body>
@@ -494,6 +494,16 @@ auth.onAuthStateChanged(async u => {
 
 function setMode(m) { if (!isAdmin && !isSecretary()) return; mode = m; yf = ''; sf = ''; render(); }
 function nav(n) { view = n; render(); }
+let dashboardNotifications=[];
+function alertState(){try{return JSON.parse(localStorage.getItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'))||'{}')||{};}catch(e){return {};}}
+function setAlertHandled(id,done){if(!isAdmin)return;const state=alertState();if(done)state[id]=today();else delete state[id];try{localStorage.setItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'),JSON.stringify(state));}catch(e){}renderNotificationCenter();}
+function renderNotificationCenter(){
+ const root=$('notificationCenter');if(!root||!isAdmin)return;const state=alertState();
+ const pending=dashboardNotifications.filter(n=>!state[n.id]),done=dashboardNotifications.filter(n=>state[n.id]);
+ root.innerHTML='<div class="notification-head"><div><b>مركز الإشعارات</b><div class="sm">غير المعالج: '+pending.length+' · تمت معالجته: '+done.length+'</div></div><span class="pill">'+pending.length+' جديد</span></div>'+
+ (pending.length?pending.map(n=>'<div class="notification-row"><div><b>'+esc(n.title)+'</b><div class="sm">'+esc(n.detail)+'</div></div><div class="notification-actions"><button class="lnk b" onclick="openDashboardAlert('+JSON.stringify(n.type)+','+JSON.stringify(n.target)+')">'+esc(n.action)+'</button><button class="lnk" onclick="setAlertHandled('+JSON.stringify(n.id)+',true)">تمت المعالجة ✓</button></div></div>').join(''):'<p class="sm">لا توجد إشعارات غير معالجة.</p>')+
+ (done.length?'<details class="sm"><summary>الإشعارات المعالجة ('+done.length+')</summary>'+done.map(n=>'<div class="notification-row"><span>'+esc(n.title)+' · '+esc(n.detail)+'</span><button class="lnk" onclick="setAlertHandled('+JSON.stringify(n.id)+',false)">إعادة</button></div>').join('')+'</details>':'');
+}
 function openDashboardAlert(type,id){
  if(!isAdmin||!id)return;
  if(type==='kid'){openProfile(id);return;}
@@ -976,10 +986,22 @@ function renderDashboard(){
  const dueNursery=nurseryAlerts.filter(x=>x.status==='soon');
  const completedTutoring=tutoringAlerts.filter(x=>x.status==='complete');
  const nearTutoring=tutoringAlerts.filter(x=>x.status==='soon');
+ const state=alertState();dashboardNotifications=[];
+ const addAlert=(id,type,target,title,detail,action)=>dashboardNotifications.push({id,type,target,title,detail,action});
+ activeKids.filter(x=>x.start&&x.start<=day&&!att[x.id+'_'+day]).forEach(x=>addAlert('kidatt-'+x.id+'-'+day,'kid',x.id,'حضور طفل غير مسجل',x.name+' · '+day,'فتح ملف الطفل'));
+ activeTuts.filter(x=>x.start&&x.start<=day&&!att[x.id+'_'+day]).forEach(x=>addAlert('tutatt-'+x.id+'-'+day,'tut',x.id,'حضور تلميذ دعم غير مسجل',x.name+' · '+day,'فتح سجل التلميذ'));
+ overdueTasks.forEach(x=>addAlert('task-'+x.id+'-'+x.date,'task',x.id,'مهمة إدارية متأخرة',x.name+' · '+x.date,'فتح المهمة'));
+ salaryDue.forEach(x=>addAlert('salary-'+x.x.id+'-'+x.expiry,'staff',x.x.id,'موعد راتب يحتاج متابعة',x.x.name+' · '+x.expiry,'فتح الموظفة'));
+ salaryMissing.forEach(x=>addAlert('salary-missing-'+x.x.id,'staff',x.x.id,'لا يوجد دفع راتب مسجل',x.x.name,'فتح الموظفة'));
+ nurseryAlerts.forEach(x=>addAlert('nursery-'+x.x.id+'-'+x.expiry,'kid',x.x.id,x.status==='expired'?'اشتراك منتهٍ':'اشتراك يقترب من النهاية',x.x.name+' · '+x.expiry,'فتح الطفل'));
+ tutoringAlerts.forEach(x=>addAlert('tutoring-'+x.x.id+'-'+x.completed,'tut',x.x.id,x.status==='complete'?'اكتملت دورة الدعم':'اقترب اكتمال الدورة',x.x.name+' · '+x.completed+'/'+x.target+' حصة','فتح التلميذ'));
+ todayStaff.filter(x=>x.status==='absent').forEach(x=>{const staff=activeStaff.find(v=>v.id===x.staffId);if(staff)addAlert('staffabs-'+staff.id+'-'+day,'staff',staff.id,'غياب موظفة مسجل',staff.name+' · '+day,'فتح الموظفة');});
+ activeStaff.filter(x=>!todayStaff.some(a=>a.staffId===x.id)).forEach(x=>addAlert('staffatt-'+x.id+'-'+day,'staff',x.id,'حضور موظفة غير مسجل',x.name+' · '+day,'فتح الموظفة'));
+
  const alertCount=attendanceMissing+overdueTasks.length+salaryDue.length+salaryMissing.length+staffMissing+staffAbsent+expiredNursery.length+dueNursery.length+completedTutoring.length+nearTutoring.length;
  $('dash').innerHTML=
    '<div class="box" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h3 class="sectionTitle" style="margin:0">مركز قيادة المؤسسة</h3><div class="sm">نظرة تنفيذية ليوم '+esc(day)+'</div></div><span class="pill">'+alertCount+' نقطة تحتاج متابعة</span></div><div class="actions"><button class="go" onclick="nav(1)">إدارة الحضور</button><button class="go secondary" onclick="nav(3)">تسجيل جديد</button><button class="go secondary" onclick="nav(6)">المصاريف والرواتب</button><button class="go secondary" onclick="nav(7)">إدارة الروضة المتقدمة</button></div></div>'+
-   '<h3 class="sectionTitle">المؤشرات الرئيسية</h3>'+
+   '<div class="box notification-center" id="notificationCenter"></div>'+\n   '<h3 class="sectionTitle">المؤشرات الرئيسية</h3>'+
    '<div class="kpis">'+kpi('أطفال الروضة النشطون',activeKids.length)+kpi('تلاميذ الدعم النشطون',activeTuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('الديون الحالية التقديرية',fmt(d.owed))+'</div>'+
    '<div class="box"><h3 class="sectionTitle">مركز التنبيهات والمتابعة</h3><div class="kpis">'+kpi('حضور أطفال غير مسجل',attendanceMissing)+kpi('مهام متأخرة',overdueTasks.length)+kpi('رواتب قريبة أو متأخرة',salaryDue.length)+kpi('ملفات بلا سجل راتب',salaryMissing.length)+kpi('موظفات دون تسجيل حضور',staffMissing)+kpi('غياب الموظفات اليوم',staffAbsent)+'</div>'+
    (attendanceMissing?'<div class="financeLine row"><span>يوجد أطفال أو تلاميذ لم يسجل حضورهم اليوم.</span><button class="lnk b" onclick="nav(1)">مراجعة الحضور</button></div>':'')+
@@ -994,7 +1016,7 @@ function renderDashboard(){
    '<div class="box"><h3 class="sectionTitle">الاشتراكات والدورات التي تحتاج متابعة</h3><div class="kpis">'+kpi('اشتراكات روضة منتهية',expiredNursery.length)+kpi('تنتهي خلال 7 أيام',dueNursery.length)+kpi('دورات دعم مكتملة',completedTutoring.length)+kpi('تبقى حصتان أو أقل',nearTutoring.length)+'</div><p class="sm">فترة الروضة محسوبة من تاريخ البداية حتى اليوم الثلاثين. دورة الدعم تعتمد على عدد الحصص المسجلة بحالة حاضر.</p></div>'+
    '<div class="grid2"><div class="box"><h3 class="sectionTitle">الموارد البشرية والسلف</h3><div class="financeLine row"><span>الموظفات النشطات</span><b>'+activeStaff.length+'</b></div><div class="financeLine row"><span>سلف قيد التسديد</span><b>'+openAdvances.length+'</b></div><div class="financeLine row"><span>الرصيد المتبقي للسلف</span><b>'+fmt(advanceBalance)+'</b></div><div class="financeLine row"><span>تأخر الموظفات اليوم</span><b>'+staffLate+'</b></div><button class="go secondary" onclick="nav(6)">إدارة الرواتب والحضور والسلف</button></div>'+
    '<div class="box"><h3 class="sectionTitle">المهام الإدارية</h3><div class="financeLine row"><span>المهام المفتوحة</span><b>'+openTasks.length+'</b></div><div class="financeLine row"><span>المهام المتأخرة</span><b class="danger">'+overdueTasks.length+'</b></div><div class="sm">'+(openTasks.slice(0,4).map(t=>'• '+esc(t.name)+(t.date?' — '+esc(t.date):'')).join('<br>')||'لا توجد مهام مفتوحة.')+'</div><button class="go secondary" onclick="$(&quot;taskText&quot;).focus();$(&quot;taskForm&quot;).scrollIntoView({behavior:&quot;smooth&quot;,block:&quot;center&quot;})">إضافة / متابعة مهمة</button></div></div>';
- renderInsights(d);
+ renderNotificationCenter();\n renderInsights(d);
  renderFinancialPanel();
  $('dashDetail').innerHTML='<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:'+ (d.all.length?Math.round(100*d.present/d.all.length):0)+'%"></i></div><div class="sm">'+d.present+' حاضر · '+d.absent+' غائب · '+(d.all.length-d.present-d.absent)+' دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة ('+d.due.length+')</b>'+d.due.slice(0,20).map(it=>'<div class="financeLine">'+esc(it.name)+' · '+fmt(feeFor(it))+'</div>').join('')+(d.due.length>20?'<p class="sm">يظهر أول 20 اسماً فقط؛ راجع تبويب الاشتراكات للقائمة الكاملة.</p>':'')+(d.due.length?'':'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>')+'</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. صافي التدفق ليس ربحًا محاسبيًا نهائيًا.</div>';
 }
