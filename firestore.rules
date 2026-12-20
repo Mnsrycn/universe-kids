@@ -156,9 +156,18 @@ service cloud.firestore {
     }
 
     // سجلات حضور الموظفات والإجازات: إدارة المدير فقط.
-    // بيانات الرواتب والخصومات سرية ولا يقرأها إلا المدير.\n    match /staffPayrollSettings/{id} {\n      allow read, create, update, delete: if isAdmin();\n    }\n\n    match /staffAttendance/{id} {
+    // بيانات الرواتب والخصومات سرية ولا يقرأها إلا المدير.    match /staffPayrollSettings/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /staffAttendance/{id} {
       allow read, create, update: if isAdmin() || isSecretary();
       allow delete: if isAdmin();
+    }
+
+    // سلف الموظفات وعمليات تسديدها: المدير فقط.
+    match /staffAdvances/{id} {
+      allow read, create, update, delete: if isAdmin();
     }
 
     match /staffLeaves/{id} {
