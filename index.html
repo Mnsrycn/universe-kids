@@ -1855,7 +1855,7 @@ function openCareLog(id){
  const date=$('day').value||today(),docId=id+'_'+date;
  const fields=[['careMeal','الوجبات والطعام','ماذا تناول الطفل؟ وهل أكمل وجبته؟'],['careSleep','النوم والراحة','مدة النوم أو ملاحظات الراحة'],['careHygiene','النظافة والعناية','ملاحظات النظافة والعناية اليومية'],['careActivities','الأنشطة والتعلم','الرسم واللعب والأنشطة الحركية'],['careNote','ملاحظات المربية','ملاحظة تربوية يومية مختصرة']];
  const fieldHtml=fields.map(x=>'<label>'+x[1]+'<textarea id="'+x[0]+'" placeholder="'+x[2]+'"></textarea></label>').join('');
- $('careBody').innerHTML='<div class="care-head"><h2 style="margin:0">سجل الرعاية اليومية</h2><p style="margin:4px 0 0">'+esc(child.name)+' · '+esc(G[gOf(child)].n)+'</p></div><form id="careForm"><label>تاريخ السجل<input id="careDate" type="date" value="'+esc(date)+'" max="'+today()+'" required></label><div class="care-grid">'+fieldHtml+'</div><div class="care-draft"><b>رسالة مقترحة لولي الأمر</b><textarea id="careGuardian" placeholder="اكتب رسالة موجزة لمشاركتها مع الولي"></textarea><small>تُحفظ كمسودة فقط؛ لا تُرسل تلقائياً.</small></div><p id="careStatus" role="status" class="sm"></p><div class="care-actions"><button class="go" type="submit">حفظ سجل اليوم</button><button class="go secondary" type="button" onclick="copyCareMessage()">نسخ رسالة الولي</button><button class="go secondary" type="button" onclick="$(\'careDlg\').close()">إغلاق</button></div></form>';
+ $('careBody').innerHTML='<div class="care-head"><h2 style="margin:0">سجل الرعاية اليومية</h2><p style="margin:4px 0 0">'+esc(child.name)+' · '+esc(G[gOf(child)].n)+'</p></div><form id="careForm"><label>تاريخ السجل<input id="careDate" type="date" value="'+esc(date)+'" max="'+today()+'" onchange="loadCareLogForDate()" required></label><div class="care-grid">'+fieldHtml+'</div><div class="care-draft"><b>رسالة مقترحة لولي الأمر</b><textarea id="careGuardian" placeholder="اكتب رسالة موجزة لمشاركتها مع الولي"></textarea><small>تُحفظ كمسودة فقط؛ لا تُرسل تلقائياً.</small></div><p id="careStatus" role="status" class="sm"></p><div class="care-actions"><button class="go" type="submit">حفظ سجل اليوم</button><button class="go secondary" type="button" onclick="copyCareMessage()">نسخ رسالة الولي</button><button class="go secondary" type="button" onclick="$(\'careDlg\').close()">إغلاق</button></div></form>';
  $('careDlg').showModal();
  db.collection('childDailyLogs').doc(docId).get().then(snap=>{
   if(!snap.exists||careChildId!==id||$('careDate').value!==date)return;
@@ -1863,6 +1863,17 @@ function openCareLog(id){
   [['careMeal','meal'],['careSleep','sleep'],['careHygiene','hygiene'],['careActivities','activities'],['careNote','note'],['careGuardian','guardianMessage']].forEach(x=>$(x[0]).value=d[x[1]]||'');
  }).catch(()=>{if($('careStatus'))$('careStatus').textContent='تعذر تحميل سجل هذا اليوم.';});
  $('careForm').addEventListener('submit',saveCareLog);
+}
+function loadCareLogForDate(){
+ const id=careChildId,date=$('careDate').value;if(!id||!date)return;
+ const fields=['careMeal','careSleep','careHygiene','careActivities','careNote','careGuardian'];
+ fields.forEach(x=>$(x).value='');$('careStatus').textContent='جارٍ تحميل سجل التاريخ…';
+ db.collection('childDailyLogs').doc(id+'_'+date).get().then(snap=>{
+  if(careChildId!==id||$('careDate').value!==date)return;
+  const d=snap.exists?snap.data()||{}:{};
+  [['careMeal','meal'],['careSleep','sleep'],['careHygiene','hygiene'],['careActivities','activities'],['careNote','note'],['careGuardian','guardianMessage']].forEach(x=>$(x[0]).value=d[x[1]]||'');
+  $('careStatus').textContent=snap.exists?'تم تحميل سجل هذا اليوم.':'لا يوجد سجل محفوظ لهذا التاريخ بعد.';
+ }).catch(()=>{if($('careStatus'))$('careStatus').textContent='تعذر تحميل سجل هذا اليوم.';});
 }
 async function saveCareLog(e){
  e.preventDefault();if(!(isAdmin||isSecretary()||isNurseryTeacher())||!careChildId)return;
