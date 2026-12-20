@@ -889,6 +889,7 @@ function renderExpenses(){
  const expenseRows=rows.map(e=>'<div class="financeLine row"><span>'+esc(e.name)+(e.staffName?' · '+esc(e.staffName):'')+'<br><small>'+esc(e.cat)+' · '+esc(e.date)+' · '+fmt(e.amount)+(e.expiryDate?' · نهاية الراتب '+esc(e.expiryDate):'')+'</small></span><button class="lnk" onclick="removeExpense(\''+e.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد مصاريف مسجلة.</p>';
  $('expenseList').innerHTML=reminder+'<div class="box"><b>إجمالي مصاريف الشهر: '+fmt(rows.reduce((a,e)=>a+(+e.amount||0),0))+'</b>'+expenseRows+'</div><div class="box"><h3 class="sectionTitle">سجل الرواتب ومواعيد انتهائها</h3>'+salaryRows+'</div>';
  renderStaffPayroll();
+ renderStaffHR();
 }
 async function addExpense(){
  if(!isAdmin)return; const name=$('exName').value.trim(),date=$('exDate').value||today(),amount=Number($('exAmount').value),cat=$('exCat').value;
