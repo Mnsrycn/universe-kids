@@ -68,7 +68,7 @@ async function makeBusinessContext(isAdmin) {
     attendanceRecent45Days: recentAttendance.slice(-300).map((x) => onlyFields(x, ["childId","date","status","mode","group"])),
     paymentsRecent90Days: recentPayments.slice(-250).map((x) => onlyFields(x, ["id","start","amount","at","method"])),
     currentPrices: prices.exists ? onlyFields(prices.data(), ["full","half","meal","tut"]) : {},
-    staff: staff.map((x) => onlyFields(x, ["name","role","phone","hireDate","active"]))
+    staff: staff.map((x) => onlyFields(x, ["name","role","hireDate","active"]))
   };
   if (isAdmin) {
     const [expenses, tasks, payrollSettings, staffAttendance, staffLeaves, advances] = await Promise.all([
