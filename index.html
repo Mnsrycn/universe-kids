@@ -140,6 +140,11 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
       <div class="box"><h3 class="sectionTitle">مهام الإدارة</h3><div class="sm">قائمة مشتركة للمدير، تحفظ في قاعدة البيانات.</div><form id="taskForm"><input id="taskText" maxlength="180" required placeholder="مثال: متابعة ملفات التسجيل"><input id="taskDate" type="date"><button class="go" type="submit">إضافة مهمة</button></form><div id="taskList"></div></div>
     </section>
     <section id="v7" hidden><h2 class="sectionTitle">إدارة الروضة المتقدمة</h2><div id="extraTabs" class="chips"></div><div class="box"><h3 id="extraTitle"></h3><form id="extraForm" class="extra-form"></form></div><div id="extraList"></div></section>
+    <section id="v8" hidden>
+      <h2 class="sectionTitle">لوحة السكرتيرة</h2>
+      <p class="sm">ملخص يومي للتسجيل والحضور والاشتراكات في الروضة والدعم.</p>
+      <div id="secretaryDash"></div>
+    </section>
     <section id="v6" hidden>
       <h2 class="sectionTitle">المصاريف</h2>
       <div class="box"><label>تاريخ المصروف</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
@@ -190,6 +195,7 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
   <dialog id="profileDlg"><div id="profileBody"></div></dialog>
   <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
     <button id="n7" hidden onclick="extraNav()"><span class="navico">✦</span> إدارة الروضة</button>
+    <button id="n8" hidden onclick="nav(8)"><span class="navico">▦</span> لوحة السكرتيرة</button>
     <button id="n5" hidden onclick="nav(5)"><span class="navico">▦</span> لوحة التحكم</button>
     <button id="n6" hidden onclick="nav(6)"><span class="navico">◈</span> المصاريف</button><button id="n4" hidden onclick="nav(4)"><span class="navico">▤</span>الأرشيف</button>
     <button id="n1" class="on" onclick="nav(1)"><span class="navico">✓</span>الحضور</button>
@@ -255,7 +261,7 @@ auth.onAuthStateChanged(async u => {
       }
       userRole = data.role;
     }
-    roleReady = true; mode = roleMode() || 'k'; grp = teacherGroup() || 'inf'; view = isAdmin ? 5 : 1;
+    roleReady = true; mode = roleMode() || 'k'; grp = teacherGroup() || 'inf'; view = isAdmin ? 5 : isSecretary() ? 8 : 1;
     if (canUseKindergarten()) {
       let kq = db.collection('children');
       if (isNurseryTeacher()) kq = kq.where('g','==',teacherGroup());
@@ -489,8 +495,9 @@ function render() {
   if ($('app').hidden) return;
   if (!roleReady) return;
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
+  $('n8').hidden = !isSecretary(); $('n8').classList.toggle('on',view===8); $('v8').hidden = view !== 8;
   $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
-  if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
+  if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses(); if (isSecretary() && view === 8) renderSecretaryDashboard();
   $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : ({ infant: 'مربية الرضّع', preschool: 'مربية التمهيدي', preparatory: 'مربية التحضيري', tutoring: 'معلم دروس الدعم' })[userRole] || 'موظف';
   const workspace = isAdmin
     ? ['مساحة المدير', 'إدارة شاملة للمؤسسة: متابعة الأقسام والحضور والاشتراكات والمصاريف.']
@@ -544,6 +551,27 @@ function render() {
       <div>حضور ${Number(r.present)||0} / ${Number(r.target)||0} · غياب ${Number(r.absent)||0}</div>
       <div class="sm">${fmt(r.amount || 0)} · ${r.paid ? 'مدفوع' : 'غير مدفوع'}</div></div>`).join('') : '<div class="empty">لا توجد فترات مؤرشفة بعد.</div>';
   }
+}
+
+function renderSecretaryDashboard(){
+  if(!isSecretary()) return;
+  const day=today(), all=[...kids,...tuts];
+  const present=all.filter(it=>att[it.id+'_'+day]==='p').length;
+  const absent=all.filter(it=>att[it.id+'_'+day]==='a').length;
+  const unmarked=Math.max(0,all.length-present-absent);
+  const paid=all.filter(it=>!!pays[pkey(it)]).length;
+  const unpaid=Math.max(0,all.length-paid);
+  const groups=Object.keys(G).map(g=>{
+    const rows=kids.filter(k=>gOf(k)===g);
+    const p=rows.filter(it=>att[it.id+'_'+day]==='p').length;
+    const a=rows.filter(it=>att[it.id+'_'+day]==='a').length;
+    return '<div class="financeLine"><div class="row"><b>'+esc(G[g].n)+'</b><span class="pill">'+rows.length+' طفل</span></div><div class="sm">'+p+' حاضر · '+a+' غائب · '+(rows.length-p-a)+' دون تسجيل</div></div>';
+  }).join('');
+  $('secretaryDash').innerHTML=
+    '<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تلاميذ الدعم',tuts.length)+kpi('حاضر اليوم',present)+kpi('غائب اليوم',absent)+kpi('دون تسجيل حضور',unmarked)+kpi('اشتراكات مسجلة كمدفوعة',paid)+kpi('اشتراكات غير مسجلة كمدفوعة',unpaid)+'</div>'+
+    '<div class="box"><h3 class="sectionTitle">توزيع أطفال الروضة</h3>'+groups+'</div>'+
+    '<div class="box"><h3 class="sectionTitle">إجراءات سريعة</h3><div class="actions"><button class="go" onclick="setMode(\'k\');nav(3)">تسجيل طفل جديد</button><button class="go secondary" onclick="setMode(\'s\');nav(3)">تسجيل تلميذ دعم</button></div><div class="actions"><button class="go secondary" onclick="setMode(\'k\');nav(1)">حضور الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(1)">حضور الدعم</button></div><div class="actions"><button class="go secondary" onclick="setMode(\'k\');nav(2)">اشتراكات الروضة</button><button class="go secondary" onclick="setMode(\'s\');nav(2)">اشتراكات الدعم</button></div></div>'+
+    '<p class="sm">الأرقام محسوبة من البيانات المسجلة لهذا اليوم. حالة الاشتراك تعتمد على وجود سجل دفع للفترة الحالية.</p>';
 }
 
 // V3: financial overview is based on recorded payments, not estimated cash receipts.
