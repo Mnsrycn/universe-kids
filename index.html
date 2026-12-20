@@ -253,7 +253,7 @@ nav button.on{font-weight:800}
         <div id="backupStatus" class="sm" aria-live="polite" style="margin-top:8px">النسخ الاحتياطي يدوي؛ احفظ الملف في مكان آمن.</div>
       </section>
       <div id="dash"></div>
-      <section id="financePanel" class="box" style="margin:14px 0"><h3 class="sectionTitle">المركز المالي</h3><p class="sm">تحليل المقبوضات والمصاريف والديون المسجلة، مع مقارنة شهرية أو سنوية.</p><div class="two" style="align-items:end;flex-wrap:wrap"><div><label class="sm">نوع التقرير</label><select id="finPeriod" onchange="renderFinancialPanel()"><option value="month">شهري</option><option value="year">سنوي</option></select></div><div id="finMonthWrap"><label class="sm">الشهر</label><input id="finMonth" type="month" onchange="renderFinancialPanel()"></div><div id="finYearWrap" hidden><label class="sm">السنة</label><input id="finYear" type="number" min="2020" max="2100" onchange="renderFinancialPanel()"></div><div><button class="go secondary" onclick="printFinancialReport()">طباعة التقرير المالي</button></div></div><div id="finContent"></div></section>
+      <section id="financePanel" class="box" style="margin:14px 0"><h3 class="sectionTitle">المركز المالي</h3><p class="sm">تحليل المقبوضات والمصاريف والديون المسجلة، مع مقارنة شهرية أو سنوية.</p><div class="two" style="align-items:end;flex-wrap:wrap"><div><label class="sm">نوع التقرير</label><select id="finPeriod" onchange="renderFinancialPanel()"><option value="month">شهري</option><option value="year">سنوي</option></select></div><div id="finMonthWrap"><label class="sm">الشهر</label><input id="finMonth" type="month" onchange="renderFinancialPanel()"></div><div id="finYearWrap" hidden><label class="sm">السنة</label><input id="finYear" type="number" min="2020" max="2100" onchange="renderFinancialPanel()"></div><div class="actions" style="margin:0"><button class="go secondary" onclick="printFinancialReport()">طباعة التقرير المالي</button><button class="go secondary" onclick="exportFinancialCSV()">تحميل Excel (CSV)</button></div></div><div id="finContent"></div></section>
       <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
       <div id="dashDetail"></div>
       <div class="box"><h3 class="sectionTitle">متابعة الأقسام</h3><div id="groupOverview"></div></div>
@@ -1154,6 +1154,32 @@ function printFinancialReport(){
  w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>التقرير المالي '+esc(label)+'</title><style>body{font-family:Tahoma,Arial;padding:24px;color:#202c49}.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.kpi,.box{border:1px solid #dbe2ee;border-radius:12px;padding:12px;margin:10px 0}.kpi strong{display:block;font-size:20px}.financeLine{display:flex;justify-content:space-between;border-bottom:1px solid #ddd;padding:8px}.sm{color:#66728b;font-size:12px}.danger{color:#c74e65}@media print{button{display:none}}</style><h1>روضة وأكاديمية النجاح</h1><h2>التقرير المالي — '+esc(label)+'</h2><p>تاريخ الاستخراج: '+today()+'</p>'+content+'<button onclick="window.print()">طباعة / حفظ PDF</button></html>');
  w.document.close();w.focus();
 }
+
+function exportFinancialCSV(){
+ if(!isAdmin)return;
+ const period=$('finPeriod')?.value||'month',now=today();
+ const year=String(Math.max(2020,Math.min(2100,Number($('finYear')?.value)||Number(now.slice(0,4)))));
+ const key=period==='month'?($('finMonth')?.value||now.slice(0,7)):year;
+ const inPeriod=v=>period==='month'?(v||'').slice(0,7)===key:(v||'').slice(0,4)===key;
+ const people=[...kids,...tuts],nameById={};people.forEach(x=>nameById[x.id]=x.name||'');
+ const rows=[['التاريخ','نوع العملية','اسم الطفل أو المستفيد','القسم / البيان','طريقة الدفع / التصنيف','المبلغ (دج)']];
+ const transactions=[];
+ Object.values(pays).filter(p=>inPeriod(p.at)).forEach(p=>{
+  const person=people.find(x=>x.id===p.id);
+  transactions.push({date:p.at||'',type:'مقبوضات',person:person?.name||'سجل غير مرتبط',detail:person?(kids.some(k=>k.id===person.id)?'الروضة':'دروس الدعم'):'دفعة غير مرتبطة',method:p.method||'غير محدد',amount:Number(p.amount)||0});
+ });
+ expenses.filter(e=>inPeriod(e.date)).forEach(e=>{
+  transactions.push({date:e.date||'',type:'مصاريف',person:e.staffName||'',detail:e.name||e.cat||'مصروف',method:e.cat||'أخرى',amount:Number(e.amount)||0});
+ });
+ transactions.sort((a,b)=>String(a.date).localeCompare(String(b.date))||a.type.localeCompare(b.type,'ar'));
+ transactions.forEach(x=>rows.push([x.date,x.type,x.person,x.detail,x.method,String(x.amount)]));
+ const safe=v=>{let x=String(v??'');if(/^[=+@\\-\\t\\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"';};
+ const csv='\\uFEFF'+rows.map(r=>r.map(safe).join(';')).join('\\r\\n');
+ const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Universe-Kids-Finance-'+key+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function renderInsights(d){
  const day=today();
  $('groupOverview').innerHTML=Object.keys(G).map(g=>{const a=kidsIn(g), p=a.filter(k=>att[k.id+'_'+day]==='p').length, b=a.filter(k=>att[k.id+'_'+day]==='a').length;return `<div class="financeLine"><div class="row"><b>${esc(G[g].n)}</b><span class="pill">${a.length} طفل</span></div><div class="bar"><i style="width:${a.length?100*p/a.length:0}%;background:${G[g].c}"></i></div><div class="sm">${p} حاضر · ${b} غائب · ${a.length-p-b} دون تسجيل</div></div>`}).join('');
