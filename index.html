@@ -243,6 +243,13 @@ nav button.on{font-weight:800}
     <section id="v5" hidden>
       <h2 class="sectionTitle">لوحة الإدارة</h2>
       <div class="sm">ملخص المؤسسة · الروضة والدعم الخصوصي</div>
+      <section class="box backup-panel" style="margin:12px 0">
+        <div class="row" style="align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div><b>حماية بيانات المؤسسة</b><div class="sm">إنشاء نسخة احتياطية قابلة للحفظ خارج التطبيق، تشمل السجلات والملفات والأرشيفات.</div></div>
+          <button class="go secondary" id="backupBtn" onclick="exportFullBackup()">تحميل نسخة احتياطية</button>
+        </div>
+        <div id="backupStatus" class="sm" aria-live="polite" style="margin-top:8px">النسخ الاحتياطي يدوي؛ احفظ الملف في مكان آمن.</div>
+      </section>
       <div id="dash"></div>
       <section id="financePanel" class="box" style="margin:14px 0"><h3 class="sectionTitle">المركز المالي</h3><p class="sm">تحليل المقبوضات والمصاريف والديون المسجلة، مع مقارنة شهرية أو سنوية.</p><div class="two" style="align-items:end;flex-wrap:wrap"><div><label class="sm">نوع التقرير</label><select id="finPeriod" onchange="renderFinancialPanel()"><option value="month">شهري</option><option value="year">سنوي</option></select></div><div id="finMonthWrap"><label class="sm">الشهر</label><input id="finMonth" type="month" onchange="renderFinancialPanel()"></div><div id="finYearWrap" hidden><label class="sm">السنة</label><input id="finYear" type="number" min="2020" max="2100" onchange="renderFinancialPanel()"></div><div><button class="go secondary" onclick="printFinancialReport()">طباعة التقرير المالي</button></div></div><div id="finContent"></div></section>
       <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
@@ -425,6 +432,36 @@ $('day').value = today(); $('kd').value = today(); $('sd').value = today();
 $('sy').innerHTML = YEARS.map(y => `<option>${y}</option>`).join('');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fail = e => alert('تعذّر الحفظ: ' + e.message);
+
+async function exportFullBackup(){
+  if(!isAdmin||!auth.currentUser){alert('هذه العملية متاحة للمدير فقط.');return;}
+  const button=$('backupBtn'),status=$('backupStatus');
+  if(button)button.disabled=true;
+  if(status)status.textContent='جارٍ جمع بيانات المؤسسة من Firebase…';
+  try{
+    const names=['users','children','tutoring','attendance','payments','childProfiles','settings','meta','periodHistory','monthlyArchives','staffPayrollSettings','staffAttendance','staffAdvances','staffLeaves','staff'];
+    const backup={application:'Universe Kids',formatVersion:1,exportedAt:new Date().toISOString(),exportedBy:auth.currentUser.email||'admin',collections:{},subcollections:{}};
+    const snapshots=await Promise.all(names.map(name=>db.collection(name).get()));
+    snapshots.forEach((snap,index)=>{backup.collections[names[index]]=snap.docs.map(doc=>({...doc.data(),_id:doc.id}));});
+    const archives=backup.collections.monthlyArchives||[];
+    const nested=await Promise.all(archives.map(async archive=>{
+      const snap=await db.collection('monthlyArchives').doc(archive._id).collection('records').get();
+      return [archive._id,snap.docs.map(doc=>({...doc.data(),_id:doc.id}))];
+    }));
+    nested.forEach(([id,records])=>backup.subcollections['monthlyArchives/'+id+'/records']=records);
+    const json=JSON.stringify(backup,null,2);
+    const blob=new Blob([json],{type:'application/json;charset=utf-8'});
+    const url=URL.createObjectURL(blob),link=document.createElement('a');
+    const stamp=new Date();const date=stamp.getFullYear()+'-'+String(stamp.getMonth()+1).padStart(2,'0')+'-'+String(stamp.getDate()).padStart(2,'0');
+    link.href=url;link.download='Universe-Kids-Backup-'+date+'.json';document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);
+    const count=Object.values(backup.collections).reduce((n,rows)=>n+rows.length,0)+nested.reduce((n,item)=>n+item[1].length,0);
+    if(status)status.textContent='اكتملت النسخة الاحتياطية بنجاح: '+count+' سجل. احتفظ بالملف في مكان آمن.';
+  }catch(error){
+    console.error('Universe Kids backup error:',error);
+    if(status)status.textContent='تعذر إنشاء النسخة الاحتياطية: '+(error&&error.message?error.message:'خطأ غير معروف')+'. لم يتم تغيير أي بيانات.';
+    alert('فشل إنشاء النسخة الاحتياطية. تحقق من اتصال الإنترنت وصلاحيات Firebase.');
+  }finally{if(button)button.disabled=false;}
+}
 
 function doLogin() {
   $('err').textContent = '';
