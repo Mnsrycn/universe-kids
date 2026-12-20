@@ -791,11 +791,12 @@ async function payStaffSalary(id){
  if(!isAdmin)return;const x=staffMembers.find(v=>v.id===id);if(!x)return;
  const date=today(),amount=Number(x.fixedSalary)||0;if(amount<=0){alert('حدد الراتب الشهري أولاً.');return;}
  if(!confirm('تأكيد تسجيل دفع راتب '+x.name+' بمبلغ '+fmt(amount)+' د.ج؟'))return;
+ const w=window.open('','_blank');
  try{
   const record={type:'expense',cat:'أجور',name:'راتب '+x.name,staffId:x.id,staffName:x.name,staffRole:x.role,date,amount,expiryDate:addDaysISO(date,30),salaryPeriodDays:30,fixedSalary:amount,paymentSource:'staffPayroll'};
   await db.collection('meta').add(record);
-  const w=window.open('','_blank');if(w){w.document.write(salaryReceiptHtml(x,record));w.document.close();w.focus();setTimeout(()=>w.print(),300);}
- }catch(e){fail(e);}
+  if(w){w.document.write(salaryReceiptHtml(x,record));w.document.close();w.focus();setTimeout(()=>w.print(),300);}
+ }catch(e){if(w)w.close();fail(e);}
 }
 function salaryReceiptHtml(x,p){
  const logo=location.origin+location.pathname.replace(/[^/]*$/,'')+'logo.svg';
@@ -806,7 +807,7 @@ function renderStaffPayroll(){
  const active=staffMembers.filter(x=>x.active!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
  const rows=active.map(x=>{
   const history=expenses.filter(e=>e.staffId===x.id||(!e.staffId&&e.cat==='أجور'&&e.staffName===x.name&&e.staffRole===x.role)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const last=history[0],due=last?addDaysISO(last.date,30):'',remaining=last?Math.ceil((new Date(due+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000):null;
+  const last=history[0],due=last?(last.expiryDate||addDaysISO(last.date,30)):'',remaining=last?Math.ceil((new Date(due+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000):null;
   const status=!last?'لم يُسجل دفع':remaining<0?'متأخر':remaining===0?'ينتهي اليوم':'ساري';
   return '<div class="box"><div class="row" style="justify-content:space-between;gap:8px"><b>'+esc(x.name)+'</b><span class="sm">'+esc(x.role)+'</span></div><div class="sm">الهاتف: '+esc(x.phone||'—')+' · تاريخ التوظيف: '+esc(x.hireDate||'—')+'</div><div class="financeLine row"><span>الراتب الثابت</span><b>'+fmt(x.fixedSalary)+' د.ج</b></div><div class="financeLine row"><span>آخر دفع</span><b>'+(last?esc(last.date)+' · '+fmt(last.amount)+' د.ج':'—')+'</b></div><div class="financeLine row"><span>نهاية فترة 30 يوماً</span><b class="'+(remaining!==null&&remaining<0?'danger':'')+'">'+(due||'—')+' · '+status+'</b></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="go" onclick="payStaffSalary(\''+x.id+'\')">تسجيل دفع الراتب</button><button class="go secondary" onclick="editStaff(\''+x.id+'\')">تعديل الملف</button><button class="lnk" onclick="toggleStaffActive(\''+x.id+'\',true)">إيقاف الموظفة</button></div><details><summary>سجل الدفعات ('+history.length+')</summary>'+(history.map(p=>'<div class="financeLine row"><span>'+esc(p.date)+' · '+fmt(p.amount)+' د.ج</span><button class="lnk" onclick="printExistingSalary(\''+p.id+'\')">طباعة الوصل</button></div>').join('')||'<p class="sm">لا توجد دفعات.</p>')+'</details></div>';
  }).join('');
