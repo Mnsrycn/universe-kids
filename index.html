@@ -575,7 +575,36 @@ nav button.on .navico{background:#d9f1eb}
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth(), db = firebase.firestore();
 const parentPortalToken = new URLSearchParams(location.search).get('parent') || '';
+
 const $ = id => document.getElementById(id);
+
+// نافذة مستند داخل التطبيق: تعمل في WebView وتوفر رجوعاً وطباعة أصلية على Android.
+(function installInAppDocumentWindow(){
+ const nativeOpen=window.open.bind(window);
+ window.open=function(url,name,features){
+  if(window.AndroidPrint && (!url || url==='about:blank') && (!name || name==='_blank')){
+   const old=document.getElementById('ukDocFrameHost');if(old)old.remove();
+   const host=document.createElement('div');host.id='ukDocFrameHost';
+   host.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#fff;display:flex;flex-direction:column';
+   const bar=document.createElement('div');bar.style.cssText='height:54px;flex:none;display:flex;gap:8px;align-items:center;padding:7px 12px;background:#253263;color:white;font: bold 14px Tahoma,Arial;box-sizing:border-box';
+   const back=document.createElement('button');back.textContent='رجوع إلى Universe Kids';back.style.cssText='border:0;border-radius:9px;padding:10px 14px;background:#fff;color:#253263;font-weight:bold';
+   const print=document.createElement('button');print.textContent='طباعة';print.style.cssText='border:0;border-radius:9px;padding:10px 18px;background:#ffdf55;color:#253263;font-weight:bold';
+   const frame=document.createElement('iframe');frame.title='مستند Universe Kids';frame.style.cssText='border:0;width:100%;flex:1;background:white';
+   host.append(bar,frame);document.body.appendChild(host);
+   back.onclick=()=>host.remove();
+   const docWindow=frame.contentWindow;
+   docWindow.close=()=>host.remove();
+   docWindow.focus=()=>{};
+   docWindow.print=()=>{try{window.AndroidPrint.printPage();}catch(e){alert('تعذرت الطباعة. حاول مجدداً.');}};
+   print.onclick=()=>docWindow.print();
+   const style=document.createElement('style');style.id='ukDocPrintStyle';
+   style.textContent='@media print{body>*:not(#ukDocFrameHost){display:none!important}#ukDocFrameHost{position:static!important;display:block!important;height:auto!important}#ukDocFrameHost>div{display:none!important}#ukDocFrameHost iframe{display:block!important;width:100%!important;height:100vh!important;border:0!important}}';
+   document.head.appendChild(style);
+   return docWindow;
+  }
+  return nativeOpen(url,name,features);
+ };
+})();
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
