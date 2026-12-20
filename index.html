@@ -150,7 +150,7 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
     </section>
     <section id="v6" hidden>
       <h2 class="sectionTitle">المصاريف</h2>
-      <div class="box"><label>تاريخ المصروف</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
+      <div class="box"><label>تاريخ الدفع</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat" onchange="toggleSalaryFields()"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><div id="salaryFields"><label>اسم الموظفة / المعلمة</label><input id="salaryStaff" placeholder="اسم المربية أو المعلمة"><label>الصفة</label><select id="salaryRole"><option>مربية الرضع</option><option>مربية التمهيدي</option><option>مربية التحضيري</option><option>معلمة دروس الدعم</option><option>موظفة أخرى</option></select><p class="sm">تنتهي فترة الراتب بعد 30 يوماً من تاريخ الدفع، وسيظهر تذكير عند اقتراب موعده.</p></div><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
       <label>الشهر</label><input id="exMonth" type="month" onchange="renderExpenses()"><div id="expenseList"></div>
     </section>
     <div class="seg" id="modeSeg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
@@ -757,15 +757,21 @@ function renderTasks(){
 }
 $('taskForm').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin)return;const name=$('taskText').value.trim(),date=$('taskDate').value;if(!name)return;try{await db.collection('meta').add({type:'adminTask',name,date,done:false});$('taskText').value='';$('taskDate').value='';}catch(err){fail(err);}});
 $('taskList').addEventListener('click',async e=>{const b=e.target.closest('button[data-task]');if(!b||!isAdmin)return;const t=tasks.find(x=>x.id===b.dataset.task);if(!t)return;try{const ref=db.collection('meta').doc(t.id);if(b.dataset.action==='toggle')await ref.update({done:!t.done});else if(confirm('حذف المهمة؟'))await ref.delete();}catch(err){fail(err);}});
+function toggleSalaryFields(){const el=$('salaryFields');if(el)el.hidden=$('exCat').value!=='أجور';}
 function renderExpenses(){
- if(!isAdmin)return; if(!$('exMonth').value)$('exMonth').value=today().slice(0,7);
+ if(!isAdmin)return; if(!$('exMonth').value)$('exMonth').value=today().slice(0,7); toggleSalaryFields();
  const rows=expenses.filter(e=>(e.date||'').slice(0,7)===$('exMonth').value).sort((a,b)=>b.date.localeCompare(a.date));
- $('expenseList').innerHTML=`<div class="box"><b>إجمالي الشهر: ${fmt(rows.reduce((a,e)=>a+(+e.amount||0),0))}</b>${rows.map(e=>`<div class="financeLine row"><span>${esc(e.name)}<br><small>${esc(e.cat)} · ${esc(e.date)} · ${fmt(e.amount)}</small></span><button class="lnk" onclick="removeExpense('${e.id}')">حذف</button></div>`).join('')||'<p class="sm">لا توجد مصاريف مسجلة.</p>'}</div>`;
+ const salary=expenses.filter(e=>e.cat==='أجور'&&e.expiryDate).sort((a,b)=>a.expiryDate.localeCompare(b.expiryDate));
+ const due=salary.filter(e=>e.expiryDate<=addDaysISO(today(),7));
+ const reminder=due.length?'<div class="box"><b>تذكير الرواتب — مستحقة خلال 7 أيام أو متأخرة</b>'+due.map(e=>'<div class="financeLine row"><span>'+esc(e.staffName||e.name)+' · '+esc(e.staffRole||'')+'<small class="sm" style="display:block">تاريخ الدفع '+esc(e.date)+' · نهاية الفترة '+esc(e.expiryDate)+'</small></span><b class="danger">'+(e.expiryDate<today()?'متأخر':'قريباً')+'</b></div>').join('')+'</div>':'';
+ const salaryRows=salary.map(e=>'<div class="financeLine row"><span>'+esc(e.staffName||e.name)+' · '+esc(e.staffRole||'')+'<small class="sm" style="display:block">دفع '+esc(e.date)+' · ينتهي '+esc(e.expiryDate)+' · '+fmt(e.amount)+'</small></span><b class="'+(e.expiryDate<today()?'danger':'')+'">'+(e.expiryDate<today()?'انتهت الفترة':e.expiryDate===today()?'ينتهي اليوم':'ساري')+'</b></div>').join('')||'<p class="sm">لا توجد رواتب مسجلة بعد.</p>';
+ $('expenseList').innerHTML=reminder+'<div class="box"><b>إجمالي مصاريف الشهر: '+fmt(rows.reduce((a,e)=>a+(+e.amount||0),0))+'</b>'+rows.map(e=>'<div class="financeLine row"><span>'+esc(e.name)+(e.staffName?' · '+esc(e.staffName):'')+'<br><small>'+esc(e.cat)+' · '+esc(e.date)+' · '+fmt(e.amount)+(e.expiryDate?' · نهاية الراتب '+esc(e.expiryDate):'')+'</small></span><button class="lnk" onclick="removeExpense(\''+e.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد مصاريف مسجلة.</p></div><div class="box"><h3 class="sectionTitle">سجل الرواتب ومواعيد انتهائها</h3>'+salaryRows+'</div>';
 }
 async function addExpense(){
  if(!isAdmin)return; const name=$('exName').value.trim(),date=$('exDate').value||today(),amount=Number($('exAmount').value),cat=$('exCat').value;
- if(!name||!date||!Number.isFinite(amount)||amount<=0){alert('أدخل البيان والتاريخ والمبلغ الصحيح.');return;}
- try{await db.collection('meta').add({type:'expense',name,date,amount,cat});$('exName').value='';$('exAmount').value='';$('exMonth').value=date.slice(0,7);renderExpenses();}catch(e){fail(e);}
+ const isSalary=cat==='أجور',staffName=isSalary?$('salaryStaff').value.trim():'',staffRole=isSalary?$('salaryRole').value:'',expiryDate=isSalary?addDaysISO(date,30):null;
+ if(!name||!date||!Number.isFinite(amount)||amount<=0||(isSalary&&!staffName)){alert(isSalary?'أدخل بيان المصروف واسم الموظفة أو المعلمة والمبلغ الصحيح.':'أدخل البيان والتاريخ والمبلغ الصحيح.');return;}
+ try{const record={type:'expense',name,date,amount,cat};if(isSalary)Object.assign(record,{staffName,staffRole,expiryDate,salaryPeriodDays:30});await db.collection('meta').add(record);$('exName').value='';$('exAmount').value='';$('salaryStaff').value='';$('exMonth').value=date.slice(0,7);renderExpenses();}catch(e){fail(e);}
 }
 function removeExpense(id){if(isAdmin&&confirm('حذف هذا المصروف نهائيًا؟'))db.collection('meta').doc(id).delete().catch(fail);}
 function printDashboard(){
