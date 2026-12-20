@@ -124,7 +124,7 @@ service cloud.firestore {
 
     // بيانات الإدارة تبقى للمدير، مع السماح للسكرتيرة بإدارة جهات استلام الأطفال فقط.
     match /meta/{id} {
-      allow read: if isAdmin() || (isSecretary() && resource.data.type == 'pickupContact');
+      allow read: if isAdmin() || (isSecretary() && resource.data.type in ['pickupContact','staffMember']);
       allow create: if isAdmin() || (isSecretary() && request.resource.data.type == 'pickupContact');
       allow update: if isAdmin() || (isSecretary() && resource.data.type == 'pickupContact' && request.resource.data.type == 'pickupContact' && request.resource.data.childId == resource.data.childId);
       allow delete: if isAdmin() || (isSecretary() && resource.data.type == 'pickupContact');
@@ -157,7 +157,8 @@ service cloud.firestore {
 
     // سجلات حضور الموظفات والإجازات: إدارة المدير فقط.
     match /staffAttendance/{id} {
-      allow read, create, update, delete: if isAdmin();
+      allow read, create, update: if isAdmin() || isSecretary();
+      allow delete: if isAdmin();
     }
 
     match /staffLeaves/{id} {
