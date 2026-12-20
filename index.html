@@ -935,11 +935,45 @@ function feeFor(it) {
 }
 function kpi(label,value){return `<div class="kpi"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`;}
 function renderDashboard(){
- if(!isAdmin)return; const d=dashboardData();
- $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
+ if(!isAdmin)return;
+ const d=dashboardData(),day=today(),activeKids=kids.filter(x=>!x.archived),activeTuts=tuts.filter(x=>!x.archived),activeAll=[...activeKids,...activeTuts];
+ const marked=activeAll.filter(it=>!!att[it.id+'_'+day]).length;
+ const attendanceMissing=Math.max(0,activeAll.length-marked);
+ const overdueTasks=tasks.filter(t=>!t.done&&t.date&&t.date<day);
+ const openTasks=tasks.filter(t=>!t.done);
+ const activeStaff=staffMembers.filter(x=>x.active!==false);
+ const todayStaff=staffAttendance.filter(x=>x.date===day);
+ const staffMissing=Math.max(0,activeStaff.length-todayStaff.length);
+ const staffAbsent=todayStaff.filter(x=>x.status==='absent').length;
+ const staffLate=todayStaff.filter(x=>x.status==='late').length;
+ const openAdvances=staffAdvances.filter(a=>Number(a.remainingAmount)>0);
+ const advanceBalance=openAdvances.reduce((n,a)=>n+(Number(a.remainingAmount)||0),0);
+ const salaryAlerts=activeStaff.map(x=>{
+   const history=expenses.filter(e=>e.cat==='أجور'&&(e.staffId===x.id||(!e.staffId&&e.staffName===x.name&&e.staffRole===x.role))).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+   const last=history[0]; if(!last)return {x,last:null,status:'missing'};
+   const expiry=last.expiryDate||addDaysISO(last.date,30);
+   return {x,last,expiry,status:expiry<day?'late':expiry<=addDaysISO(day,7)?'soon':'ok'};
+ });
+ const salaryDue=salaryAlerts.filter(x=>x.status==='late'||x.status==='soon');
+ const salaryMissing=salaryAlerts.filter(x=>x.status==='missing');
+ const alertCount=attendanceMissing+overdueTasks.length+salaryDue.length+salaryMissing.length+staffMissing+staffAbsent;
+ $('dash').innerHTML=
+   '<div class="box" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h3 class="sectionTitle" style="margin:0">مركز قيادة المؤسسة</h3><div class="sm">نظرة تنفيذية ليوم '+esc(day)+'</div></div><span class="pill">'+alertCount+' نقطة تحتاج متابعة</span></div><div class="actions"><button class="go" onclick="nav(1)">إدارة الحضور</button><button class="go secondary" onclick="nav(3)">تسجيل جديد</button><button class="go secondary" onclick="nav(6)">المصاريف والرواتب</button><button class="go secondary" onclick="nav(7)">إدارة الروضة المتقدمة</button></div></div>'+
+   '<h3 class="sectionTitle">المؤشرات الرئيسية</h3>'+
+   '<div class="kpis">'+kpi('أطفال الروضة النشطون',activeKids.length)+kpi('تلاميذ الدعم النشطون',activeTuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('الديون الحالية التقديرية',fmt(d.owed))+'</div>'+
+   '<div class="box"><h3 class="sectionTitle">مركز التنبيهات والمتابعة</h3><div class="kpis">'+kpi('حضور أطفال غير مسجل',attendanceMissing)+kpi('مهام متأخرة',overdueTasks.length)+kpi('رواتب قريبة أو متأخرة',salaryDue.length)+kpi('ملفات بلا سجل راتب',salaryMissing.length)+kpi('موظفات دون تسجيل حضور',staffMissing)+kpi('غياب الموظفات اليوم',staffAbsent)+'</div>'+
+   (attendanceMissing?'<div class="financeLine row"><span>يوجد أطفال أو تلاميذ لم يسجل حضورهم اليوم.</span><button class="lnk b" onclick="nav(1)">مراجعة الحضور</button></div>':'')+
+   (overdueTasks.length?'<div class="financeLine"><b>مهام إدارية متأخرة</b>'+overdueTasks.slice(0,5).map(t=>'<div class="sm">• '+esc(t.name)+' — '+esc(t.date)+'</div>').join('')+'</div>':'')+
+   (salaryDue.length?'<div class="financeLine"><b>مواعيد الرواتب</b>'+salaryDue.slice(0,6).map(x=>'<div class="sm">'+esc(x.x.name)+' — '+(x.status==='late'?'متأخر منذ '+esc(x.expiry):'ينتهي '+esc(x.expiry))+'</div>').join('')+'</div>':'')+
+   (salaryMissing.length?'<div class="financeLine"><b>موظفات لم يسجل لهن دفع راتب</b><div class="sm">'+salaryMissing.map(x=>esc(x.x.name)).join('، ')+'</div></div>':'')+
+   (staffMissing||staffAbsent||staffLate?'<div class="financeLine row"><span>حضور الموظفات: '+staffMissing+' دون تسجيل · '+staffAbsent+' غياب · '+staffLate+' تأخر</span><button class="lnk b" onclick="nav(6)">فتح الموارد البشرية</button></div>':'')+
+   (!alertCount?'<p class="sm">لا توجد تنبيهات رئيسية وفق السجلات الحالية. أحسنت!</p>':'')+
+   '<div class="sm">التنبيهات مبنية على السجلات المتاحة حاليًا، ولا تُعد إشعارات تلقائية خارج التطبيق.</div></div>'+
+   '<div class="grid2"><div class="box"><h3 class="sectionTitle">الموارد البشرية والسلف</h3><div class="financeLine row"><span>الموظفات النشطات</span><b>'+activeStaff.length+'</b></div><div class="financeLine row"><span>سلف قيد التسديد</span><b>'+openAdvances.length+'</b></div><div class="financeLine row"><span>الرصيد المتبقي للسلف</span><b>'+fmt(advanceBalance)+'</b></div><div class="financeLine row"><span>تأخر الموظفات اليوم</span><b>'+staffLate+'</b></div><button class="go secondary" onclick="nav(6)">إدارة الرواتب والحضور والسلف</button></div>'+
+   '<div class="box"><h3 class="sectionTitle">المهام الإدارية</h3><div class="financeLine row"><span>المهام المفتوحة</span><b>'+openTasks.length+'</b></div><div class="financeLine row"><span>المهام المتأخرة</span><b class="danger">'+overdueTasks.length+'</b></div><div class="sm">'+(openTasks.slice(0,4).map(t=>'• '+esc(t.name)+(t.date?' — '+esc(t.date):'')).join('<br>')||'لا توجد مهام مفتوحة.')+'</div><button class="go secondary" onclick="$(&quot;taskText&quot;).focus();$(&quot;taskForm&quot;).scrollIntoView({behavior:&quot;smooth&quot;,block:&quot;center&quot;})">إضافة / متابعة مهمة</button></div></div>';
  renderInsights(d);
  renderFinancialPanel();
- $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
+ $('dashDetail').innerHTML='<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:'+ (d.all.length?Math.round(100*d.present/d.all.length):0)+'%"></i></div><div class="sm">'+d.present+' حاضر · '+d.absent+' غائب · '+(d.all.length-d.present-d.absent)+' دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة ('+d.due.length+')</b>'+d.due.slice(0,20).map(it=>'<div class="financeLine">'+esc(it.name)+' · '+fmt(feeFor(it))+'</div>').join('')+(d.due.length>20?'<p class="sm">يظهر أول 20 اسماً فقط؛ راجع تبويب الاشتراكات للقائمة الكاملة.</p>':'')+(d.due.length?'':'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>')+'</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. صافي التدفق ليس ربحًا محاسبيًا نهائيًا.</div>';
 }
 function renderFinancialPanel(){
  if(!isAdmin)return;
