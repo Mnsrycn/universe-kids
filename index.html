@@ -612,7 +612,7 @@ const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','ال
 const TC = '#2b2d6e';
 let expenses = [], tasks = [], profiles = {}, staffMembers = [], staffPayrollSettings = {}, staffAttendance = [], staffLeaves = [], staffAdvances = [];
 let attendanceReady = false;
-let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
+let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, paymentTransactions = [], prices = {};
 let userRole = 'none', roleReady = false;
 const isSecretary = () => userRole === 'secretary';
 const canManageRoster = () => isAdmin || isSecretary();
@@ -924,6 +924,7 @@ auth.onAuthStateChanged(async u => {
     unsubs.push(aq.onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); attendanceReady = true; render(); }, fail));
     if (canRecordPayments()) {
       unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
+      unsubs.push(db.collection('paymentTransactions').onSnapshot(s => { paymentTransactions = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
       unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
     }
     if (isAdmin || isSecretary()) {
@@ -1103,14 +1104,14 @@ function savePrices() {
   db.collection('settings').doc('prices').set(o).then(() => alert('تم حفظ الأسعار')).catch(fail);
 }
 function payRow(it) {
-  if (!canRecordPayments()) return '';
-  const p = pays[pkey(it)], total = fee(it), paid = p && typeof p.amount === 'number' ? p.amount : 0;
-  const status = paid >= total && total > 0 ? 'مدفوع' : paid > 0 ? 'مدفوع جزئياً' : 'غير مدفوع';
-  if (!total && !p && mode !== 'k') return '';
-  return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${paid >= total && total > 0 ? 'var(--ok)' : 'var(--bad)'}">${status}</b></span>
-    <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>
-    ${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}
-    ${mode === 'k' ? `<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>` : ''}`;
+ if(!canRecordPayments())return '';const p=pays[pkey(it)],total=Math.max(0,Number(fee(it))||0),paid=totalPaidFor(it),remaining=Math.max(0,total-paid),txs=periodTransactions(it);
+ const status=remaining<=0&&total>0?'مدفوع':paid>0?'مدفوع جزئياً':'غير مدفوع';
+ if(!total&&!p&&mode!=='k')return '';
+ return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0?'disabled':''}>إضافة دفعة</button></div>
+ <div class="sm">المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
+ ${p?`<button class="lnk b" onclick="receipt('${it.id}')">وصل الدفع القديم</button>`:''}
+ ${txs.map(t=>`<div class="row sm"><span>${esc(t.at)} · ${fmt(t.amount)} · ${esc(t.method||'')}</span><button class="lnk b" onclick="installmentReceipt('${t.id}')">طباعة الوصل</button></div>`).join('')}
+ ${mode==='k'?`<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>`:''}`;
 }
 function printChildInvoice(id) {
   if (!canRecordPayments()) return;
@@ -1186,21 +1187,30 @@ function printChildInvoice(id) {
   </article><div class="actions"><button onclick="window.print()">طباعة الفاتورة</button><button onclick="window.close()">إغلاق</button></div></body></html>`);
   w.document.close(); w.focus();
 }
+function periodTransactions(it){return paymentTransactions.filter(p=>p.childId===it.id&&p.start===it.start);}
+function totalPaidFor(it){const legacy=pays[pkey(it)];return Math.max(0,Number(legacy&&legacy.amount)||0)+periodTransactions(it).reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0);}
 function pay(id) {
   if (!canRecordPayments()) return;
-  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id); if (!it) return;
-  const ref = db.collection('payments').doc(pkey(it)), old = pays[pkey(it)];
-  if (old) { if (confirm('إلغاء تسجيل هذا الدفع؟')) ref.delete().catch(fail); return; }
-  const raw = prompt('أدخل المبلغ المقبوض بالدينار الجزائري:', String(fee(it) || 0));
-  if (raw === null) return; const amount = Number(raw);
-  if (!Number.isFinite(amount) || amount <= 0) { alert('أدخل مبلغاً صحيحاً أكبر من صفر.'); return; }
-  const method = prompt('طريقة الدفع (نقداً / تحويل / أخرى):','نقداً'); if (method === null) return;
-  ref.set({ id, start: it.start, amount, at: today(), method: method.trim() || 'غير محدد', recordedBy: auth.currentUser.uid, recordedByEmail: auth.currentUser.email || '' }).catch(fail);
+  const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;
+  const total=Math.max(0,Number(fee(it))||0),paid=totalPaidFor(it),remaining=Math.max(0,total-paid);
+  if(remaining<=0){alert('تم تسديد قيمة هذه الفترة بالكامل.');return;}
+  const raw=prompt('المتبقي '+fmt(remaining)+'\nأدخل مبلغ الدفعة الجديدة بالدينار الجزائري:',String(remaining));
+  if(raw===null)return;const amount=Number(raw);
+  if(!Number.isFinite(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً أكبر من صفر.');return;}
+  if(amount>remaining&&!confirm('المبلغ أكبر من المتبقي. هل تريد تسجيله كدفعة زائدة؟'))return;
+  const method=prompt('طريقة الدفع (نقداً / تحويل / أخرى):','نقداً');if(method===null)return;
+  db.collection('paymentTransactions').add({childId:id,kind:mode==='k'?'children':'tutoring',start:it.start,amount,at:today(),method:method.trim()||'غير محدد',recordedBy:auth.currentUser.uid,recordedByEmail:auth.currentUser.email||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(fail);
+}
+function installmentReceipt(txId){
+ if(!canRecordPayments())return;const p=paymentTransactions.find(x=>x.id===txId);if(!p)return;
+ const it=(p.kind==='children'?kids:tuts).find(x=>x.id===p.childId);if(!it)return;
+ const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لطباعة الوصل.');return;}
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>وصل دفعة</title><style>body{font-family:Tahoma,Arial;padding:35px;color:#203052;max-width:700px;margin:auto}.head{border-bottom:4px solid #e9bd39;padding-bottom:18px}h1{color:#17448c}.box{border:1px solid #dce5f2;border-radius:14px;padding:18px;margin:18px 0}.amount{font-size:30px;color:#16733b;font-weight:bold;text-align:center;padding:18px}button{padding:10px 20px}@media print{button{display:none}}</style></head><body><div class="head"><h1>روضة وأكاديمية النجاح</h1><b>وصل استلام دفعة</b></div><div class="box"><p>الطفل / التلميذ: <b>'+esc(it.name)+'</b></p><p>بداية الفترة: '+esc(p.start)+'</p><p>تاريخ الدفع: '+esc(p.at)+'</p><p>طريقة الدفع: '+esc(p.method||'غير محدد')+'</p><div class="amount">'+fmt(p.amount)+'</div><p>رقم الوصل: UK-P-'+String(txId).slice(0,8).toUpperCase()+'</p></div><p>شكراً لثقتكم بروضة وأكاديمية النجاح.</p><button onclick="window.print()">طباعة الوصل</button></body></html>');w.document.close();w.focus();
 }
 function totals() {
   const L = listNow(false).filter(it => fee(it)); if (!L.length) return '';
-  let tot = 0, got = 0; L.forEach(it => { const f = fee(it); tot += f; if (pays[pkey(it)]) got += typeof pays[pkey(it)].amount === 'number' ? pays[pkey(it)].amount : f; });
-  const un = L.filter(it => !pays[pkey(it)]);
+  let tot = 0, got = 0; L.forEach(it => { const f = fee(it); tot += f; got += totalPaidFor(it); });
+  const un = L.filter(it => Math.max(0,fee(it)-totalPaidFor(it))>0);
   return `<div class="rem" style="background:#eafaf3;border-color:var(--ok)"><b>المتوقع ${fmt(tot)} · المحصّل ${fmt(got)} · المتبقي ${fmt(tot - got)}</b></div>`
     + (un.length ? `<div class="rem" style="background:#fdecef;border-color:var(--bad)"><b>لم يدفعوا (${un.length})</b>${un.map(it => esc(it.name)).join('، ')}</div>` : '');
 }
@@ -1430,10 +1440,10 @@ function dashboardData() {
   const present = all.filter(it => att[it.id+'_'+day] === 'p').length;
   const absent = all.filter(it => att[it.id+'_'+day] === 'a').length;
   const month = day.slice(0,7);
-  const received = Object.values(pays).filter(p => (p.at||'').slice(0,7)===month).reduce((a,p)=>a+(Number(p.amount)||0),0);
+  const received = [...Object.values(pays),...paymentTransactions].filter(p => (p.at||'').slice(0,7)===month).reduce((a,p)=>a+(Number(p.amount)||0),0);
   const spent = expenses.filter(e => (e.date||'').slice(0,7)===month).reduce((a,e)=>a+(Number(e.amount)||0),0);
-  const due = all.filter(it => Math.max(0,feeFor(it)-Math.max(0,Number((pays[pkey(it)]||{}).amount)||0))>0);
-  const owed=due.reduce((sum,it)=>sum+Math.max(0,feeFor(it)-Math.max(0,Number((pays[pkey(it)]||{}).amount)||0)),0);
+  const due = all.filter(it => Math.max(0,feeFor(it)-totalPaidFor(it))>0);
+  const owed=due.reduce((sum,it)=>sum+Math.max(0,feeFor(it)-totalPaidFor(it)),0);
   return {all,present,absent,month,received,spent,due,owed};
 }
 function transportFee(it) { const p=profiles[it.id]||{}; return p.transport==='yes' ? Math.max(0,Number(p.transportPrice)||0) : 0; }
@@ -1444,12 +1454,12 @@ function feeFor(it) {
 function renderSubscriptionFinancePanel(){
  if(!(isAdmin||isSecretary()))return '';
  const day=today(),month=day.slice(0,7),all=[...kids.filter(x=>!x.archived),...tuts.filter(x=>!x.archived)];
- const rows=all.map(it=>{const total=Math.max(0,Number(feeFor(it))||0),payment=pays[pkey(it)]||null,paid=Math.max(0,Number(payment&&payment.amount)||0),balance=Math.max(0,total-paid),nursery=kids.some(k=>k.id===it.id),expiry=nursery?addDaysISO(it.start,30):'';return {it,total,paid,balance,payment,nursery,expiry};});
+ const rows=all.map(it=>{const total=Math.max(0,Number(feeFor(it))||0),payment=pays[pkey(it)]||null,paid=totalPaidFor(it),balance=Math.max(0,total-paid),nursery=kids.some(k=>k.id===it.id),expiry=nursery?addDaysISO(it.start,30):'';return {it,total,paid,balance,payment,nursery,expiry};});
  const outstanding=rows.filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance);
  const nurseryRows=rows.filter(x=>x.nursery),tutRows=rows.filter(x=>!x.nursery);
  const transportTotal=nurseryRows.reduce((n,x)=>n+transportFee(x.it),0);
- const paidToday=Object.values(pays).filter(p=>(p.at||'')===day).reduce((n,p)=>n+(Number(p.amount)||0),0);
- const paidMonth=Object.values(pays).filter(p=>(p.at||'').slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
+ const paidToday=[...Object.values(pays),...paymentTransactions].filter(p=>(p.at||'')===day).reduce((n,p)=>n+(Number(p.amount)||0),0);
+ const paidMonth=[...Object.values(pays),...paymentTransactions].filter(p=>(p.at||'').slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
  const expired=nurseryRows.filter(x=>x.expiry&&day>x.expiry).length;
  const ending=nurseryRows.filter(x=>{const left=Math.round((new Date(x.expiry+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);return left>=0&&left<=7;}).length;
  const table=outstanding.slice(0,12).map(x=>'<div class="financeLine"><div class="row"><b>'+esc(x.it.name)+'</b><strong>'+fmt(x.balance)+'</strong></div><div class="sm">'+(x.nursery?(esc(G[gOf(x.it)].n)+' · نهاية الفترة '+esc(x.expiry)):'دروس الدعم')+' · '+(x.paid>0?'دفع جزئي':'لا يوجد دفع مسجل')+'</div></div>').join('');
