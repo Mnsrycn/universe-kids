@@ -582,14 +582,14 @@ function universeLocalAnswer(question){
       return {p,a,income,count:payments.length,staffP,staffA,staffL,spent};
     };
     const a=monthStats(m1),b=monthStats(m2),delta=(x,y)=>{const d=x-y;return (d>0?'+':'')+money(d);};
-    let out='مقارنة الأداء الشهري\\\\nالفترة الأولى: '+m1+'\\\\nالفترة الثانية: '+m2+'\\\\n\\\\n';
-    out+='الحضور المسجل: '+a.p+' حاضر / '+a.a+' غائب مقابل '+b.p+' حاضر / '+b.a+' غائب.\\\\n';
-    out+='فرق الحضور: '+(a.p-b.p>0?'+':'')+(a.p-b.p)+' حضور، و'+(a.a-b.a>0?'+':'')+(a.a-b.a)+' غياب.\\\\n';
-    out+='المدفوعات المسجلة: '+money(a.income)+' ('+a.count+' دفعة) مقابل '+money(b.income)+' ('+b.count+' دفعة).\\\\n';
+    let out='مقارنة الأداء الشهري\nالفترة الأولى: '+m1+'\nالفترة الثانية: '+m2+'\n\n';
+    out+='الحضور المسجل: '+a.p+' حاضر / '+a.a+' غائب مقابل '+b.p+' حاضر / '+b.a+' غائب.\n';
+    out+='فرق الحضور: '+(a.p-b.p>0?'+':'')+(a.p-b.p)+' حضور، و'+(a.a-b.a>0?'+':'')+(a.a-b.a)+' غياب.\n';
+    out+='المدفوعات المسجلة: '+money(a.income)+' ('+a.count+' دفعة) مقابل '+money(b.income)+' ('+b.count+' دفعة).\n';
     out+='فرق المدفوعات: '+delta(a.income,b.income);
-    if(isAdmin)out+='\\\\nالمصاريف المسجلة: '+money(a.spent)+' مقابل '+money(b.spent)+'\\\\nفرق المصاريف: '+delta(a.spent,b.spent);
-    if(isAdmin||isSecretary())out+='\\\\nحضور الموظفات: '+a.staffP+' حاضر، '+a.staffA+' غائب، '+a.staffL+' متأخر مقابل '+b.staffP+' حاضر، '+b.staffA+' غائب، '+b.staffL+' متأخر.';
-    return out+'\\\\n\\\\nملاحظة: المقارنة تعتمد السجلات المسجلة والمحملة فقط، وقد تتأثر باكتمال تسجيل الحضور والدفع. إذا أردت شهرين محددين اكتب رقميهما بصيغة YYYY-MM.';
+    if(isAdmin)out+='\nالمصاريف المسجلة: '+money(a.spent)+' مقابل '+money(b.spent)+'\nفرق المصاريف: '+delta(a.spent,b.spent);
+    if(isAdmin||isSecretary())out+='\nحضور الموظفات: '+a.staffP+' حاضر، '+a.staffA+' غائب، '+a.staffL+' متأخر مقابل '+b.staffP+' حاضر، '+b.staffA+' غائب، '+b.staffL+' متأخر.';
+    return out+'\n\nملاحظة: المقارنة تعتمد السجلات المسجلة والمحملة فقط، وقد تتأثر باكتمال تسجيل الحضور والدفع. إذا أردت شهرين محددين اكتب رقميهما بصيغة YYYY-MM.';
   }
   if(/ملخص.*(اليوم|المؤسسة)|تقرير.*اليوم|وضع المؤسسة|صورة المؤسسة/.test(q)){
     const expired=activeKids.filter(k=>today()>addDaysISO(k.start,30));
