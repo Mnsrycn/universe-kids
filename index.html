@@ -563,6 +563,50 @@ function universeLocalAnswer(question){
   const staffLate=todayStaff.filter(x=>x.status==='late').length;
   const secretary=isSecretary();
   const money=n=>fmt(n)+' د.ج';
+  // تقارير إدارية محلية مبنية على البيانات المحمّلة وصلاحيات الحساب.
+  const nurserySections=[['inf','الرضّع'],['tam','التمهيدي'],['tah','التحضيري']];
+  if(/ملخص.*(اليوم|المؤسسة)|تقرير.*اليوم|وضع المؤسسة|صورة المؤسسة/.test(q)){
+    const expired=activeKids.filter(k=>today()>addDaysISO(k.start,30));
+    const soon=activeKids.filter(k=>{const d=Math.round((new Date(addDaysISO(k.start,30)+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);return d>=0&&d<=7;});
+    const noPay=activeKids.filter(k=>{const p=pays[pkey(k)];return !p||Number(p.amount)<Number(feeFor(k));});
+    const sections=nurserySections.map(([g,n])=>n+': '+activeKids.filter(k=>k.g===g).length).join(' · ');
+    let out='📊 الملخص الإداري لروضة النجاح — '+day+'\\n\\n';
+    out+='الأطفال النشطون: '+activeKids.length+' ('+sections+')\\n';
+    out+='تلاميذ الدعم النشطون: '+activeTuts.length+'\\n';
+    out+='الحضور اليوم: '+present+' حاضر · '+absent+' غائب · '+unmarked+' دون تسجيل\\n';
+    out+='الاشتراكات: '+expired.length+' منتهٍ · '+soon.length+' ينتهي خلال 7 أيام\\n';
+    out+='ملفات الأطفال التي يظهر لها مبلغ غير مكتمل في سجل الدفع: '+noPay.length+'\\n';
+    out+='المدفوعات المسجلة هذا الشهر: '+money(received);
+    if(isAdmin||isSecretary())out+='\\nالموظفات: '+activeStaff.length+' نشطة · '+staffPresent+' حاضرة · '+staffAbsent+' غائبة · '+staffLate+' متأخرة · '+Math.max(0,activeStaff.length-todayStaff.length)+' دون تسجيل';
+    if(isAdmin){const spent=expenses.filter(e=>(e.date||'').slice(0,7)===month).reduce((n,e)=>n+(Number(e.amount)||0),0);const open=tasks.filter(t=>!t.done).length;out+='\\nمصاريف الشهر المسجلة: '+money(spent)+'\\nالمهام المفتوحة: '+open;}
+    return out+'\\n\\nهذا تقرير للبيانات المحمّلة حالياً؛ راجع الحالات قبل اتخاذ إجراء مالي أو إداري.';
+  }
+  if(/ما أهم|اهم|يحتاج متابعة|تحتاج متابعة|أمور.*متابعة|امور.*متابعة|الأولويات|الاولويات/.test(q)){
+    const expired=activeKids.filter(k=>today()>addDaysISO(k.start,30));
+    const soon=activeKids.filter(k=>{const d=Math.round((new Date(addDaysISO(k.start,30)+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);return d>=0&&d<=7;});
+    const missing=all.filter(x=>x.start&&x.start<=day&&!att[x.id+'_'+day]);
+    const unpaid=activeKids.filter(k=>{const p=pays[pkey(k)];return !p||Number(p.amount)<Number(feeFor(k));});
+    const overdue=isAdmin?tasks.filter(t=>!t.done&&t.date&&t.date<day):[];
+    const items=[];
+    if(expired.length)items.push('اشتراكات منتهية تحتاج مراجعة: '+expired.length);
+    if(soon.length)items.push('اشتراكات تنتهي خلال 7 أيام: '+soon.length);
+    if(missing.length)items.push('سجلات حضور غير مكتملة اليوم: '+missing.length);
+    if(unpaid.length)items.push('ملفات يظهر لها مبلغ غير مكتمل في سجل الدفع: '+unpaid.length);
+    if(overdue.length)items.push('مهام إدارية متأخرة: '+overdue.length);
+    if(isAdmin){const absentStaff=todayStaff.filter(x=>x.status==='absent').length;if(absentStaff)items.push('موظفات مسجلات كغائبات اليوم: '+absentStaff);}
+    return items.length?'أولويات المتابعة المقترحة:\\n- '+items.join('\\n- ')+'\\n\\nهذه مؤشرات للمراجعة وليست إثباتاً بوجود دين أو مخالفة.':'لا تظهر حالياً مؤشرات متابعة ضمن البيانات المحمّلة.';
+  }
+  if(/حلل.*(حضور|غياب)|تحليل.*(حضور|غياب)|الحضور والغياب/.test(q)){
+    const marked=present+absent,rate=marked?Math.round(present/marked*100):0;
+    const groups=nurserySections.map(([g,n])=>{const rows=activeKids.filter(k=>k.g===g);const p=rows.filter(k=>att[k.id+'_'+day]==='p').length;const a=rows.filter(k=>att[k.id+'_'+day]==='a').length;return n+': '+p+' حاضر، '+a+' غائب، '+Math.max(0,rows.length-p-a)+' دون تسجيل';});
+    return 'تحليل الحضور لليوم '+day+':\\n- سجلات الأطفال والتلاميذ: '+present+' حاضر و'+absent+' غائب.\\n- نسبة الحضور من السجلات المسجلة: '+rate+'%.\\n- دون تسجيل: '+unmarked+'.\\n- '+groups.join('\\n- ')+'\\n- دروس الدعم: '+activeTuts.length+' تلميذ نشط.\\nالنسبة محسوبة من الحضور والغياب المسجلين فقط، ولا تشمل غير المسجلين.';
+  }
+  if(/حلل.*(اشتراك|مدفوع|مالي)|تحليل.*(اشتراك|مدفوع)|الاشتراكات والمدفوعات/.test(q)){
+    const expired=activeKids.filter(k=>today()>addDaysISO(k.start,30));
+    const soon=activeKids.filter(k=>{const d=Math.round((new Date(addDaysISO(k.start,30)+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);return d>=0&&d<=7;});
+    const incomplete=activeKids.filter(k=>{const p=pays[pkey(k)];return !p||Number(p.amount)<Number(feeFor(k));});
+    return 'تحليل الاشتراكات والمدفوعات المتاحة:\\n- اشتراكات منتهية: '+expired.length+'\\n- تنتهي خلال 7 أيام: '+soon.length+'\\n- ملفات يظهر لها دفع غير مكتمل أو غير مسجل: '+incomplete.length+'\\n- مجموع المدفوعات المسجلة هذا الشهر: '+money(received)+'\\n\\nتنبيه: عدم وجود سجل دفع لا يثبت عدم الدفع خارج التطبيق، والحساب يعتمد الأسعار الحالية والفترة المسجلة.';
+  }
   const people=universeFindPeople(question);
   if(people.length===1)return universePersonReport(people[0]);
   if(people.length>1)return 'وجدت أكثر من ملف بهذا الاسم أو جزء منه. حدّد الاسم الكامل أو القسم:\n- '+people.slice(0,8).map(x=>x.name+(x._kind==='nursery'?' · روضة':' · دعم')).join('\n- ');
