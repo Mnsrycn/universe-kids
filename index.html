@@ -1166,6 +1166,7 @@ function printChildInvoice(id) {
     .actions button:first-child{background:linear-gradient(100deg,#123b88,#087b9a);font-weight:bold}
     .actions button:last-child{background:#64748b}
     @media(max-width:560px){.meta{grid-template-columns:1fr}.meta .field:nth-child(odd){border-left:0}.balance{grid-template-columns:1fr}.balance div{border-left:0;border-bottom:1px solid #e0e8f4}.docbox{min-width:0}}
+.care-history{margin-top:16px;padding:14px;border:1px solid #dce6f5;border-radius:16px;background:#f8fbff}.care-history-item{padding:12px;margin:10px 0;border:1px solid #e0e8f4;border-radius:12px;background:#fff}.care-history-item p{margin:6px 0;font-size:13px}.care-history-item .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 </style></head><body><article class="invoice">
     <header>${brandMark()}<div class="docbox muted"><b>رقم الفاتورة:</b> ${esc(invoiceNo)}<br><b>تاريخ الإصدار:</b> ${esc(today())}<br><b>الشهر:</b> ${esc(month)}</div></header>
     <div class="invoice-title">★　فاتورة شهرية　▤</div><div class="section-heading">بيانات الطفل وولي الأمر</div><div class="meta">
@@ -1855,7 +1856,7 @@ function openCareLog(id){
  const date=$('day').value||today(),docId=id+'_'+date;
  const fields=[['careMeal','الوجبات والطعام','ماذا تناول الطفل؟ وهل أكمل وجبته؟'],['careSleep','النوم والراحة','مدة النوم أو ملاحظات الراحة'],['careHygiene','النظافة والعناية','ملاحظات النظافة والعناية اليومية'],['careActivities','الأنشطة والتعلم','الرسم واللعب والأنشطة الحركية'],['careNote','ملاحظات المربية','ملاحظة تربوية يومية مختصرة']];
  const fieldHtml=fields.map(x=>'<label>'+x[1]+'<textarea id="'+x[0]+'" placeholder="'+x[2]+'"></textarea></label>').join('');
- $('careBody').innerHTML='<div class="care-head"><h2 style="margin:0">سجل الرعاية اليومية</h2><p style="margin:4px 0 0">'+esc(child.name)+' · '+esc(G[gOf(child)].n)+'</p></div><form id="careForm"><label>تاريخ السجل<input id="careDate" type="date" value="'+esc(date)+'" max="'+today()+'" onchange="loadCareLogForDate()" required></label><div class="care-grid">'+fieldHtml+'</div><div class="care-draft"><b>رسالة مقترحة لولي الأمر</b><textarea id="careGuardian" placeholder="اكتب رسالة موجزة لمشاركتها مع الولي"></textarea><small>تُحفظ كمسودة فقط؛ لا تُرسل تلقائياً.</small></div><p id="careStatus" role="status" class="sm"></p><div class="care-actions"><button class="go" type="submit">حفظ سجل اليوم</button><button class="go secondary" type="button" onclick="copyCareMessage()">نسخ رسالة الولي</button><button class="go secondary" type="button" onclick="$(\'careDlg\').close()">إغلاق</button></div></form>';
+ $('careBody').innerHTML='<div class="care-head"><h2 style="margin:0">سجل الرعاية اليومية</h2><p style="margin:4px 0 0">'+esc(child.name)+' · '+esc(G[gOf(child)].n)+'</p></div><form id="careForm"><label>تاريخ السجل<input id="careDate" type="date" value="'+esc(date)+'" max="'+today()+'" onchange="loadCareLogForDate()" required></label><div class="care-grid">'+fieldHtml+'</div><div class="care-draft"><b>رسالة مقترحة لولي الأمر</b><textarea id="careGuardian" placeholder="اكتب رسالة موجزة لمشاركتها مع الولي"></textarea><small>تُحفظ كمسودة فقط؛ لا تُرسل تلقائياً.</small></div><p id="careStatus" role="status" class="sm"></p><div class="care-actions"><button class="go" type="submit">حفظ سجل اليوم</button><button class="go secondary" type="button" onclick="loadCareHistory()">عرض السجل السابق</button><button class="go secondary" type="button" onclick="copyCareMessage()">نسخ رسالة الولي</button><button class="go secondary" type="button" onclick="$(\'careDlg\').close()">إغلاق</button></div><div id="careHistory" class="care-history" hidden></div></form>';
  $('careDlg').showModal();
  db.collection('childDailyLogs').doc(docId).get().then(snap=>{
   if(!snap.exists||careChildId!==id||$('careDate').value!==date)return;
@@ -1863,6 +1864,19 @@ function openCareLog(id){
   [['careMeal','meal'],['careSleep','sleep'],['careHygiene','hygiene'],['careActivities','activities'],['careNote','note'],['careGuardian','guardianMessage']].forEach(x=>$(x[0]).value=d[x[1]]||'');
  }).catch(()=>{if($('careStatus'))$('careStatus').textContent='تعذر تحميل سجل هذا اليوم.';});
  $('careForm').addEventListener('submit',saveCareLog);
+}
+function openCareHistoryDate(date){const input=$('careDate');if(!input||!date)return;input.value=date;loadCareLogForDate();const box=$('careHistory');if(box)box.hidden=true;}
+async function loadCareHistory(){
+ const id=careChildId,child=kids.find(x=>x.id===id),box=$('careHistory');
+ if(!id||!child||!box||!(isAdmin||isSecretary()||isNurseryTeacher()))return;
+ box.hidden=false;box.innerHTML='<p class="sm">جارٍ تحميل السجل السابق…</p>';
+ try{
+  const snap=await db.collection('childDailyLogs').where('childId','==',id).where('group','==',gOf(child)).get();
+  const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))).slice(0,30);
+  if(careChildId!==id||!$('careHistory'))return;
+  if(!rows.length){box.innerHTML='<p class="sm">لا توجد سجلات سابقة لهذا الطفل.</p>';return;}
+  box.innerHTML='<h3>آخر '+rows.length+' سجلاً للرعاية</h3>'+rows.map(r=>'<article class="care-history-item"><div class="row"><b>'+esc(r.date||'—')+'</b><button type="button" class="lnk b" onclick="openCareHistoryDate(\''+esc(r.date||'')+'\')">فتح السجل</button></div><p><b>الوجبات:</b> '+esc(r.meal||'—')+'</p><p><b>النوم:</b> '+esc(r.sleep||'—')+'</p><p><b>النظافة:</b> '+esc(r.hygiene||'—')+'</p><p><b>الأنشطة:</b> '+esc(r.activities||'—')+'</p>'+(r.note?'<p><b>ملاحظة المربية:</b> '+esc(r.note)+'</p>':'')+'</article>').join('');
+ }catch(err){box.innerHTML='<p class="danger">تعذر تحميل السجل. تحقق من صلاحيات الحساب والاتصال.</p>';}
 }
 function loadCareLogForDate(){
  const id=careChildId,date=$('careDate').value;if(!id||!date)return;
