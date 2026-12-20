@@ -501,8 +501,8 @@ function renderNotificationCenter(){
  const root=$('notificationCenter');if(!root||!isAdmin)return;const state=alertState();
  const pending=dashboardNotifications.filter(n=>!state[n.id]),done=dashboardNotifications.filter(n=>state[n.id]);
  root.innerHTML='<div class="notification-head"><div><b>مركز الإشعارات</b><div class="sm">غير المعالج: '+pending.length+' · تمت معالجته: '+done.length+'</div></div><span class="pill">'+pending.length+' جديد</span></div>'+
- (pending.length?pending.map(n=>'<div class="notification-row"><div><b>'+esc(n.title)+'</b><div class="sm">'+esc(n.detail)+'</div></div><div class="notification-actions"><button class="lnk b" onclick="openDashboardAlert('+JSON.stringify(n.type)+','+JSON.stringify(n.target)+')">'+esc(n.action)+'</button><button class="lnk" onclick="setAlertHandled('+JSON.stringify(n.id)+',true)">تمت المعالجة ✓</button></div></div>').join(''):'<p class="sm">لا توجد إشعارات غير معالجة.</p>')+
- (done.length?'<details class="sm"><summary>الإشعارات المعالجة ('+done.length+')</summary>'+done.map(n=>'<div class="notification-row"><span>'+esc(n.title)+' · '+esc(n.detail)+'</span><button class="lnk" onclick="setAlertHandled('+JSON.stringify(n.id)+',false)">إعادة</button></div>').join('')+'</details>':'');
+ (pending.length?pending.map(n=>'<div class="notification-row"><div><b>'+esc(n.title)+'</b><div class="sm">'+esc(n.detail)+'</div></div><div class="notification-actions"><button class="lnk b" onclick="openDashboardAlert(\''+n.type+'\',\''+n.target+'\')">'+esc(n.action)+'</button><button class="lnk" onclick="setAlertHandled(\''+n.id+'\',true)">تمت المعالجة ✓</button></div></div>').join(''):'<p class="sm">لا توجد إشعارات غير معالجة.</p>')+
+ (done.length?'<details class="sm"><summary>الإشعارات المعالجة ('+done.length+')</summary>'+done.map(n=>'<div class="notification-row"><span>'+esc(n.title)+' · '+esc(n.detail)+'</span><button class="lnk" onclick="setAlertHandled(\''+n.id+'\',false)">إعادة</button></div>').join('')+'</details>':'');
 }
 function openDashboardAlert(type,id){
  if(!isAdmin||!id)return;
