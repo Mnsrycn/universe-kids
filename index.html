@@ -306,9 +306,9 @@ function nav(n) { view = n; render(); }
 /* ---------- البيانات ---------- */
 const gOf = k => k.g || 'tam';
 const byNum = (a, b) => (a.num || 9999) - (b.num || 9999) || String(a.name).localeCompare(b.name, 'ar');
-function kidsIn(g) { return kids.filter(k => gOf(k) === g).sort(byNum); }
+function kidsIn(g) { return kids.filter(k => !k.archived && gOf(k) === g).sort(byNum); }
 function tutsFiltered() {
-  return tuts.filter(t => (!yf || t.year === yf) && (!sf || t.subject === sf))
+  return tuts.filter(t => !t.archived && (!yf || t.year === yf) && (!sf || t.subject === sf))
     .sort((a, b) => YEARS.indexOf(a.year) - YEARS.indexOf(b.year) || a.subject.localeCompare(b.subject, 'ar') || byNum(a, b));
 }
 function stats(it) {
@@ -321,6 +321,32 @@ function stats(it) {
   }
   return { p, a };
 }
+function addDaysISO(value, days) {
+  const d = new Date(value + 'T12:00:00'); d.setDate(d.getDate()+days);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function twoMonthsLater(value) {
+  const d=new Date(value+'T12:00:00'), day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+2);
+  const last=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(); d.setDate(Math.min(day,last));
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function lastPresentDate(it) {
+  let last=it.start||today();
+  for(const key in att){if(!key.startsWith(it.id+'_'))continue;const date=key.slice(it.id.length+1);if(att[key]==='p'&&date>=last&&date<=today())last=date;}
+  return last;
+}
+const autoArchived=new Set();
+function autoArchiveInactive() {
+  if(!(isAdmin||isSecretary())||!roleReady)return;
+  [...kids,...tuts].forEach(it=>{
+    if(it.archived||autoArchived.has(it.id))return;
+    const last=lastPresentDate(it); if(twoMonthsLater(last)>today())return;
+    autoArchived.add(it.id);
+    const kind=kids.some(k=>k.id===it.id)?'children':'tutoring';
+    db.collection(kind).doc(it.id).update({archived:true,archivedAt:firebase.firestore.FieldValue.serverTimestamp(),archivedReason:'inactive_2_months',lastPresent:last})
+      .catch(e=>{autoArchived.delete(it.id);fail(e);});
+  });
+}
 function listNow(f = true) {
   const l = mode === 'k' ? kidsIn(grp) : tutsFiltered(), q = view === 1 ? $('q').value.trim() : '';
   return f && q ? l.filter(it => it.name.includes(q)) : l;
@@ -332,7 +358,7 @@ function addKid() {
   const name = $('kn').value.trim(); if (!name) return;
   const g = $('kg').value, list = kidsIn(g);
   const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
-  db.collection('children').add({ name, g, num, target: Math.max(1, Math.floor(+$('kt').value || 24)), start: $('kd').value || today(), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked }).catch(fail);
+  db.collection('children').add({ name, g, num, archived:false, target: Math.max(1, Math.floor(+$('kt').value || 24)), start: $('kd').value || today(), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked }).catch(fail);
   $('kn').value = ''; $('kp').value = ''; $('km').checked = false; grp = g;
 }
 function addTut() {
@@ -341,7 +367,7 @@ function addTut() {
   if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
   const list = tuts.filter(t => t.year === year && t.subject === subject);
   const num = Math.max(list.length, ...list.map(t => t.num || 0)) + 1;
-  db.collection('tutoring').add({ name, year, subject, num, target: Math.max(1, Math.floor(+$('st').value || 8)), start: $('sd').value || today(), phone: $('sp').value.trim() }).catch(fail);
+  db.collection('tutoring').add({ name, year, subject, num, archived:false, target: Math.max(1, Math.floor(+$('st').value || 8)), start: $('sd').value || today(), phone: $('sp').value.trim() }).catch(fail);
   $('sn').value = ''; $('sp').value = '';
 }
 const coll = () => mode === 'k' ? 'children' : 'tutoring';
@@ -371,6 +397,8 @@ async function renew(id) {
 }
 function mark(id, st) {
   const it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
+  if(it && mode==='k' && $('day').value>addDaysISO(it.start,30)){alert('انتهت مدة اشتراك الطفل ذات 30 يوماً. جدّد الاشتراك قبل تسجيل حضور جديد.');return;}
+  if(it && mode==='s' && stats(it).p >= (Number(it.target)||8)){alert('أكمل التلميذ 8 حصص. يجب تجديد دورة الدعم قبل تسجيل حصص إضافية.');return;}
   if (!it || !$('day').value || $('day').value < it.start || $('day').value > today()) {
     alert('اختر تاريخًا من بداية الشهر إلى اليوم.'); return;
   }
@@ -554,11 +582,12 @@ function attRow(it, i) {
     <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${it.id}','a')">غائب</button></span></div>`;
 }
 function monthCard(it, i) {
-  const s = stats(it), pct = Math.min(100, Math.round(s.p / it.target * 100)), full = s.p >= it.target;
+  const s = stats(it), target=Math.max(1,Number(it.target)||(mode==='s'?8:24)), pct=Math.min(100,Math.round(s.p/target*100)), full=s.p>=target;
+  const end=mode==='k'?addDaysISO(it.start,30):(full?'اكتملت 8 حصص':'متبقي '+(target-s.p)+' حصص');
   return `<div class="box"><div class="row"><span class="who">${num(it, i)}<span style="min-width:0"><span class="name">${esc(it.name)}</span>${tag(it)}</span></span>
-    ${full ? '<span class="done">اكتمل الشهر</span>' : ''}</div>
+    ${full ? '<span class="done">اكتملت الدورة</span>' : ''}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="row sm"><span>${mode === 'k' ? 'حضور' : 'حصص'} ${s.p} من ${it.target} · غياب ${s.a}</span><span>منذ ${it.start}</span></div>
+    <div class="row sm"><span>${mode === 'k' ? 'حضور' : 'حصص'} ${s.p} من ${target} · غياب ${s.a}</span><span>${mode==='k'?'نهاية الاشتراك: '+end:end}</span></div>
     ${s.a ? `<div class="sm">أيام الغياب: ${absDates(it)}</div>` : ''}
     ${canRecordPayments() ? payRow(it) : ''}
     ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
@@ -576,6 +605,7 @@ function renderList(fn) {
 
 function render() {
   if ($('app').hidden) return;
+  autoArchiveInactive();
   if (!roleReady) return;
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
   $('n8').hidden = !isSecretary(); $('n8').classList.toggle('on',view===8); $('v8').hidden = view !== 8;
