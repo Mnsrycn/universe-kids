@@ -281,6 +281,7 @@ auth.onAuthStateChanged(async u => {
     if (isAdmin || isSecretary()) {
       unsubs.push(db.collection('childProfiles').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.id] = {id:d.id,childId:d.id,...d.data()}); render(); }, fail));
     }
+    if (isSecretary()) unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
     if (isAdmin) {
       initExtras();
       unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { s.docs.forEach(d => { const old=d.data(); if (!profiles[old.childId]) profiles[old.childId] = {id:d.id,...old}; }); }, fail));
@@ -648,13 +649,15 @@ const profileFields = [
 ];
 function previousMonthKey(){const n=new Date(),d=new Date(n.getFullYear(),n.getMonth()-1,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 function monthlyChildRows(month){
- const parts=month.split('-').map(Number),first=new Date(parts[0],parts[1]-1,1),last=new Date(parts[0],parts[1],0),end=last.getFullYear()+'-'+String(last.getMonth()+1).padStart(2,'0')+'-'+String(last.getDate()).padStart(2,'0');
- return kids.filter(k=>(k.start||'').slice(0,10)<=end).map(k=>{
-  const startText=(k.start||'').slice(0,10),start=startText>first.getFullYear()+'-'+String(first.getMonth()+1).padStart(2,'0')+'-01'?new Date(startText+'T12:00:00'):first;
+ const parts=month.split('-').map(Number),first=new Date(parts[0],parts[1]-1,1),last=new Date(parts[0],parts[1],0);
+ const dateOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),firstText=dateOf(first),lastText=dateOf(last);
+ return kids.map(k=>{
+  const periods=historyRows.filter(x=>x.childId===k.id&&x.kind==='children').map(x=>({start:x.start,end:x.end||'9999-12-31'}));
+  if(k.start)periods.push({start:k.start,end:'9999-12-31'});
   let present=0,absent=0,unmarked=0,days=0;
-  for(let d=new Date(start.getFullYear(),start.getMonth(),start.getDate());d<=last;d.setDate(d.getDate()+1)){if(d.getDay()===5||d.getDay()===6)continue;const date=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),s=att[k.id+'_'+date];days++;if(s==='p')present++;else if(s==='a')absent++;else unmarked++;}
+  for(let d=new Date(first.getFullYear(),first.getMonth(),1);d<=last;d.setDate(d.getDate()+1)){if(d.getDay()===5||d.getDay()===6)continue;const date=dateOf(d),active=periods.some(p=>(p.start||'0000-01-01')<=date&&date<(p.end||'9999-12-31'));if(!active)continue;const s=att[k.id+'_'+date];days++;if(s==='p')present++;else if(s==='a')absent++;else unmarked++;}
   return {kid:k,present,absent,unmarked,days};
- });
+ }).filter(x=>x.days>0);
 }
 function renderMonthlyReminder(){const box=$('monthlyReminder');if(!box)return;if(!(isAdmin||isSecretary())||!kids.length){box.hidden=true;return;}const m=previousMonthKey(),rows=monthlyChildRows(m);box.hidden=!rows.length;$('monthlyReminderText').textContent='شهر '+m+' انتهى. '+rows.length+' طفل في التقرير، و'+rows.filter(x=>x.unmarked>0).length+' طفل لديهم أيام دون تسجيل.';}
 function openMonthlyReport(){if(!(isAdmin||isSecretary()))return;const m=previousMonthKey(),rows=monthlyChildRows(m);let html='<h2>تقرير نهاية الشهر — '+esc(m)+'</h2><p class="sm">تُحتسب أيام العمل من الأحد إلى الخميس. الأيام غير المسجلة ليست غياباً.</p>';rows.forEach(x=>{html+='<div class="box"><div class="row"><b>'+esc(x.kid.name)+'</b><span class="pill">'+esc(G[gOf(x.kid)].n)+'</span></div><div class="kpis">'+kpi('حاضر',x.present)+kpi('غائب',x.absent)+kpi('دون تسجيل',x.unmarked)+kpi('أيام الدوام',x.days)+'</div><p class="'+(x.unmarked?'danger':'positive')+'">'+(x.unmarked?'توجد أيام لم يُسجل فيها الحضور أو الغياب.':'تم تسجيل جميع أيام الدوام.')+'</p></div>';});$('monthReportBody').innerHTML=html||'<p class="empty">لا توجد بيانات لهذا الشهر.</p>';$('monthReportDlg').showModal();}
