@@ -163,6 +163,33 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
         <div class="row" style="gap:8px"><button class="go" onclick="saveStaff()">حفظ ملف الموظفة</button><button class="go secondary" onclick="resetStaffForm()">تفريغ</button></div>
       </div>
       <div id="staffPayrollList"></div>
+      <section class="box" id="staffHrPanel" style="margin-top:16px">
+        <h3 class="sectionTitle">الحضور والإجازات للموظفات</h3>
+        <p class="sm">سجل يومي موحد، مع متابعة التأخر والغياب والإجازات والتقارير الشهرية. لا يخصم النظام من الراتب تلقائياً؛ تبقى التسوية بقرار الإدارة.</p>
+        <div class="profile-grid">
+          <label>الموظفة<select id="hrStaff"></select></label>
+          <label>التاريخ<input id="hrDate" type="date"></label>
+          <label>الحالة<select id="hrStatus"><option value="present">حاضرة</option><option value="late">متأخرة</option><option value="absent">غائبة</option><option value="leave">إجازة</option></select></label>
+          <label id="hrTimeWrap">وقت الحضور<input id="hrTime" type="time"></label>
+        </div>
+        <label>ملاحظة / سبب الغياب أو التأخر</label><input id="hrNote" maxlength="300" placeholder="مثال: تأخر بسبب ظرف طارئ">
+        <button class="go" onclick="saveStaffAttendance()">حفظ سجل اليوم</button>
+        <div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div>
+        <h3 class="sectionTitle">تسجيل إجازة</h3>
+        <div class="profile-grid">
+          <label>الموظفة<select id="leaveStaff"></select></label>
+          <label>نوع الإجازة<select id="leaveType"><option>سنوية</option><option>مرضية</option><option>طارئة</option><option>بدون أجر</option><option>أخرى</option></select></label>
+          <label>من تاريخ<input id="leaveStart" type="date"></label>
+          <label>إلى تاريخ<input id="leaveEnd" type="date"></label>
+        </div>
+        <label>سبب / ملاحظات الإجازة</label><input id="leaveReason" maxlength="300" placeholder="اختياري">
+        <button class="go secondary" onclick="saveStaffLeave()">حفظ الإجازة</button>
+        <div id="staffLeaveList"></div>
+        <div class="divider" style="height:1px;background:var(--line);margin:18px 0"></div>
+        <div class="row" style="flex-wrap:wrap"><h3 class="sectionTitle">التقرير الشهري للموظفات</h3><input id="hrMonth" type="month" style="max-width:190px" onchange="renderStaffHR()"></div>
+        <div id="staffHRReport"></div>
+        <button class="go secondary" onclick="printStaffHRReport()">طباعة التقرير الشهري / PDF</button>
+      </section>
     </section>
     <div class="seg" id="modeSeg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
     <div id="flt"></div>
@@ -231,7 +258,7 @@ const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
-let expenses = [], tasks = [], profiles = {}, staffMembers = [];
+let expenses = [], tasks = [], profiles = {}, staffMembers = [], staffAttendance = [], staffLeaves = [];
 let attendanceReady = false;
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 let userRole = 'none', roleReady = false;
@@ -302,6 +329,8 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
       unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
       unsubs.push(db.collection('meta').where('type','==','staffMember').onSnapshot(s => { staffMembers = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6) renderExpenses(); }, fail));
+      unsubs.push(db.collection('staffAttendance').onSnapshot(s => { staffAttendance = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6) renderStaffHR(); }, fail));
+      unsubs.push(db.collection('staffLeaves').onSnapshot(s => { staffLeaves = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6) renderStaffHR(); }, fail));
       unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
     }
     render();
@@ -801,6 +830,38 @@ async function payStaffSalary(id){
 function salaryReceiptHtml(x,p){
  const logo=location.origin+location.pathname.replace(/[^/]*$/,'')+'logo.svg';
  return '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل استلام راتب</title><style>body{font-family:Tahoma,Arial;padding:32px;color:#222}main{max-width:680px;margin:auto;border:1px solid #ddd;border-radius:16px;padding:28px}header{text-align:center;border-bottom:2px solid #2b2d6e;padding-bottom:16px}img{width:75px;height:75px}h2{color:#2b2d6e}table{width:100%;border-collapse:collapse;margin:22px 0}td{padding:12px;border-bottom:1px solid #ddd}.amount{font-size:22px;font-weight:bold;color:#167a55}.sign{display:flex;justify-content:space-between;margin-top:55px}</style><main><header><img src="'+logo+'"><h2>روضة وأكاديمية النجاح</h2><b>وصل استلام راتب</b></header><table><tr><td>اسم الموظفة</td><td>'+esc(x.name)+'</td></tr><tr><td>الوظيفة</td><td>'+esc(x.role)+'</td></tr><tr><td>تاريخ الدفع</td><td>'+esc(p.date)+'</td></tr><tr><td>المبلغ المدفوع</td><td class="amount">'+fmt(p.amount)+' د.ج</td></tr><tr><td>يغطي فترة 30 يوماً حتى</td><td>'+esc(p.expiryDate)+'</td></tr></table><p>أقرّ باستلام مبلغ الراتب المذكور أعلاه.</p><div class="sign"><span>إمضاء الموظفة: ................</span><span>إمضاء الإدارة: ................</span></div></main></html>';
+}
+function staffAttendanceKey(staffId,date){return staffId+'_'+date;}
+function renderStaffHR(){
+ if(!isAdmin)return;
+ const active=staffMembers.filter(x=>x.active!==false).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+ ['hrStaff','leaveStaff'].forEach(id=>{const el=$(id);if(!el)return;const old=el.value;el.innerHTML=active.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' — '+esc(x.role)+'</option>').join('')||'<option value="">لا توجد موظفات نشطات</option>';if(active.some(x=>x.id===old))el.value=old;});
+ if(!$('hrDate').value)$('hrDate').value=today();
+ if(!$('hrMonth').value)$('hrMonth').value=today().slice(0,7);
+ const month=$('hrMonth').value,rows=staffAttendance.filter(x=>(x.date||'').slice(0,7)===month);
+ const count=(id,status)=>rows.filter(x=>x.staffId===id&&x.status===status).length;
+ $('staffHRReport').innerHTML=active.map(x=>'<div class="box"><div class="row"><b>'+esc(x.name)+'</b><span class="sm">'+esc(x.role)+'</span></div><div class="kpis"><div class="kpi"><strong>'+count(x.id,'present')+'</strong><small>حضور</small></div><div class="kpi"><strong>'+count(x.id,'late')+'</strong><small>تأخر</small></div><div class="kpi"><strong>'+count(x.id,'absent')+'</strong><small>غياب</small></div><div class="kpi"><strong>'+count(x.id,'leave')+'</strong><small>إجازة مسجلة</small></div></div><details><summary>تفاصيل الشهر</summary>'+(rows.filter(r=>r.staffId===x.id).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>'<div class="financeLine row"><span>'+esc(r.date)+' · '+({present:'حاضرة',late:'متأخرة',absent:'غائبة',leave:'إجازة'}[r.status]||r.status)+(r.checkIn?' · '+esc(r.checkIn):'')+(r.note?' · '+esc(r.note):'')+'</span><button class="lnk" onclick="deleteStaffAttendance(\''+r.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد سجلات.</p>')+'</details></div>').join('')||'<p class="empty">أضف ملفات الموظفات أولاً لبدء تسجيل الحضور.</p>';
+ const leaves=staffLeaves.filter(x=>x.end>=today()).sort((a,b)=>a.start.localeCompare(b.start));
+ $('staffLeaveList').innerHTML='<h4>الإجازات القادمة والحالية</h4>'+(leaves.map(x=>'<div class="financeLine row"><span><b>'+esc(x.staffName)+'</b> · '+esc(x.type)+'<small class="sm" style="display:block">'+esc(x.start)+' إلى '+esc(x.end)+(x.reason?' · '+esc(x.reason):'')+'</small></span><button class="lnk" onclick="deleteStaffLeave(\''+x.id+'\')">حذف</button></div>').join('')||'<p class="sm">لا توجد إجازات حالية أو قادمة.</p>');
+}
+async function saveStaffAttendance(){
+ if(!isAdmin)return;const staffId=$('hrStaff').value,x=staffMembers.find(v=>v.id===staffId),date=$('hrDate').value,status=$('hrStatus').value,checkIn=$('hrTime').value,note=$('hrNote').value.trim();
+ if(!x||!date||date>today()){alert('اختر موظفة وتاريخاً صحيحاً لا يتجاوز اليوم.');return;}
+ const id=staffAttendanceKey(staffId,date);
+ try{await db.collection('staffAttendance').doc(id).set({staffId,staffName:x.name,staffRole:x.role,date,status,checkIn:status==='late'||status==='present'?checkIn:'',note,updatedAt:today()},{merge:true});$('hrNote').value='';alert('تم حفظ سجل الحضور.');}catch(e){fail(e);}
+}
+async function saveStaffLeave(){
+ if(!isAdmin)return;const staffId=$('leaveStaff').value,x=staffMembers.find(v=>v.id===staffId),start=$('leaveStart').value,end=$('leaveEnd').value,type=$('leaveType').value,reason=$('leaveReason').value.trim();
+ if(!x||!start||!end||end<start){alert('تحقق من الموظفة وتاريخ بداية ونهاية الإجازة.');return;}
+ try{await db.collection('staffLeaves').add({staffId,staffName:x.name,staffRole:x.role,start,end,type,reason,createdAt:today()});$('leaveReason').value='';alert('تم تسجيل الإجازة.');}catch(e){fail(e);}
+}
+async function deleteStaffAttendance(id){if(isAdmin&&confirm('حذف سجل الحضور هذا؟'))try{await db.collection('staffAttendance').doc(id).delete();}catch(e){fail(e);}}
+async function deleteStaffLeave(id){if(isAdmin&&confirm('حذف سجل الإجازة هذا؟'))try{await db.collection('staffLeaves').doc(id).delete();}catch(e){fail(e);}}
+function printStaffHRReport(){
+ if(!isAdmin)return;const month=$('hrMonth').value||today().slice(0,7),active=staffMembers.filter(x=>x.active!==false),rows=staffAttendance.filter(x=>(x.date||'').slice(0,7)===month);let body='';
+ active.forEach(x=>{const mine=rows.filter(r=>r.staffId===x.id),n=s=>mine.filter(r=>r.status===s).length;body+='<tr><td>'+esc(x.name)+'</td><td>'+esc(x.role)+'</td><td>'+n('present')+'</td><td>'+n('late')+'</td><td>'+n('absent')+'</td><td>'+n('leave')+'</td></tr>';});
+ const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة لطباعة التقرير.');return;}
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير الموظفات</title><style>body{font-family:Tahoma,Arial;padding:28px;color:#253263}h2{color:#253263}table{width:100%;border-collapse:collapse;margin-top:20px}td,th{border:1px solid #ccd3df;padding:10px;text-align:center}</style><h2>روضة وأكاديمية النجاح — تقرير الموارد البشرية</h2><p>الشهر: '+esc(month)+'</p><table><tr><th>الموظفة</th><th>الوظيفة</th><th>حضور</th><th>تأخر</th><th>غياب</th><th>إجازة</th></tr>'+body+'</table></html>');w.document.close();w.focus();w.print();
 }
 function renderStaffPayroll(){
  const root=$('staffPayrollList');if(!root)return;
