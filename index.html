@@ -102,6 +102,7 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
 }
 @media(max-width:600px){main{padding:14px 10px 90px}header{padding:10px 12px;min-height:64px}header svg{width:42px;height:42px}header b{font-size:19px}.box{padding:11px}.pa button{padding:6px 8px}.kpi{padding:11px}.kpi strong{font-size:19px}nav button{flex-direction:column;font-size:11px;gap:2px}.navico{font-size:19px}.row{flex-wrap:wrap}}
 
+.care-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.care-grid label{display:block}.care-grid textarea{width:100%;min-height:76px;margin:5px 0 10px;padding:10px;border:1px solid #d9e2ee;border-radius:12px;font:inherit}.care-head{padding:15px;border-radius:16px;background:linear-gradient(120deg,#eef8f7,#f3f5ff);margin-bottom:12px}.care-draft{background:#fff9e8;border:1px solid #f0d78a;border-radius:13px;padding:12px;margin:10px 0}.care-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.care-actions button{flex:1}
 #profileDlg{width:min(760px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:22px;padding:20px;color:#253263;background:white}#profileDlg::backdrop{background:#15203b88}.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.profile-grid label{display:block;font-size:13px;color:#454d68}.profile-grid input,.profile-grid textarea{width:100%;box-sizing:border-box;margin:4px 0 8px}.profile-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.profile-tabs button{border:0;border-radius:12px;padding:9px;background:#e8e9f5;color:#253263}.profile-tabs button.active{background:#253263;color:white}.profile-head{background:#eef8f7;border-radius:16px;padding:14px}.profile-pane[hidden]{display:none!important}.profile-pane textarea{min-height:80px}.profile-stat{padding:10px;background:#f1f3fa;border-radius:12px}.profile-stat strong{display:block;font-size:20px}.profile-label{font-weight:bold;margin:12px 0 6px}.profile-note{font-size:12px;color:#596278}
 #extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
 .brand-icon img{width:76px;height:76px;display:block;object-fit:contain;filter:drop-shadow(0 5px 8px #25326318)}.brand strong{font-family:Tahoma,Arial,sans-serif;font-size:22px;letter-spacing:.1px}.brand small{font-size:12px;letter-spacing:.2px;color:#168d87!important;font-weight:700}
@@ -582,6 +583,7 @@ nav button.on .navico{background:#d9f1eb}
   </main>
   <dialog id="dlg"><div id="ef"></div><div class="two"><button class="go" onclick="saveEdit()">حفظ</button><button class="go" style="background:#8b8eb5" onclick="$('dlg').close()">إلغاء</button></div></dialog>
   <dialog id="profileDlg"><div id="profileBody"></div></dialog>
+  <dialog id="careDlg"><div id="careBody"></div></dialog>
   <dialog id="monthReportDlg" style="width:min(900px,96vw);max-height:90vh;overflow:auto"><div id="monthReportBody"></div><div class="actions no-print"><button class="go secondary" onclick="printMonthlyReport()">طباعة التقرير</button><button class="go" onclick="closeMonthlyReport()">إغلاق</button></div></dialog>
   <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
     <button id="n7" hidden onclick="extraNav()"><span class="navico">✦</span> إدارة الروضة</button>
@@ -656,7 +658,7 @@ async function exportFullBackup(){
   if(button)button.disabled=true;
   if(status)status.textContent='جارٍ جمع بيانات المؤسسة من Firebase…';
   try{
-    const names=['users','children','tutoring','attendance','payments','childProfiles','settings','meta','periodHistory','monthlyArchives','staffPayrollSettings','staffAttendance','staffAdvances','staffLeaves','staff'];
+    const names=['users','children','tutoring','attendance','payments','childProfiles','childDailyLogs','settings','meta','periodHistory','monthlyArchives','staffPayrollSettings','staffAttendance','staffAdvances','staffLeaves','staff'];
     const backup={application:'Universe Kids',formatVersion:1,exportedAt:new Date().toISOString(),exportedBy:auth.currentUser.email||'admin',collections:{},subcollections:{}};
     const snapshots=await Promise.all(names.map(name=>db.collection(name).get()));
     snapshots.forEach((snap,index)=>{backup.collections[names[index]]=snap.docs.map(doc=>({...doc.data(),_id:doc.id}));});
@@ -1254,9 +1256,10 @@ function grouped(list, fn) {
 const num = (it, i) => `<span class="no" style="background:${color()}">${it.num || i}</span>`;
 function attRow(it, i) {
   const s = att[it.id + '_' + $('day').value];
+  const careAction=mode==='k'&&(isAdmin||isSecretary()||isNurseryTeacher())?`<button class="lnk b" onclick="openCareLog('${it.id}')">✿ الرعاية اليومية</button>`:'';
   return `<div class="box row"><span class="who">${num(it, i)}<span style="min-width:0"><span class="name">${esc(it.name)}</span>${tag(it)}</span></span>
     <span class="pa">${ph(it)}<button class="p ${s === 'p' ? 'on' : ''}" onclick="mark('${it.id}','p')">حاضر</button>
-    <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${it.id}','a')">غائب</button></span></div>`;
+    <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${it.id}','a')">غائب</button>${careAction}</span></div>`;
 }
 function monthCard(it, i) {
   const s = stats(it), target=Math.max(1,Number(it.target)||(mode==='s'?8:24)), pct=Math.min(100,Math.round(s.p/target*100)), full=s.p>=target;
@@ -1843,6 +1846,38 @@ function openProfile(id){
  <div class="profile-pane" id="pp_history" hidden><h3>الحساب والحضور</h3><p>هاتف الولي: ${esc(k.phone||'غير مسجل')}</p><p>بداية الفترة: ${esc(k.start)} · المبلغ: ${fmt(payment&&typeof payment.amount==='number'?payment.amount:((+prices[k.plan||'full']||0)+(k.meal?+prices.meal||0:0)+transportFee(k)))}</p><h4>الفترات المؤرشفة</h4>${hist.length?hist.map(r=>`<p>${esc(r.start)} — ${esc(r.end)} · حضور ${Number(r.present)||0} · غياب ${Number(r.absent)||0} · ${r.paid?'مدفوع':'غير مدفوع'}</p>`).join(''):'<p>لا توجد فترات مؤرشفة.</p>'}<h4>سجل الفترة الحالية</h4>${dates.length?dates.map(key=>`<p>${esc(key.slice(id.length+1))} · ${att[key]==='p'?'حاضر':'غائب'}</p>`).join(''):'<p>لا توجد سجلات.</p>'}</div>
  <p class="profile-note">المعلومات الإضافية مخصصة للإدارة. لا تدخل إلا البيانات اللازمة وبموافقة الولي.</p><div class="actions"><button class="go" type="submit">حفظ الملف</button><button class="secondary" type="button" onclick="$('profileDlg').close()">إغلاق</button></div><p id="profileStatus" role="status"></p></form>`;
  $('profileForm').addEventListener('submit',saveProfile);$('profilePhoto').addEventListener('change',handleProfilePhoto);switchProfile('info');$('profileDlg').showModal();
+}
+let careChildId='';
+function openCareLog(id){
+ if(!(isAdmin||isSecretary()||isNurseryTeacher()))return;
+ const child=kids.find(x=>x.id===id);if(!child)return;
+ careChildId=id;
+ const date=$('day').value||today(),docId=id+'_'+date;
+ const fields=[['careMeal','الوجبات والطعام','ماذا تناول الطفل؟ وهل أكمل وجبته؟'],['careSleep','النوم والراحة','مدة النوم أو ملاحظات الراحة'],['careHygiene','النظافة والعناية','ملاحظات النظافة والعناية اليومية'],['careActivities','الأنشطة والتعلم','الرسم واللعب والأنشطة الحركية'],['careNote','ملاحظات المربية','ملاحظة تربوية يومية مختصرة']];
+ const fieldHtml=fields.map(x=>'<label>'+x[1]+'<textarea id="'+x[0]+'" placeholder="'+x[2]+'"></textarea></label>').join('');
+ $('careBody').innerHTML='<div class="care-head"><h2 style="margin:0">سجل الرعاية اليومية</h2><p style="margin:4px 0 0">'+esc(child.name)+' · '+esc(G[gOf(child)].n)+'</p></div><form id="careForm"><label>تاريخ السجل<input id="careDate" type="date" value="'+esc(date)+'" max="'+today()+'" required></label><div class="care-grid">'+fieldHtml+'</div><div class="care-draft"><b>رسالة مقترحة لولي الأمر</b><textarea id="careGuardian" placeholder="اكتب رسالة موجزة لمشاركتها مع الولي"></textarea><small>تُحفظ كمسودة فقط؛ لا تُرسل تلقائياً.</small></div><p id="careStatus" role="status" class="sm"></p><div class="care-actions"><button class="go" type="submit">حفظ سجل اليوم</button><button class="go secondary" type="button" onclick="copyCareMessage()">نسخ رسالة الولي</button><button class="go secondary" type="button" onclick="$(\'careDlg\').close()">إغلاق</button></div></form>';
+ $('careDlg').showModal();
+ db.collection('childDailyLogs').doc(docId).get().then(snap=>{
+  if(!snap.exists||careChildId!==id||$('careDate').value!==date)return;
+  const d=snap.data()||{};
+  [['careMeal','meal'],['careSleep','sleep'],['careHygiene','hygiene'],['careActivities','activities'],['careNote','note'],['careGuardian','guardianMessage']].forEach(x=>$(x[0]).value=d[x[1]]||'');
+ }).catch(()=>{if($('careStatus'))$('careStatus').textContent='تعذر تحميل سجل هذا اليوم.';});
+ $('careForm').addEventListener('submit',saveCareLog);
+}
+async function saveCareLog(e){
+ e.preventDefault();if(!(isAdmin||isSecretary()||isNurseryTeacher())||!careChildId)return;
+ const child=kids.find(x=>x.id===careChildId),date=$('careDate').value,status=$('careStatus');
+ if(!child||!date||date>today()){status.textContent='تحقق من الطفل والتاريخ.';return;}
+ const data={childId:careChildId,group:gOf(child),date:date,meal:$('careMeal').value.trim(),sleep:$('careSleep').value.trim(),hygiene:$('careHygiene').value.trim(),activities:$('careActivities').value.trim(),note:$('careNote').value.trim(),guardianMessage:$('careGuardian').value.trim(),updatedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedBy:auth.currentUser?auth.currentUser.uid:''};
+ status.textContent='جارٍ حفظ سجل الرعاية…';
+ try{await db.collection('childDailyLogs').doc(careChildId+'_'+date).set(data,{merge:true});status.textContent='تم حفظ سجل الرعاية بنجاح.';}
+ catch(err){status.textContent='تعذر الحفظ. تحقق من اتصال الإنترنت وصلاحيات الحساب.';}
+}
+function copyCareMessage(){
+ const value=$('careGuardian')&&$('careGuardian').value.trim();
+ if(!value){alert('اكتب رسالة لولي الأمر أولاً.');return;}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(value).then(()=>alert('تم نسخ الرسالة.')).catch(()=>alert('تعذر النسخ؛ حدد النص وانسخه يدوياً.'));
+ else alert('المتصفح لا يدعم النسخ المباشر؛ حدد نص الرسالة وانسخه يدوياً.');
 }
 function toggleTransportPrice(){const enabled=$('pf_transport').value==='yes';$('transportPriceWrap').hidden=!enabled;$('transportPriceHint').hidden=enabled;if(!enabled)$('pf_transportPrice').value='';}
 function switchProfile(tab){profileTab=tab;[...profileFields.map(x=>x[0]),'history'].forEach(t=>{$('pp_'+t).hidden=t!==tab;$('pt_'+t).classList.toggle('active',t===tab);});}
