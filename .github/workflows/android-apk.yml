@@ -1,0 +1,129 @@
+name: Build Universe Kids APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [universe-kids-v6]
+    paths: ['.github/workflows/android-apk.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Generate Android app
+        run: |
+          mkdir -p app/src/main/java/dz/universe/kids app/src/main/res/drawable
+          cat > settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "UniverseKids"
+          include ':app'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          EOF
+          cat > app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'dz.universe.kids'
+            compileSdk 35
+            defaultConfig {
+              applicationId 'dz.universe.kids'
+              minSdk 26
+              targetSdk 35
+              versionCode 1
+              versionName '1.0'
+            }
+          }
+          EOF
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.INTERNET"/>
+            <application android:label="Universe Kids" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false">
+              <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden">
+                <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > app/src/main/res/drawable/logo.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#253263" android:pathData="M0,0h108v108h-108z"/>
+            <path android:fillColor="#F6C85F" android:pathData="M54,10l4,9 10,1 -8,7 2,10 -8,-5 -9,5 2,-10 -8,-7 10,-1z"/>
+            <path android:fillColor="#28B6AA" android:pathData="M31,39a11,11 0,1 0,22 0a11,11 0,1 0,-22 0M57,39a11,11 0,1 0,22 0a11,11 0,1 0,-22 0"/>
+            <path android:fillColor="#FFFFFF" android:pathData="M16,58q20,-5 38,10q18,-15 38,-10v26q-21,-4 -38,12q-17,-16 -38,-12z"/>
+          </vector>
+          EOF
+          cat > app/src/main/java/dz/universe/kids/MainActivity.java <<'EOF'
+          package dz.universe.kids;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.content.Intent;
+          import android.net.Uri;
+          import android.webkit.*;
+          import android.view.View;
+          import android.widget.ProgressBar;
+          import android.widget.FrameLayout;
+          public class MainActivity extends Activity {
+            private WebView web;
+            private ValueCallback<Uri[]> fileCallback;
+            private static final int PICK = 41;
+            private static final String HOME = "https://mnsrycn.github.io/universe-kids/";
+            @Override public void onCreate(Bundle state) {
+              super.onCreate(state);
+              FrameLayout frame = new FrameLayout(this);
+              web = new WebView(this);
+              frame.addView(web);
+              ProgressBar progress = new ProgressBar(this);
+              FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(64,64,17);
+              frame.addView(progress,p);
+              setContentView(frame);
+              WebSettings w = web.getSettings();
+              w.setJavaScriptEnabled(true);
+              w.setDomStorageEnabled(true);
+              w.setAllowFileAccess(false);
+              w.setAllowContentAccess(true);
+              web.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                  Uri u = r.getUrl();
+                  if ("https".equals(u.getScheme()) && "mnsrycn.github.io".equals(u.getHost()) && u.getPath()!=null && u.getPath().startsWith("/universe-kids/")) return false;
+                  try { if ("https".equals(u.getScheme()) || "http".equals(u.getScheme()) || "mailto".equals(u.getScheme()) || "tel".equals(u.getScheme())) startActivity(new Intent(Intent.ACTION_VIEW,u)); } catch (Exception ignored) {}
+                  return true;
+                }
+                @Override public void onPageFinished(WebView v,String url) { progress.setVisibility(View.GONE); }
+              });
+              web.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> cb,FileChooserParams params) {
+                  if(fileCallback!=null) fileCallback.onReceiveValue(null);
+                  fileCallback=cb;
+                  try { startActivityForResult(params.createIntent(),PICK); }
+                  catch(Exception e) { fileCallback=null; cb.onReceiveValue(null); }
+                  return true;
+                }
+              });
+              if(state!=null && web.restoreState(state)!=null) return;
+              web.loadUrl(HOME);
+            }
+            @Override protected void onActivityResult(int request,int result,Intent data) {
+              super.onActivityResult(request,result,data);
+              if(request==PICK && fileCallback!=null) { fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result,data)); fileCallback=null; }
+            }
+            @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); web.saveState(out); }
+            @Override public void onBackPressed() { if(web.canGoBack()) web.goBack(); else super.onBackPressed(); }
+          }
+          EOF
+      - name: Build debug APK
+        run: gradle :app:assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Universe-Kids-Android-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
