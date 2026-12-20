@@ -496,6 +496,48 @@ function renderAIChat(){
   root.scrollTop=root.scrollHeight;
 }
 function askAIQuick(q){const input=$('aiInput');if(input)input.value=q;sendAIQuestion();}
+function universeNormalizeName(value){
+  return String(value||'').toLocaleLowerCase('ar').normalize('NFKD')
+    .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
+    .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
+    .replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+}
+function universeFindPeople(question){
+  const q=universeNormalizeName(question);
+  const all=[...kids.map(x=>({...x,_kind:'nursery'})),...tuts.map(x=>({...x,_kind:'tutoring'}))];
+  return all.filter(it=>{
+    if(!it.name||it.archived)return false;
+    const name=universeNormalizeName(it.name);
+    return name.length>1&&q.includes(name);
+  });
+}
+function universePersonReport(it){
+  const nursery=it._kind==='nursery', payment=pays[pkey(it)]||null;
+  const total=nursery
+    ? Math.max(0,Number(prices[it.plan||'full'])||0)+(it.meal?Math.max(0,Number(prices.meal)||0):0)+transportFee(it)
+    : Math.max(0,Number(prices.tut)||0);
+  const paid=payment?Math.max(0,Number(payment.amount)||0):0;
+  const remaining=Math.max(0,total-paid);
+  const end=nursery?addDaysISO(it.start,30):null;
+  const lesson=stats(it),target=Math.max(1,Number(it.target)||(nursery?24:8));
+  const profile=nursery?(profiles[it.id]||{}):{};
+  const status=nursery?(today()>end?'منتهٍ':today()===end?'ينتهي اليوم':'ساري'):(lesson.p>=target?'اكتملت الحصص':'الدورة جارية');
+  let out='الاسم: '+it.name+'\nالنوع: '+(nursery?'طفل روضة':'تلميذ دروس دعم');
+  if(nursery)out+='\nالقسم: '+({inf:'الرضّع',tam:'التمهيدي',tah:'التحضيري'}[it.g]||'غير محدد');
+  else out+='\nالمستوى: '+(it.year||'—')+'\nالمادة: '+(it.subject||'—');
+  out+='\nبداية الفترة: '+(it.start||'—');
+  if(nursery)out+='\nنهاية الاشتراك (30 يوماً): '+end;
+  out+='\nالحالة: '+status+'\nالحضور: '+lesson.p+' حاضر · '+lesson.a+' غائب';
+  if(!nursery)out+='\nالحصص المتبقية: '+Math.max(0,target-lesson.p)+' من '+target;
+  if(!isSecretary()&&!isAdmin)return out;
+  out+='\nالمبلغ المطلوب حسب الأسعار الحالية: '+fmt(total);
+  out+='\nالمبلغ المسجل دفعه: '+fmt(paid);
+  out+='\nالمتبقي حسب سجل الدفع: '+fmt(remaining);
+  out+='\nحالة الدفع: '+(payment?(paid>=total?'مسجل كمدفوع':paid>0?'دفع جزئي':'دون مبلغ مسجل'):'لا يوجد سجل دفع لهذه الفترة');
+  if(payment)out+='\nتاريخ الدفع: '+(payment.at||'—')+' · الطريقة: '+(payment.method||'—');
+  if(nursery)out+='\nالنقل: '+(profile.transport==='yes'?'مشترك · '+fmt(Number(profile.transportPrice)||0):'غير مشترك أو غير محدد');
+  return out;
+}
 function universeLocalAnswer(question){
   const q=String(question||'').toLowerCase(),day=today(),month=day.slice(0,7);
   const activeKids=kids.filter(x=>!x.archived),activeTuts=tuts.filter(x=>!x.archived),all=[...activeKids,...activeTuts];
@@ -511,6 +553,9 @@ function universeLocalAnswer(question){
   const staffLate=todayStaff.filter(x=>x.status==='late').length;
   const secretary=isSecretary();
   const money=n=>fmt(n)+' د.ج';
+  const people=universeFindPeople(question);
+  if(people.length===1)return universePersonReport(people[0]);
+  if(people.length>1)return 'وجدت أكثر من ملف بهذا الاسم أو جزء منه. حدّد الاسم الكامل أو القسم:\n- '+people.slice(0,8).map(x=>x.name+(x._kind==='nursery'?' · روضة':' · دعم')).join('\n- ');
   if(/مرحبا|السلام|سلام|صباح الخير|مساء الخير/.test(q))return 'أهلاً بك! أنا مساعد Universe. يمكنني إحصاء الأطفال والتلاميذ، متابعة الحضور والاشتراكات، والإجابة عن طريقة استعمال التطبيق. اكتب سؤالك بطريقتك.';
   if(/ماذا تستطيع|ماذا يمكن|مساعد|قدراتك|كيف تساعد/.test(q))return 'أستطيع حالياً تقديم إحصاءات مباشرة من بيانات التطبيق: عدد الأطفال والتلاميذ، الحضور والغياب، غير المسجل حضورهم، ملخص المدفوعات، وحضور الموظفات. ويمكنني أيضاً شرح خطوات التسجيل والحضور والدفع. أنا مساعد محلي مجاني، ولست نموذج محادثة خارجي كامل.';
   if(/حضور|غائب|غياب|حاضر|اليوم/.test(q)&&/موظف|مربي|مربية|سكرتير|عاملة|عامل/.test(q)){
