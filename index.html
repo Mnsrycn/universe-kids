@@ -843,8 +843,7 @@ function renderAdminCalendar(){
  const offset=(date.getDay()+1)%7,days=Number(end.slice(-2));
  const selected=adminCalDay&&adminCalDay.startsWith(month)?adminCalDay:'';
  const visible=selected?events.filter(e=>e.when===selected):events;
- panel.innerHTML='<div class="row"><div><h3 class="sectionTitle" style="margin:0">التقويم الإداري</h3><div class="sm">تذكيرات هاتفية خارج التطبيق</div></div><button class="go secondary" data-phone-reminders>تفعيل إشعارات الهاتف</button></div>'+
- '<div class="row"><div><h3 class="sectionTitle" style="margin:0">التقويم الإداري</h3><div class="sm">'+esc(label)+' · '+events.length+' موعد</div></div></div>'+
+ panel.innerHTML='<div class="row"><div><h3 class="sectionTitle" style="margin:0">التقويم الإداري</h3><div class="sm">'+esc(label)+' · '+events.length+' موعد · تذكيرات هاتفية</div></div><button class="go secondary" data-phone-reminders>تفعيل إشعارات الهاتف</button></div>'+
  '<div class="actions" style="margin:10px 0"><button class="lnk b" data-cal-prev>الشهر السابق</button><button class="lnk b" data-cal-now>اليوم</button><button class="lnk b" data-cal-next>الشهر القادم</button></div>'+
  '<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center">'+
  ['س','ح','ن','ث','ر','خ','ج'].map(x=>'<small>'+x+'</small>').join('')+
