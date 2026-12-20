@@ -787,6 +787,29 @@ function dashboardWidget(id,html){return '<section class="dash-widget" data-widg
 function alertState(){try{return JSON.parse(localStorage.getItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'))||'{}')||{};}catch(e){return {};}}
 function setAlertHandled(id,done){if(!isAdmin)return;const state=alertState();if(done)state[id]=today();else delete state[id];try{localStorage.setItem('ukHandledAlerts_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'),JSON.stringify(state));}catch(e){}renderNotificationCenter();}
 // Daily executive brief: read-only summary of existing notifications.
+// Debt follow-up: read-only view of recorded current balances.
+function renderDebtDesk(){
+ if(!isAdmin)return;
+ const dash=$('dash');if(!dash)return;
+ const rows=[...kids.filter(x=>!x.archived).map(it=>({it,kind:'children'})),...tuts.filter(x=>!x.archived).map(it=>({it,kind:'tutoring'}))]
+ .map(r=>({...r,balance:Math.max(0,Number(feeFor(r.it))-totalPaidFor(r.it))})).filter(r=>r.balance>0).sort((a,b)=>b.balance-a.balance);
+ const panel=document.createElement('section');panel.className='box';panel.id='debtDesk';
+ panel.style.cssText='border-inline-start:5px solid var(--teal);margin:12px 0;padding:16px';
+ panel.innerHTML='<div class="row"><div><h3 class="sectionTitle" style="margin:0">مكتب متابعة الديون</h3><div class="sm">الأرصدة المتبقية حسب السجلات الحالية</div></div><span class="pill">'+rows.length+' ملف</span></div>'+
+ '<div class="kpis"><div class="kpi"><small>إجمالي المتبقي</small><strong>'+fmt(rows.reduce((n,r)=>n+r.balance,0))+'</strong></div><div class="kpi"><small>ملفات الروضة</small><strong>'+rows.filter(r=>r.kind==='children').length+'</strong></div><div class="kpi"><small>ملفات الدعم</small><strong>'+rows.filter(r=>r.kind==='tutoring').length+'</strong></div></div>'+
+ '<div class="two"><input data-debt-search placeholder="البحث بالاسم" aria-label="البحث في الديون"><select data-debt-filter aria-label="نوع الملف"><option value="all">الكل</option><option value="children">الروضة</option><option value="tutoring">الدعم</option></select></div><div data-debt-list></div>'+
+ '<p class="sm">هذه متابعة للأرصدة المسجلة وليست إثباتاً لتاريخ استحقاق الدين. لا يغير هذا القسم أي دفعة أو اشتراك.</p>';
+ const list=panel.querySelector('[data-debt-list]'),search=panel.querySelector('[data-debt-search]'),filter=panel.querySelector('[data-debt-filter]');
+ function draw(){
+  const q=search.value.trim().toLowerCase(),kind=filter.value;
+  const matches=rows.filter(r=>(kind==='all'||r.kind===kind)&&String(r.it.name||'').toLowerCase().includes(q));
+  list.innerHTML=matches.length?matches.map(r=>'<div class="financeLine"><div class="row"><div><b>'+esc(r.it.name)+'</b><div class="sm">'+(r.kind==='children'?'الروضة':'دروس الدعم')+' · المتبقي '+fmt(r.balance)+'</div></div></div><div class="actions"><button class="go secondary" data-debt-open>فتح الملف</button><button class="go secondary" data-debt-remind>تذكير الولي</button></div></div>').join(''):'<p class="sm">لا توجد ملفات مطابقة.</p>';
+  list.querySelectorAll('[data-debt-open]').forEach((b,i)=>b.onclick=()=>openDashboardAlert(matches[i].kind==='children'?'kid':'tut',matches[i].it.id));
+  list.querySelectorAll('[data-debt-remind]').forEach((b,i)=>b.onclick=()=>openParentReminder(matches[i].it.id,matches[i].kind));
+ }
+ search.addEventListener('input',draw);filter.addEventListener('change',draw);draw();
+ const brief=$('dailyBrief');if(brief&&brief.parentNode===dash)brief.insertAdjacentElement('afterend',panel);else dash.insertBefore(panel,dash.firstChild);
+}
 function renderDailyBrief(){
  if(!isAdmin)return;
  const dash=$('dash'); if(!dash)return;
@@ -1487,6 +1510,7 @@ function renderDashboard(){
  $('dash').insertAdjacentHTML('afterbegin', '<section class="uk-command"><div class="uk-command-top"><div><div class="uk-command-kicker">UNIVERSE KIDS · MANAGEMENT OVERVIEW</div><h3>مرحباً بك في مركز قيادة المؤسسة</h3><p>نظرة سريعة على أداء الروضة والأكاديمية اليوم.</p></div><span class="uk-live"><i></i> متابعة اليوم</span></div><div class="uk-command-stats"><div><small>أطفال الروضة</small><b>'+activeKids.length+'</b></div><div><small>تلاميذ الدعم</small><b>'+activeTuts.length+'</b></div><div><small>مداخيل هذا الشهر</small><b>'+fmt(d.received)+'</b></div><div><small>تنبيهات المتابعة</small><b>'+alertCount+'</b></div></div><div class="uk-progress-head"><span>اكتمال تسجيل الحضور اليوم</span><b>'+ (activeAll.length?Math.round(marked/activeAll.length*100):0)+'%</b></div><div class="uk-progress"><i style="width:'+(activeAll.length?Math.round(marked/activeAll.length*100):0)+'%"></i></div><div class="uk-command-foot"><span>'+marked+' من '+activeAll.length+' سجل حضور تم تسجيله</span><span>آخر تحديث عند فتح اللوحة</span></div></section>');
  renderNotificationCenter();
  renderDailyBrief();
+ renderDebtDesk();
  renderInsights(d);
  renderFinancialPanel();
  $('dash').insertAdjacentHTML('beforeend',renderSubscriptionFinancePanel());
