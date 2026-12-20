@@ -419,7 +419,7 @@ function printChildInvoice(id) {
   w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة شهرية - ${esc(it.name)}</title><style>
     *{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#202c49;margin:0;padding:28px;background:#fff}
     .invoice{max-width:760px;margin:auto;border:1px solid #d9dfeb;border-radius:18px;padding:28px}
-    header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #253263;padding-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}.brand-icon svg{width:58px;height:58px}.brand strong{display:block;font-size:25px;color:#253263}.brand small{display:block;color:#64708a;font-size:13px;margin-top:4px}header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #20a99b;padding-bottom:18px;gap:16px}
     h1{font-size:25px;margin:0 0 8px;color:#253263}h2{font-size:21px;margin:24px 0 12px}
     .muted{color:#64708a;font-size:13px}.meta{background:#f3f5fa;padding:14px;border-radius:12px;margin:18px 0;line-height:2}
     table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:13px;border-bottom:1px solid #e1e6ef;text-align:right}th{background:#f3f5fa}
@@ -428,7 +428,7 @@ function printChildInvoice(id) {
     .actions{max-width:760px;margin:18px auto;display:flex;gap:10px}.actions button{padding:12px 20px;border:0;border-radius:10px;background:#253263;color:white;cursor:pointer}
     @media print{body{padding:0}.invoice{border:0;border-radius:0}.actions{display:none}}
   </style></head><body><article class="invoice">
-    <header><div><h1>روضة وأكاديمية النجاح</h1><div class="muted">Universe Kids · فاتورة اشتراك شهرية</div></div><div style="text-align:left" class="muted">رقم الفاتورة: ${esc(invoiceNo)}<br>تاريخ الإصدار: ${esc(today())}<br>الشهر: ${esc(month)}</div></header>
+    <header>${brandMark()}<div style="text-align:left" class="muted">رقم الفاتورة: ${esc(invoiceNo)}<br>تاريخ الإصدار: ${esc(today())}<br>الشهر: ${esc(month)}</div></header>
     <h2>بيانات الطفل</h2><div class="meta"><b>اسم الطفل:</b> ${esc(it.name)}<br><b>القسم:</b> ${esc(G[gOf(it)].n)}<br><b>نظام الدراسة:</b> ${esc(PL[it.plan||'full'])}<br><b>ولي الأمر:</b> ${esc(parent)}<br><b>الهاتف:</b> ${esc(it.phone||'غير مسجل')}<br><b>العنوان:</b> ${esc(profile.address||'غير مسجل')}</div>
     <h2>تفاصيل الاشتراك</h2><table><thead><tr><th>البيان</th><th>المبلغ</th></tr></thead><tbody>
     <tr><td>اشتراك ${esc(PL[it.plan||'full'])}</td><td>${fmt(base)}</td></tr>
@@ -438,7 +438,7 @@ function printChildInvoice(id) {
     <div class="balance"><div>المبلغ المدفوع: <b>${fmt(paid)}</b></div><div>المبلغ المتبقي: <b>${fmt(remaining)}</b></div><div>حالة الفاتورة: <span class="status">${status}</span></div>
     ${payment.at?'<div>تاريخ الدفع: '+esc(payment.at)+'</div>':''}${payment.method?'<div>طريقة الدفع: '+esc(payment.method)+'</div>':''}</div>
     <div class="sign"><span>إمضاء الإدارة: ....................</span><span>إمضاء ولي الأمر: ....................</span></div>
-    <p class="muted" style="text-align:center;margin-top:35px">شكراً لثقتكم بروضة النجاح</p>
+    <p class="muted" style="text-align:center;line-height:2;margin-top:35px">نشكركم على ثقتكم الغالية في روضة وأكاديمية النجاح.<br>شراكتكم معنا تصنع فرقًا في رحلة أبنائكم نحو التعلّم والاستكشاف والنمو.<br><b style="color:#253263">معًا نحو بداية أجمل ومستقبل أكثر إشراقًا.</b></p>
   </article><div class="actions"><button onclick="window.print()">طباعة الفاتورة</button><button onclick="window.close()">إغلاق</button></div></body></html>`);
   w.document.close(); w.focus();
 }
@@ -677,11 +677,40 @@ function printDashboard(){
  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
 </style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
 }
+function brandMark() {
+ return `<div class="brand"><div class="brand-icon"><svg viewBox="0 0 64 64" role="img" aria-label="شعار النجاح"><defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#20b7a5"/><stop offset="1" stop-color="#34458c"/></linearGradient></defs><rect x="2" y="2" width="60" height="60" rx="19" fill="url(#brandGrad)"/><path d="M14 25c7-4 13-3 18 1 5-4 11-5 18-1v20c-7-3-13-2-18 2-5-4-11-5-18-2z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M32 26v20M22 17c3-5 7-7 10-7s7 2 10 7" fill="none" stroke="#ffd879" stroke-width="3" stroke-linecap="round"/></svg></div><div><strong>النجاح</strong><small>روضة وأكاديمية النجاح</small></div></div>`;
+}
 function receipt(id){
  if(!canRecordPayments())return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
  const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px}article{border:2px solid #333;padding:25px}p{line-height:2}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
-</style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
+ const isKindergarten=mode==='k', service=isKindergarten?tt(it):((it.subject||'دروس الدعم')+' — '+(it.year||'')), ref='RC-'+String(id).slice(0,6).toUpperCase()+'-'+String(p.at||today()).replace(/-/g,'');
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>وصل دفع - ${esc(it.name)}</title><style>
+ *{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;background:#f4f6fb;color:#202c49;margin:0;padding:28px}
+ .receipt{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e0e6f0;border-radius:22px;padding:30px;box-shadow:0 12px 35px #25326312}
+ .top{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px solid #20a99b;padding-bottom:20px}.brand{display:flex;align-items:center;gap:12px}.brand-icon svg{width:58px;height:58px}.brand strong{display:block;font-size:25px;color:#253263}.brand small{display:block;color:#68758e;margin-top:4px}
+ .doc{color:#168d87;text-align:left;font-weight:bold}.doc small{display:block;color:#748099;font-weight:normal;margin-top:6px}
+ h2{margin:24px 0 14px;font-size:23px}.info{display:grid;grid-template-columns:1fr 1fr;gap:10px}.cell{background:#f5f7fb;padding:13px 15px;border-radius:12px}.cell small{display:block;color:#758099;margin-bottom:6px}.cell b{font-size:15px}
+ .amount{margin:20px 0;padding:20px;border-radius:16px;background:linear-gradient(120deg,#253263,#168d87);color:#fff}.amount small{opacity:.85}.amount strong{display:block;font-size:30px;margin-top:7px}
+ .note{line-height:1.9;color:#52617b;background:#f5f8fb;border-right:4px solid #20a99b;padding:14px 16px;border-radius:10px;margin-top:18px}
+ .sign{display:flex;justify-content:space-between;gap:20px;margin-top:45px;color:#52617b}.sign span{min-width:40%}
+ .actions{max-width:720px;margin:16px auto;display:flex;gap:10px}.actions button{padding:12px 20px;border:0;border-radius:11px;background:#253263;color:#fff;cursor:pointer;font-weight:bold}
+ @media(max-width:520px){body{padding:10px}.receipt{padding:18px}.info{grid-template-columns:1fr}.top{align-items:flex-start}.doc{font-size:12px}.brand strong{font-size:21px}}
+ @media print{body{padding:0;background:#fff}.receipt{border:0;box-shadow:none;border-radius:0;max-width:none}.actions{display:none}}
+ </style></head><body><article class="receipt">
+ <div class="top">${brandMark()}<div class="doc">إيصال استلام مبلغ<small>رقم الإيصال: ${esc(ref)}<br>تاريخ الإصدار: ${esc(today())}</small></div></div>
+ <h2>تأكيد استلام الدفع</h2><div class="info">
+ <div class="cell"><small>اسم الطفل / التلميذ</small><b>${esc(it.name)}</b></div>
+ <div class="cell"><small>الخدمة</small><b>${esc(service)}</b></div>
+ <div class="cell"><small>الفترة ابتداءً من</small><b>${esc(it.start||'—')}</b></div>
+ <div class="cell"><small>تاريخ الدفع</small><b>${esc(p.at||'—')}</b></div>
+ <div class="cell"><small>طريقة الدفع</small><b>${esc(p.method||'غير محددة')}</b></div>
+ <div class="cell"><small>رقم التسجيل</small><b>${esc(it.num||'—')}</b></div></div>
+ <div class="amount"><small>المبلغ المستلم</small><strong>${fmt(p.amount||0)}</strong></div>
+ <p class="note">نشكركم على ثقتكم في روضة وأكاديمية النجاح. سعداء بمرافقة أبنائكم في رحلة التعلّم والنمو، ونسعى دائمًا لتقديم رعاية وتعليم يليق بتطلعاتكم.</p>
+ <div class="sign"><span>إمضاء وختم الإدارة: ....................</span><span>توقيع المستلم: ....................</span></div>
+ <p style="text-align:center;color:#8290a6;font-size:12px;margin-top:28px">روضة وأكاديمية النجاح · معًا نحو بداية أجمل</p>
+ </article><div class="actions"><button onclick="window.print()">طباعة الإيصال</button><button onclick="window.close()">إغلاق</button></div></body></html>`);
+ w.document.close();w.focus();w.print();
 }
 // ملف الطفل: معلومات إضافية مستقلة عن سجل التسجيل والحضور.
 let profileId = '', profileTab = 'info', profilePhotoData = '', profilePhotoRemoved = false;
