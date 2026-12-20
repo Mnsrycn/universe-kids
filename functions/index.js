@@ -110,6 +110,7 @@ exports.askUniverseAI = onCall({
   }
   if (!isAdmin && !isSecretary) throw new HttpsError("permission-denied", "مساعد الذكاء الاصطناعي متاح للمدير والسكرتيرة فقط.");
 
+  if (!request.data || request.data.consent !== true) throw new HttpsError("failed-precondition", "يجب الموافقة على معالجة البيانات قبل استخدام المساعد.");
   const question = String((request.data && request.data.question) || "").trim();
   if (!question || question.length > 1200) throw new HttpsError("invalid-argument", "اكتب سؤالاً لا يتجاوز 1200 حرف.");
   const history = Array.isArray(request.data && request.data.history)
