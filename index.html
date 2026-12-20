@@ -429,15 +429,48 @@ function printChildInvoice(id) {
     .status{font-weight:bold;color:${remaining===0&&total>0?'#16835f':'#b45309'}}.sign{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:35px;font-size:12px;color:#52627c}
     .actions{max-width:760px;margin:18px auto;display:flex;gap:10px}.actions button{padding:12px 20px;border:0;border-radius:10px;background:#253263;color:white;cursor:pointer}
     @page{size:A4;margin:12mm}@media print{body{padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.invoice{max-width:none;border:0;border-radius:0;box-shadow:none;padding:0}.actions{display:none}tr,.meta,.balance,.sign{break-inside:avoid}}
-  </style></head><body><article class="invoice">
-    <header>${brandMark()}<div style="text-align:left" class="muted">رقم الفاتورة: ${esc(invoiceNo)}<br>تاريخ الإصدار: ${esc(today())}<br>الشهر: ${esc(month)}</div></header>
-    <div class="invoice-title">★　فاتورة شهرية　▤</div><h2>بيانات الطفل</h2><div class="meta"><b>اسم الطفل:</b> ${esc(it.name)}<br><b>القسم:</b> ${esc(G[gOf(it)].n)}<br><b>نظام الدراسة:</b> ${esc(PL[it.plan||'full'])}<br><b>ولي الأمر:</b> ${esc(parent)}<br><b>الهاتف:</b> ${esc(it.phone||'غير مسجل')}<br><b>العنوان:</b> ${esc(profile.address||'غير مسجل')}</div>
-    <h2>تفاصيل الاشتراك</h2><table><thead><tr><th>البيان</th><th>المبلغ</th></tr></thead><tbody>
+  
+    body:before{content:"";position:fixed;inset:0 0 auto;height:9px;background:linear-gradient(90deg,#f4c542 0 18%,#143e8e 18% 82%,#19a69a 82%);z-index:5}
+    .invoice:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 96% 8%,#eaf2ff 0 72px,transparent 73px),radial-gradient(circle at 4% 95%,#fff5d8 0 82px,transparent 83px);opacity:.75}
+    .invoice>*{position:relative}
+    header{padding-top:5px;align-items:center}
+    .brand strong{font-size:26px;letter-spacing:-.4px}
+    .brand small{font-size:15px}
+    .docbox{background:#f4f7fd;border:1px solid #d8e3f2;border-radius:13px;padding:10px 14px;line-height:2;min-width:180px}
+    .invoice-title{letter-spacing:.2px}
+    .section-heading{display:flex;align-items:center;gap:9px;margin:22px 0 10px;color:#173e85;font-size:16px;font-weight:900}
+    .section-heading:before{content:"";width:5px;height:20px;background:#efc342;border-radius:8px}
+    .meta{display:grid;grid-template-columns:1fr 1fr;gap:0;padding:0;overflow:hidden}
+    .meta .field{padding:10px 13px;border-bottom:1px solid #dce6f5;line-height:1.7;font-size:13px}
+    .meta .field:nth-child(odd){border-left:1px solid #dce6f5}
+    .meta .field b{display:block;color:#60718d;font-size:11px;margin-bottom:2px}
+    table{box-shadow:0 5px 15px #153b7509}
+    th{padding:13px 14px;background:linear-gradient(100deg,#123b88,#075a9b)}
+    td{padding:13px 14px}
+    .total td{background:linear-gradient(100deg,#123b88,#075a9b);font-size:17px}
+    .balance{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:0;overflow:hidden}
+    .balance div{padding:13px;text-align:center;border-left:1px solid #e0e8f4;font-size:12px}
+    .balance div b{display:block;font-size:19px;margin-top:5px;color:#173f88}
+    .balance div:nth-child(2) b{color:#188144}
+    .balance div:nth-child(3) b{color:#b76a0c}
+    .sign{border-top:1px dashed #c9d6e9;padding-top:18px}
+    .stamp{background:#fff}
+    .muted{line-height:1.9}
+    .actions button:first-child{background:linear-gradient(100deg,#123b88,#087b9a);font-weight:bold}
+    .actions button:last-child{background:#64748b}
+    @media(max-width:560px){.meta{grid-template-columns:1fr}.meta .field:nth-child(odd){border-left:0}.balance{grid-template-columns:1fr}.balance div{border-left:0;border-bottom:1px solid #e0e8f4}.docbox{min-width:0}}
+</style></head><body><article class="invoice">
+    <header>${brandMark()}<div class="docbox muted"><b>رقم الفاتورة:</b> ${esc(invoiceNo)}<br><b>تاريخ الإصدار:</b> ${esc(today())}<br><b>الشهر:</b> ${esc(month)}</div></header>
+    <div class="invoice-title">★　فاتورة شهرية　▤</div><div class="section-heading">بيانات الطفل وولي الأمر</div><div class="meta">
+    <div class="field"><b>اسم الطفل</b>${esc(it.name)}</div><div class="field"><b>القسم</b>${esc(G[gOf(it)].n)}</div>
+    <div class="field"><b>نظام الدراسة</b>${esc(PL[it.plan||'full'])}</div><div class="field"><b>ولي الأمر</b>${esc(parent)}</div>
+    <div class="field"><b>الهاتف</b>${esc(it.phone||'غير مسجل')}</div><div class="field"><b>العنوان</b>${esc(profile.address||'غير مسجل')}</div></div>
+    <div class="section-heading">تفاصيل الاشتراك والخدمات</div><table><thead><tr><th>البيان</th><th>المبلغ</th></tr></thead><tbody>
     <tr><td>اشتراك ${esc(PL[it.plan||'full'])}</td><td>${fmt(base)}</td></tr>
     <tr><td>الفطور ${it.meal?'(مشترك)':'(غير مشترك)'}</td><td>${fmt(meal)}</td></tr>
     <tr><td>النقل ${profile.transport==='yes'?'(مشترك)':'(غير مشترك)'}</td><td>${fmt(transport)}</td></tr>
     <tr class="total"><td>المجموع الإجمالي</td><td>${fmt(total)}</td></tr></tbody></table>
-    <div class="balance"><div>المبلغ المدفوع: <b>${fmt(paid)}</b></div><div>المبلغ المتبقي: <b>${fmt(remaining)}</b></div><div>حالة الفاتورة: <span class="status">${status}</span></div>
+    <div class="balance"><div>إجمالي الاشتراك<b>${fmt(total)} دج</b></div><div>المبلغ المدفوع<b>${fmt(paid)} دج</b></div><div>المبلغ المتبقي<b>${fmt(remaining)} دج</b></div><div>حالة الفاتورة: <b class="status">${status}</b></div>
     ${payment.at?'<div>تاريخ الدفع: '+esc(payment.at)+'</div>':''}${payment.method?'<div>طريقة الدفع: '+esc(payment.method)+'</div>':''}</div>
     <div class="sign"><span>إمضاء الإدارة: ....................</span><span>إمضاء ولي الأمر: ....................</span><span class="stamp">روضة وأكاديمية النجاح<br>للغات والتدريب<br>✦ ✦ ✦</span></div>
     <p class="muted" style="text-align:center;line-height:2;margin-top:25px;border:1px solid #e58db2;border-radius:14px;padding:12px;background:#fffafd">نشكركم على ثقتكم الغالية في روضة وأكاديمية النجاح.<br>شراكتكم معنا تصنع فرقًا في رحلة أبنائكم نحو التعلّم والاستكشاف والنمو.<br><b style="color:#253263">معًا نحو بداية أجمل ومستقبل أكثر إشراقًا.</b></p>
@@ -699,8 +732,27 @@ function receipt(id){
  .actions{max-width:720px;margin:16px auto;display:flex;gap:10px}.actions button{padding:12px 20px;border:0;border-radius:11px;background:#253263;color:#fff;cursor:pointer;font-weight:bold}
  @media(max-width:520px){body{padding:10px}.receipt{padding:18px}.info{grid-template-columns:1fr}.top{align-items:flex-start}.doc{font-size:12px}.brand strong{font-size:21px}}
  @page{size:A4;margin:12mm}@media print{body{padding:0;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}.receipt{border:0;box-shadow:none;border-radius:0;max-width:none;padding:0}.actions{display:none}.info,.amount,.note,.sign{break-inside:avoid}}
- </style></head><body><article class="receipt">
- <div class="top">${brandMark()}<div class="doc">إيصال استلام مبلغ<small>رقم الإيصال: ${esc(ref)}<br>تاريخ الإصدار: ${esc(today())}</small></div></div>
+ 
+ body:before{content:"";position:fixed;inset:0 0 auto;height:9px;background:linear-gradient(90deg,#f4c542 0 18%,#143e8e 18% 82%,#19a69a 82%);z-index:5}
+ .receipt:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 98% 8%,#eaf2ff 0 76px,transparent 77px),radial-gradient(circle at 2% 98%,#fff4d3 0 82px,transparent 83px);opacity:.7}
+ .receipt>*{position:relative}
+ .top{padding-top:6px}
+ .doc{border-radius:15px;box-shadow:0 4px 0 #f1c447;min-width:190px}
+ .info{gap:0;border:1px solid #c0d3f2;border-radius:14px;overflow:hidden;background:#f8faff}
+ .cell{border:0;border-radius:0;border-bottom:1px solid #dce6f5;background:transparent;padding:14px 16px}
+ .cell:nth-child(odd){border-left:1px solid #dce6f5}
+ .cell small{font-size:11px;font-weight:bold}
+ .cell b{font-size:15px}
+ .amount{position:relative;overflow:hidden}
+ .amount:after{content:"✓";position:absolute;left:22px;top:50%;transform:translateY(-50%);font-size:58px;color:#17833b;opacity:.12;font-weight:900}
+ .amount strong{font-size:36px;letter-spacing:.4px}
+ .note{border:1px solid #d8e7f7;border-right:5px solid #efc342}
+ .sign{border-top:1px dashed #c9d6e9;padding-top:18px;align-items:center}
+ .stamp{background:#fff}
+ .actions button:first-child{background:linear-gradient(100deg,#123b88,#087b9a);font-weight:bold}
+ @media(max-width:520px){.info{grid-template-columns:1fr}.cell:nth-child(odd){border-left:0}.doc{min-width:0}}
+</style></head><body><article class="receipt">
+ <div class="top">${brandMark()}<div class="doc">✓ إيصال استلام مبلغ<small>رقم الإيصال: ${esc(ref)}<br>تاريخ الإصدار: ${esc(today())}</small></div></div>
  <h2 style="text-align:center;background:#e7f7e8;border:1px solid #79c987;border-radius:14px;padding:12px">✓ تم استلام المبلغ بنجاح · شكراً لكم على ثقتكم</h2><div class="info">
  <div class="cell"><small>اسم الطفل / التلميذ</small><b>${esc(it.name)}</b></div>
  <div class="cell"><small>الخدمة</small><b>${esc(service)}</b></div>
@@ -708,7 +760,7 @@ function receipt(id){
  <div class="cell"><small>تاريخ الدفع</small><b>${esc(p.at||'—')}</b></div>
  <div class="cell"><small>طريقة الدفع</small><b>${esc(p.method||'غير محددة')}</b></div>
  <div class="cell"><small>رقم التسجيل</small><b>${esc(it.num||'—')}</b></div></div>
- <div class="amount"><small>المبلغ المستلم</small><strong>${fmt(p.amount||0)}</strong></div>
+ <div class="amount"><small>المبلغ المستلم</small><strong>${fmt(p.amount||0)} <span style="font-size:16px">دج</span></strong></div>
  <p class="note">نشكركم على ثقتكم في روضة وأكاديمية النجاح. سعداء بمرافقة أبنائكم في رحلة التعلّم والنمو، ونسعى دائمًا لتقديم رعاية وتعليم يليق بتطلعاتكم.</p>
  <div class="sign"><span>إدارة الروضة<br>إمضاء الإدارة: ....................</span><span class="stamp">روضة وأكاديمية النجاح<br>للغات والتدريب<br>✦ ✦ ✦</span></div>
  <p style="text-align:center;color:#123f8d;font-size:15px;font-weight:bold;margin-top:28px;background:#eef7ff;border-radius:18px;padding:14px">معكم نحقق مستقبلاً مشرقاً لأطفالنا الأعزاء ♥</p>
