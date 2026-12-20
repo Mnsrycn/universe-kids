@@ -914,7 +914,7 @@ const fmt = n => Number(n).toLocaleString('en-US') + ' د.ج';
 const pkey = it => it.id + '_' + it.start;
 function fee(it) {
   if (!canRecordPayments()) return 0;
-  return mode === 'k' ? (+prices[it.plan || 'full'] || 0) + (it.meal ? +prices.meal || 0 : 0) + transportFee(it) : (+prices.tut || 0);
+  return mode === 'k' ? (+prices[it.plan || 'full'] || 0) + (it.meal ? +prices.meal || 0 : 0) + transportFee(it) + carryFor(it) : (+prices.tut || 0);
 }
 function savePrices() {
   if (!isAdmin) return;
@@ -925,7 +925,7 @@ function payRow(it) {
  if(!canRecordPayments())return '';const p=pays[pkey(it)],total=Math.max(0,Number(fee(it))||0),paid=totalPaidFor(it),remaining=Math.max(0,total-paid),txs=periodTransactions(it);
  const status=remaining<=0&&total>0?'مدفوع':paid>0?'مدفوع جزئياً':'غير مدفوع';
  if(!total&&!p&&mode!=='k')return '';
- return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0?'disabled':''}>إضافة دفعة</button></div>
+ return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${remaining<=0?'var(--ok)':'var(--bad)'}">${status}</b></span><button class="lnk b" onclick="pay('${it.id}')" ${remaining<=0&&!(mode==='k'&&today()>addDaysISO(it.start,30))?'disabled':''}>إضافة دفعة</button></div>
  <div class="sm">المدفوع: <b>${fmt(paid)}</b> · المتبقي: <b>${fmt(remaining)}</b></div>
  ${p?`<button class="lnk b" onclick="receipt('${it.id}')">وصل الدفع القديم</button>`:''}
  ${txs.map(t=>`<div class="row sm"><span>${esc(t.at)} · ${fmt(t.amount)} · ${esc(t.method||'')}</span><button class="lnk b" onclick="installmentReceipt('${t.id}')">طباعة الوصل</button></div>`).join('')}
@@ -937,7 +937,7 @@ async function printChildInvoice(id) {
   const profile = profiles[id] || {}, payment = pays[pkey(it)] || {};
   const base = Math.max(0, Number(prices[it.plan || 'full']) || 0);
   const meal = it.meal ? Math.max(0, Number(prices.meal) || 0) : 0;
-  const transport = transportFee(it), total = base + meal + transport;
+  const transport = transportFee(it), debt=carryFor(it), total = base + meal + transport + debt;
   const paid = totalPaidFor(it), remaining = Math.max(0, total - paid);
   const status = paid >= total && total > 0 ? 'مدفوع' : paid > 0 ? 'مدفوع جزئياً' : 'غير مدفوع';
   const month = today().slice(0,7), invoiceNo = 'UK-' + id.slice(0,6).toUpperCase() + '-' + month.replace('-','');
@@ -1003,7 +1003,7 @@ async function printChildInvoice(id) {
     <tr><td>اشتراك ${esc(PL[it.plan||'full'])}</td><td>${fmt(base)}</td></tr>
     <tr><td>الفطور ${it.meal?'(مشترك)':'(غير مشترك)'}</td><td>${fmt(meal)}</td></tr>
     <tr><td>النقل ${profile.transport==='yes'?'(مشترك)':'(غير مشترك)'}</td><td>${fmt(transport)}</td></tr>
-    <tr class="total"><td>المجموع الإجمالي</td><td>${fmt(total)}</td></tr></tbody></table>
+    ${debt?`<tr><td>دين سابق</td><td>${fmt(debt)}</td></tr>`:""}<tr class="total"><td>المجموع الإجمالي</td><td>${fmt(total)}</td></tr></tbody></table>
     <div class="balance"><div>إجمالي الاشتراك<b>${fmt(total)} دج</b></div><div>المبلغ المدفوع<b>${fmt(paid)} دج</b></div><div>المبلغ المتبقي<b>${fmt(remaining)} دج</b></div><div>حالة الفاتورة: <b class="status">${status}</b></div>
     ${payment.at?'<div>تاريخ الدفع: '+esc(payment.at)+'</div>':''}${payment.method?'<div>طريقة الدفع: '+esc(payment.method)+'</div>':''}</div>
     <div class="parent-qr"><div><b>متابعة ملف الطفل إلكترونياً</b><p>امسح رمز QR للاطلاع على الحضور والاشتراك والمدفوعات الخاصة بهذه الفترة.</p><small>رابط خاص وآمن — لا يحتاج إلى حساب</small></div><div id="parentQr"></div></div>
@@ -1017,18 +1017,33 @@ async function printChildInvoice(id) {
   w.document.head.appendChild(qrScript);
 }
 function periodTransactions(it){return paymentTransactions.filter(p=>p.childId===it.id&&p.start===it.start);}
+function carryFor(it){return Math.max(0,Number(it.carryDebt)||0);}
 function totalPaidFor(it){const legacy=pays[pkey(it)];return Math.max(0,Number(legacy&&legacy.amount)||0)+periodTransactions(it).reduce((n,p)=>n+Math.max(0,Number(p.amount)||0),0);}
 function pay(id) {
   if (!canRecordPayments()) return;
   const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;
   const total=Math.max(0,Number(fee(it))||0),paid=totalPaidFor(it),remaining=Math.max(0,total-paid);
-  if(remaining<=0){alert('تم تسديد قيمة هذه الفترة بالكامل.');return;}
-  const raw=prompt('المتبقي '+fmt(remaining)+'\nأدخل مبلغ الدفعة الجديدة بالدينار الجزائري:',String(remaining));
+  const expired=mode==='k' && today()>addDaysISO(it.start,30);
+  if(remaining<=0&&!expired){alert('تم تسديد قيمة هذه الفترة بالكامل.');return;}
+  const nextDebt=expired?Math.max(0,total-paid):0;
+  const nextTotal=expired?Math.max(0,total-carryFor(it)+nextDebt):remaining;
+  const raw=prompt((expired?'سيبدأ اشتراك جديد لمدة 30 يوماً. الدين السابق: '+fmt(nextDebt)+'\n':'')+'المطلوب '+fmt(nextTotal)+'\nأدخل مبلغ الدفعة الجديدة بالدينار الجزائري:',String(nextTotal));
   if(raw===null)return;const amount=Number(raw);
   if(!Number.isFinite(amount)||amount<=0){alert('أدخل مبلغاً صحيحاً أكبر من صفر.');return;}
-  if(amount>remaining&&!confirm('المبلغ أكبر من المتبقي. هل تريد تسجيله كدفعة زائدة؟'))return;
+  if(amount>nextTotal){alert('المبلغ أكبر من المطلوب. أدخل مبلغاً لا يتجاوز المتبقي.');return;}
   const method=prompt('طريقة الدفع (نقداً / تحويل / أخرى):','نقداً');if(method===null)return;
-  db.collection('paymentTransactions').add({childId:id,kind:mode==='k'?'children':'tutoring',start:it.start,amount,at:today(),method:method.trim()||'غير محدد',recordedBy:auth.currentUser.uid,recordedByEmail:auth.currentUser.email||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()}).catch(fail);
+  const kind=mode==='k'?'children':'tutoring', start=expired?today():it.start;
+  const payment={childId:id,kind,start,amount,at:today(),method:method.trim()||'غير محدد',recordedBy:auth.currentUser.uid,recordedByEmail:auth.currentUser.email||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  if(!expired){db.collection('paymentTransactions').add(payment).catch(fail);return;}
+  const ref=db.collection(kind).doc(id), archive=db.collection('periodHistory').doc(id+'_'+it.start), paymentRef=db.collection('paymentTransactions').doc();
+  const st=stats(it), oldStart=it.start;
+  db.runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists||snap.data().start!==oldStart)throw new Error('تم تجديد الاشتراك مسبقاً. أعد المحاولة.');
+    tx.set(archive,{childId:id,kind,name:it.name,year:it.year||'',subject:it.subject||'',start:oldStart,end:start,present:st.p,absent:st.a,target:it.target,amount:paid,paid:paid>=total&&total>0,carryDebt:carryFor(it),balance:nextDebt,archivedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    tx.update(ref,{start,carryDebt:nextDebt});
+    tx.set(paymentRef,payment);
+  }).then(()=>alert('تم تجديد الاشتراك وتسجيل الدفعة مع ترحيل الدين السابق.')).catch(fail);
 }
 function installmentReceipt(txId){
  if(!canRecordPayments())return;const p=paymentTransactions.find(x=>x.id===txId);if(!p)return;
