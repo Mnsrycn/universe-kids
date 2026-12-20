@@ -131,7 +131,8 @@ service cloud.firestore {
     }
 
     match /periodHistory/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || isSecretary();
+      allow create, update, delete: if isAdmin();
     }
 
     match /staff/{id} {
