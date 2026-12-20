@@ -271,7 +271,7 @@ const $ = id => document.getElementById(id);
 const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيدي', c: '#16a39b' }, tah: { n: 'التحضيري', c: '#6657d6' } };
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
-let expenses = [], tasks = [], profiles = {}, staffMembers = [], staffAttendance = [], staffLeaves = [];
+let expenses = [], tasks = [], profiles = {}, staffMembers = [], staffPayrollSettings = {}, staffAttendance = [], staffLeaves = [];
 let attendanceReady = false;
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 let userRole = 'none', roleReady = false;
@@ -345,7 +345,8 @@ auth.onAuthStateChanged(async u => {
       unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { s.docs.forEach(d => { const old=d.data(); if (!profiles[old.childId]) profiles[old.childId] = {id:d.id,...old}; }); }, fail));
       unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
       unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
-      unsubs.push(db.collection('meta').where('type','==','staffMember').onSnapshot(s => { staffMembers = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6) renderExpenses(); }, fail));
+      unsubs.push(db.collection('meta').where('type','==','staffMember').onSnapshot(async snap => { const docs=snap.docs; staffMembers=docs.map(d=>({id:d.id,...d.data()})); await migrateLegacyStaffPayroll(docs); applyStaffPayrollSettings(); if(view===6) renderExpenses(); }, fail));
+      unsubs.push(db.collection('staffPayrollSettings').onSnapshot(snap => { staffPayrollSettings={}; snap.docs.forEach(d=>staffPayrollSettings[d.id]=d.data()||{}); applyStaffPayrollSettings(); if(view===6) renderExpenses(); }, fail));
       unsubs.push(db.collection('staffAttendance').onSnapshot(s => { staffAttendance = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6){ renderStaffHR(); renderStaffPayroll(); } }, fail));
       unsubs.push(db.collection('staffLeaves').onSnapshot(s => { staffLeaves = s.docs.map(d => ({id:d.id,...d.data()})); if(view===6){ renderStaffHR(); renderStaffPayroll(); } }, fail));
       unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
@@ -835,13 +836,15 @@ $('taskForm').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin
 $('taskList').addEventListener('click',async e=>{const b=e.target.closest('button[data-task]');if(!b||!isAdmin)return;const t=tasks.find(x=>x.id===b.dataset.task);if(!t)return;try{const ref=db.collection('meta').doc(t.id);if(b.dataset.action==='toggle')await ref.update({done:!t.done});else if(confirm('حذف المهمة؟'))await ref.delete();}catch(err){fail(err);}});
 function toggleSalaryFields(){const el=$('salaryFields');if(el)el.hidden=$('exCat').value!=='أجور';}
 
+function applyStaffPayrollSettings(){staffMembers=staffMembers.map(x=>({...x,...(isAdmin?(staffPayrollSettings[x.id]||{}):{})}));}
+async function migrateLegacyStaffPayroll(docs){if(!isAdmin)return;for(const d of docs){const v=d.data()||{};if(Object.prototype.hasOwnProperty.call(v,'fixedSalary')||Object.prototype.hasOwnProperty.call(v,'absenceDeduction')){const old={};if(v.fixedSalary!==undefined)old.fixedSalary=Number(v.fixedSalary)||0;if(v.absenceDeduction!==undefined)old.absenceDeduction=Number(v.absenceDeduction)||0;await db.collection('staffPayrollSettings').doc(d.id).set(old,{merge:true});await d.ref.update({fixedSalary:firebase.firestore.FieldValue.delete(),absenceDeduction:firebase.firestore.FieldValue.delete()});}}}
 function resetStaffForm(){['staffEditId','staffName','staffPhone','staffHireDate','staffFixedSalary','staffAbsenceDeduction'].forEach(id=>$(id).value='');$('staffRole').selectedIndex=0;}
 async function saveStaff(){
  if(!isAdmin)return;
  const id=$('staffEditId').value,name=$('staffName').value.trim(),role=$('staffRole').value,phone=$('staffPhone').value.trim(),hireDate=$('staffHireDate').value,fixedSalary=Number($('staffFixedSalary').value),absenceDeduction=Number($('staffAbsenceDeduction').value||0);
  if(!name||!Number.isFinite(fixedSalary)||fixedSalary<=0||!Number.isFinite(absenceDeduction)||absenceDeduction<0){alert('أدخل الاسم والراتب وقيمة خصم صحيحة.');return;}
- const data={type:'staffMember',name,role,phone,hireDate,fixedSalary,absenceDeduction,active:true,updatedAt:today()};
- try{if(id)await db.collection('meta').doc(id).update(data);else await db.collection('meta').add({...data,createdAt:today()});resetStaffForm();}catch(e){fail(e);}
+ const data={type:'staffMember',name,role,phone,hireDate,active:true,updatedAt:today()},payroll={fixedSalary,absenceDeduction,updatedAt:today()};
+ try{let ref;if(id){ref=db.collection('meta').doc(id);await ref.update(data);}else{ref=await db.collection('meta').add({...data,createdAt:today()});}await db.collection('staffPayrollSettings').doc(ref.id).set(payroll,{merge:true});resetStaffForm();}catch(e){fail(e);}
 }
 function editStaff(id){
  if(!isAdmin)return;const x=staffMembers.find(v=>v.id===id);if(!x)return;
