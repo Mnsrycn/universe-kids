@@ -956,7 +956,19 @@ function renderDashboard(){
  });
  const salaryDue=salaryAlerts.filter(x=>x.status==='late'||x.status==='soon');
  const salaryMissing=salaryAlerts.filter(x=>x.status==='missing');
- const alertCount=attendanceMissing+overdueTasks.length+salaryDue.length+salaryMissing.length+staffMissing+staffAbsent;
+ const nurseryAlerts=activeKids.map(x=>{
+   const expiry=addDaysISO(x.start,30),remaining=Math.round((new Date(expiry+'T12:00:00')-new Date(day+'T12:00:00'))/86400000);
+   return {x,expiry,remaining,status:remaining<0?'expired':remaining<=7?'soon':'ok'};
+ }).filter(x=>x.status!=='ok').sort((a,b)=>a.remaining-b.remaining);
+ const tutoringAlerts=activeTuts.map(x=>{
+   const completed=stats(x).p,target=Math.max(1,Number(x.target)||8),remaining=Math.max(0,target-completed);
+   return {x,completed,target,remaining,status:remaining===0?'complete':remaining<=2?'soon':'ok'};
+ }).filter(x=>x.status!=='ok').sort((a,b)=>a.remaining-b.remaining);
+ const expiredNursery=nurseryAlerts.filter(x=>x.status==='expired');
+ const dueNursery=nurseryAlerts.filter(x=>x.status==='soon');
+ const completedTutoring=tutoringAlerts.filter(x=>x.status==='complete');
+ const nearTutoring=tutoringAlerts.filter(x=>x.status==='soon');
+ const alertCount=attendanceMissing+overdueTasks.length+salaryDue.length+salaryMissing.length+staffMissing+staffAbsent+expiredNursery.length+dueNursery.length+completedTutoring.length+nearTutoring.length;
  $('dash').innerHTML=
    '<div class="box" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><div><h3 class="sectionTitle" style="margin:0">مركز قيادة المؤسسة</h3><div class="sm">نظرة تنفيذية ليوم '+esc(day)+'</div></div><span class="pill">'+alertCount+' نقطة تحتاج متابعة</span></div><div class="actions"><button class="go" onclick="nav(1)">إدارة الحضور</button><button class="go secondary" onclick="nav(3)">تسجيل جديد</button><button class="go secondary" onclick="nav(6)">المصاريف والرواتب</button><button class="go secondary" onclick="nav(7)">إدارة الروضة المتقدمة</button></div></div>'+
    '<h3 class="sectionTitle">المؤشرات الرئيسية</h3>'+
@@ -966,9 +978,12 @@ function renderDashboard(){
    (overdueTasks.length?'<div class="financeLine"><b>مهام إدارية متأخرة</b>'+overdueTasks.slice(0,5).map(t=>'<div class="sm">• '+esc(t.name)+' — '+esc(t.date)+'</div>').join('')+'</div>':'')+
    (salaryDue.length?'<div class="financeLine"><b>مواعيد الرواتب</b>'+salaryDue.slice(0,6).map(x=>'<div class="sm">'+esc(x.x.name)+' — '+(x.status==='late'?'متأخر منذ '+esc(x.expiry):'ينتهي '+esc(x.expiry))+'</div>').join('')+'</div>':'')+
    (salaryMissing.length?'<div class="financeLine"><b>موظفات لم يسجل لهن دفع راتب</b><div class="sm">'+salaryMissing.map(x=>esc(x.x.name)).join('، ')+'</div></div>':'')+
+   (nurseryAlerts.length?'<div class="financeLine"><b>تنبيهات اشتراكات الروضة</b>'+nurseryAlerts.slice(0,12).map(x=>'<div class="sm">'+esc(x.x.name)+' — '+(x.status==='expired'?'انتهت الفترة '+esc(x.expiry):'تبقى '+x.remaining+' أيام · تنتهي '+esc(x.expiry))+'</div>').join('')+'</div>':'')+
+   (tutoringAlerts.length?'<div class="financeLine"><b>تنبيهات دروس الدعم · 8 حصص</b>'+tutoringAlerts.slice(0,12).map(x=>'<div class="sm">'+esc(x.x.name)+' — '+(x.status==='complete'?'أكمل '+x.completed+' حصص · يحتاج تجديد الدورة':'تبقت '+x.remaining+' حصص من '+x.target)+'</div>').join('')+'</div>':'')+
    (staffMissing||staffAbsent||staffLate?'<div class="financeLine row"><span>حضور الموظفات: '+staffMissing+' دون تسجيل · '+staffAbsent+' غياب · '+staffLate+' تأخر</span><button class="lnk b" onclick="nav(6)">فتح الموارد البشرية</button></div>':'')+
    (!alertCount?'<p class="sm">لا توجد تنبيهات رئيسية وفق السجلات الحالية. أحسنت!</p>':'')+
    '<div class="sm">التنبيهات مبنية على السجلات المتاحة حاليًا، ولا تُعد إشعارات تلقائية خارج التطبيق.</div></div>'+
+   '<div class="box"><h3 class="sectionTitle">الاشتراكات والدورات التي تحتاج متابعة</h3><div class="kpis">'+kpi('اشتراكات روضة منتهية',expiredNursery.length)+kpi('تنتهي خلال 7 أيام',dueNursery.length)+kpi('دورات دعم مكتملة',completedTutoring.length)+kpi('تبقى حصتان أو أقل',nearTutoring.length)+'</div><p class="sm">فترة الروضة محسوبة من تاريخ البداية حتى اليوم الثلاثين. دورة الدعم تعتمد على عدد الحصص المسجلة بحالة حاضر.</p></div>'+
    '<div class="grid2"><div class="box"><h3 class="sectionTitle">الموارد البشرية والسلف</h3><div class="financeLine row"><span>الموظفات النشطات</span><b>'+activeStaff.length+'</b></div><div class="financeLine row"><span>سلف قيد التسديد</span><b>'+openAdvances.length+'</b></div><div class="financeLine row"><span>الرصيد المتبقي للسلف</span><b>'+fmt(advanceBalance)+'</b></div><div class="financeLine row"><span>تأخر الموظفات اليوم</span><b>'+staffLate+'</b></div><button class="go secondary" onclick="nav(6)">إدارة الرواتب والحضور والسلف</button></div>'+
    '<div class="box"><h3 class="sectionTitle">المهام الإدارية</h3><div class="financeLine row"><span>المهام المفتوحة</span><b>'+openTasks.length+'</b></div><div class="financeLine row"><span>المهام المتأخرة</span><b class="danger">'+overdueTasks.length+'</b></div><div class="sm">'+(openTasks.slice(0,4).map(t=>'• '+esc(t.name)+(t.date?' — '+esc(t.date):'')).join('<br>')||'لا توجد مهام مفتوحة.')+'</div><button class="go secondary" onclick="$(&quot;taskText&quot;).focus();$(&quot;taskForm&quot;).scrollIntoView({behavior:&quot;smooth&quot;,block:&quot;center&quot;})">إضافة / متابعة مهمة</button></div></div>';
  renderInsights(d);
