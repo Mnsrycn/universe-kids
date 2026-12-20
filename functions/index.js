@@ -65,8 +65,8 @@ async function makeBusinessContext(isAdmin) {
       totalLoaded: tutoring.length,
       students: tutoringRows
     },
-    attendanceRecent45Days: recentAttendance.slice(-600).map((x) => onlyFields(x, ["childId","date","status","mode","group"])),
-    paymentsRecent90Days: recentPayments.slice(-500).map((x) => onlyFields(x, ["id","start","amount","at","method"])),
+    attendanceRecent45Days: recentAttendance.slice(-300).map((x) => onlyFields(x, ["childId","date","status","mode","group"])),
+    paymentsRecent90Days: recentPayments.slice(-250).map((x) => onlyFields(x, ["id","start","amount","at","method"])),
     currentPrices: prices.exists ? onlyFields(prices.data(), ["full","half","meal","tut"]) : {},
     staff: staff.map((x) => onlyFields(x, ["name","role","phone","hireDate","active"]))
   };
@@ -112,6 +112,10 @@ exports.askUniverseAI = onCall({
 
   const question = String((request.data && request.data.question) || "").trim();
   if (!question || question.length > 1200) throw new HttpsError("invalid-argument", "اكتب سؤالاً لا يتجاوز 1200 حرف.");
+  const history = Array.isArray(request.data && request.data.history)
+    ? request.data.history.slice(-8).filter((item) => item && ["user","assistant"].includes(item.role))
+      .map((item) => ({role: item.role, content: String(item.content || "").slice(0, 1200)}))
+    : [];
 
   const day = new Date().toISOString().slice(0, 10);
   const usageRef = db.collection("aiUsage").doc(uid + "_" + day);
@@ -149,7 +153,7 @@ exports.askUniverseAI = onCall({
     body: JSON.stringify({
       model: MODEL,
       instructions,
-      input: "بيانات المؤسسة بصيغة JSON:\n" + JSON.stringify(context) + "\n\nسؤال المستخدم:\n" + question,
+      input: "بيانات المؤسسة بصيغة JSON:\n" + JSON.stringify(context) + "\n\nسياق المحادثة السابق (للاستمرارية فقط):\n" + history.map((item) => item.role + ": " + item.content).join("\n") + "\n\nالسؤال الحالي:\n" + question,
       max_output_tokens: 800
     }),
     signal: AbortSignal.timeout(45000)
