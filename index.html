@@ -283,7 +283,7 @@ auth.onAuthStateChanged(async u => {
     }
     if (isAdmin) {
       initExtras();
-      unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()}); }, fail));
+      unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { s.docs.forEach(d => { const old=d.data(); if (!profiles[old.childId]) profiles[old.childId] = {id:d.id,...old}; }); }, fail));
       unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
       unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
       unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
@@ -488,7 +488,7 @@ function monthCard(it, i) {
 function manageRow(it, i) {
   const actions = canManageRoster() ? `<button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk" onclick="del('${it.id}')">حذف</button>` : '';
   return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${canRecordPayments() && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
-    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}${actions}${isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button>` : ''}</span></div>`;
+    <span>${mode === 'k' && canManageRoster() ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}${actions}${isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button>` : ''}</span></div>`;
 }
 function renderList(fn) {
   const list = listNow();
@@ -503,6 +503,7 @@ function render() {
   $('n8').hidden = !isSecretary(); $('n8').classList.toggle('on',view===8); $('v8').hidden = view !== 8;
   $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses(); if (isSecretary() && view === 8) renderSecretaryDashboard();
+   renderMonthlyReminder();
   $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : ({ infant: 'مربية الرضّع', preschool: 'مربية التمهيدي', preparatory: 'مربية التحضيري', tutoring: 'معلم دروس الدعم' })[userRole] || 'موظف';
   const workspace = isAdmin
     ? ['مساحة المدير', 'إدارة شاملة للمؤسسة: متابعة الأقسام والحضور والاشتراكات والمصاريف.']
@@ -646,8 +647,8 @@ const profileFields = [
  ['learning','التطور والملاحظات',[['language','اللغة والتواصل','textarea'],['motor','المهارات الحركية','textarea'],['social','التفاعل والسلوك','textarea'],['learning','التعلم والأنشطة','textarea'],['notes','ملاحظات المربية','textarea'],['reviewDate','تاريخ التقييم','date']]]
 ];
 function openProfile(id){
- if(!isAdmin)return; const k=kids.find(x=>x.id===id);if(!k)return;
- profileId=id;profileTab='info'; const p=profiles[id]||{}; const st=stats(k); const payment=pays[pkey(k)];
+ if(!canManageRoster())return; const k=kids.find(x=>x.id===id);if(!k)return;
+ profileId=id;profileTab='info'; const p=profiles[id]||{}; profilePhotoData=p.photoData||''; profilePhotoRemoved=false; const st=stats(k); const payment=pays[pkey(k)];
  const tabs=[...profileFields.map(x=>[x[0],x[1]]),['history','السجل والحساب']];
  const hist=historyRows.filter(r=>r.childId===id&&r.kind==='children').sort((a,b)=>String(b.start).localeCompare(String(a.start)));
  const dates=Object.keys(att).filter(key=>key.startsWith(id+'_')&&key.slice(id.length+1)>=k.start&&key.slice(id.length+1)<=today()).sort().reverse();
