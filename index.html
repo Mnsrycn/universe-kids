@@ -488,7 +488,7 @@ function render() {
   if ($('app').hidden) return;
   if (!roleReady) return;
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
-  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5 || (!isAdmin && !isSecretary());
+  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
   $('role').textContent = isAdmin ? 'المدير' : isSecretary() ? 'السكرتيرة' : ({ infant: 'مربية الرضّع', preschool: 'مربية التمهيدي', preparatory: 'مربية التحضيري', tutoring: 'معلم دروس الدعم' })[userRole] || 'موظف';
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
