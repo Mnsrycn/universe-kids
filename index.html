@@ -396,9 +396,51 @@ function savePrices() {
 }
 function payRow(it) {
   if (!canRecordPayments()) return '';
-  const p = pays[pkey(it)], f = p && typeof p.amount === 'number' ? p.amount : fee(it); if (!f && !p) return '';
-  return `<div class="row sm" style="margin-top:4px"><span>${fmt(f)} · <b style="color:${p ? 'var(--ok)' : 'var(--bad)'}">${p ? 'مدفوع' : 'غير مدفوع'}</b></span>
-    <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}`;
+  const p = pays[pkey(it)], total = fee(it), paid = p && typeof p.amount === 'number' ? p.amount : 0;
+  const status = paid >= total && total > 0 ? 'مدفوع' : paid > 0 ? 'مدفوع جزئياً' : 'غير مدفوع';
+  if (!total && !p && mode !== 'k') return '';
+  return `<div class="row sm" style="margin-top:4px"><span>${fmt(total)} · <b style="color:${paid >= total && total > 0 ? 'var(--ok)' : 'var(--bad)'}">${status}</b></span>
+    <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>
+    ${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}
+    ${mode === 'k' ? `<button class="lnk b" onclick="printChildInvoice('${it.id}')">طباعة الفاتورة الشهرية</button>` : ''}`;
+}
+function printChildInvoice(id) {
+  if (!canRecordPayments()) return;
+  const it = kids.find(x => x.id === id); if (!it) return;
+  const profile = profiles[id] || {}, payment = pays[pkey(it)] || {};
+  const base = Math.max(0, Number(prices[it.plan || 'full']) || 0);
+  const meal = it.meal ? Math.max(0, Number(prices.meal) || 0) : 0;
+  const transport = transportFee(it), total = base + meal + transport;
+  const paid = Math.max(0, Number(payment.amount) || 0), remaining = Math.max(0, total - paid);
+  const status = paid >= total && total > 0 ? 'مدفوع' : paid > 0 ? 'مدفوع جزئياً' : 'غير مدفوع';
+  const month = today().slice(0,7), invoiceNo = 'UK-' + id.slice(0,6).toUpperCase() + '-' + month.replace('-','');
+  const parent = [profile.parent1, profile.parent2].filter(Boolean).join(' / ') || 'غير مسجل';
+  const w = window.open('', '_blank'); if (!w) { alert('اسمح بالنوافذ المنبثقة لطباعة الفاتورة.'); return; }
+  w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>فاتورة شهرية - ${esc(it.name)}</title><style>
+    *{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;color:#202c49;margin:0;padding:28px;background:#fff}
+    .invoice{max-width:760px;margin:auto;border:1px solid #d9dfeb;border-radius:18px;padding:28px}
+    header{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #253263;padding-bottom:18px}
+    h1{font-size:25px;margin:0 0 8px;color:#253263}h2{font-size:21px;margin:24px 0 12px}
+    .muted{color:#64708a;font-size:13px}.meta{background:#f3f5fa;padding:14px;border-radius:12px;margin:18px 0;line-height:2}
+    table{width:100%;border-collapse:collapse;margin:16px 0}th,td{padding:13px;border-bottom:1px solid #e1e6ef;text-align:right}th{background:#f3f5fa}
+    .total{font-weight:bold;font-size:18px;color:#253263}.balance{margin-top:16px;padding:16px;border:1px solid #d9dfeb;border-radius:12px;line-height:2}
+    .status{font-weight:bold;color:${remaining===0&&total>0?'#16835f':'#b45309'}}.sign{display:flex;justify-content:space-between;margin-top:55px}
+    .actions{max-width:760px;margin:18px auto;display:flex;gap:10px}.actions button{padding:12px 20px;border:0;border-radius:10px;background:#253263;color:white;cursor:pointer}
+    @media print{body{padding:0}.invoice{border:0;border-radius:0}.actions{display:none}}
+  </style></head><body><article class="invoice">
+    <header><div><h1>روضة وأكاديمية النجاح</h1><div class="muted">Universe Kids · فاتورة اشتراك شهرية</div></div><div style="text-align:left" class="muted">رقم الفاتورة: ${esc(invoiceNo)}<br>تاريخ الإصدار: ${esc(today())}<br>الشهر: ${esc(month)}</div></header>
+    <h2>بيانات الطفل</h2><div class="meta"><b>اسم الطفل:</b> ${esc(it.name)}<br><b>القسم:</b> ${esc(G[gOf(it)].n)}<br><b>نظام الدراسة:</b> ${esc(PL[it.plan||'full'])}<br><b>ولي الأمر:</b> ${esc(parent)}<br><b>الهاتف:</b> ${esc(it.phone||'غير مسجل')}<br><b>العنوان:</b> ${esc(profile.address||'غير مسجل')}</div>
+    <h2>تفاصيل الاشتراك</h2><table><thead><tr><th>البيان</th><th>المبلغ</th></tr></thead><tbody>
+    <tr><td>اشتراك ${esc(PL[it.plan||'full'])}</td><td>${fmt(base)}</td></tr>
+    <tr><td>الفطور ${it.meal?'(مشترك)':'(غير مشترك)'}</td><td>${fmt(meal)}</td></tr>
+    <tr><td>النقل ${profile.transport==='yes'?'(مشترك)':'(غير مشترك)'}</td><td>${fmt(transport)}</td></tr>
+    <tr class="total"><td>المجموع الإجمالي</td><td>${fmt(total)}</td></tr></tbody></table>
+    <div class="balance"><div>المبلغ المدفوع: <b>${fmt(paid)}</b></div><div>المبلغ المتبقي: <b>${fmt(remaining)}</b></div><div>حالة الفاتورة: <span class="status">${status}</span></div>
+    ${payment.at?'<div>تاريخ الدفع: '+esc(payment.at)+'</div>':''}${payment.method?'<div>طريقة الدفع: '+esc(payment.method)+'</div>':''}</div>
+    <div class="sign"><span>إمضاء الإدارة: ....................</span><span>إمضاء ولي الأمر: ....................</span></div>
+    <p class="muted" style="text-align:center;margin-top:35px">شكراً لثقتكم بروضة النجاح</p>
+  </article><div class="actions"><button onclick="window.print()">طباعة الفاتورة</button><button onclick="window.close()">إغلاق</button></div></body></html>`);
+  w.document.close(); w.focus();
 }
 function pay(id) {
   if (!canRecordPayments()) return;
