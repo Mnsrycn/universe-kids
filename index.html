@@ -178,6 +178,40 @@ nav button.on{font-weight:800}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}button{transition:none}}
 
+
+/* Daily workflow refinement */
+.work-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 14px}
+.work-section-head .sectionTitle{margin:0 0 3px}
+.work-section-head p{margin:0}
+.work-section-icon{display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border-radius:15px;background:#e5f5f2;color:#087f78;font-size:25px;font-weight:900}
+.attendance-tools{display:grid;grid-template-columns:minmax(150px,.7fr) minmax(220px,1.3fr);gap:12px;align-items:end;margin-bottom:12px}
+.attendance-field label{display:block;margin:0 0 5px;font-size:13px;font-weight:800;color:var(--navy)}
+.attendance-field input{margin:0}
+.attendance-summary{padding:10px 13px;border-radius:13px;background:#eef3fa;border:1px solid #dce5f0;margin:0 0 10px;font-weight:700;color:var(--navy)}
+.mark-all{background:linear-gradient(100deg,#137c61,#169d79)!important;margin:0 0 4px}
+.attendance-hint{margin:0 2px 12px;font-size:12px}
+.enrollment-card{padding:20px!important}
+.form-card-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.form-card-head h3{margin:0;color:var(--navy);font-size:18px}
+.form-card-head p{margin:2px 0 0}
+.enrollment-card>label{display:block;margin:9px 0 4px}
+.enrollment-card>input,.enrollment-card>select{margin-bottom:10px}
+#priceBox{border-right:4px solid var(--sun)}
+#priceBox> b{display:block;font-size:17px;margin-bottom:5px}
+#v1 #l1 .box{padding:13px 15px}
+#v1 #l1 .row{gap:12px}
+#v1 #l1 .pa button{min-width:76px;min-height:42px}
+#v1 #l1 .name{font-size:15px}
+#v2 #l2 .box{padding:15px}
+@media(max-width:600px){
+ .attendance-tools{grid-template-columns:1fr;gap:7px;padding:12px!important}
+ .work-section-head{margin-bottom:10px}
+ .work-section-icon{width:40px;height:40px;flex-basis:40px}
+ .enrollment-card{padding:14px!important}
+ #v1 #l1 .pa{width:100%;justify-content:flex-start}
+ #v1 #l1 .pa button{flex:1}
+}
+
 </style>
 </head>
 <body>
@@ -296,18 +330,23 @@ nav button.on{font-weight:800}
     <div class="seg" id="modeSeg"><button id="m_k" onclick="setMode('k')">الروضة</button><button id="m_s" onclick="setMode('s')">الدعم الخصوصي</button></div>
     <div id="flt"></div>
 
-    <section id="v1"><input type="date" id="day" onchange="render()"><input id="q" type="search" placeholder="بحث بالاسم" oninput="render()">
-      <div id="sum" class="sm" style="margin:0 2px 8px"></div>
-      <button class="go" style="background:var(--ok);margin-bottom:8px" onclick="allPresent()">تسجيل الكل حاضر</button><div id="l1"></div></section>
-    <section id="v2" hidden><button class="go" style="margin-bottom:8px" onclick="report()">نسخ تقرير الشهر</button><div id="l2"></div></section>
+    <section id="v1">
+      <div class="work-section-head"><div><h2 class="sectionTitle">الحضور اليومي</h2><p class="sm">اختر التاريخ، ابحث عن الطفل أو التلميذ، ثم سجّل الحالة مباشرة.</p></div><span class="work-section-icon">✓</span></div>
+      <div class="attendance-tools box"><div class="attendance-field"><label for="day">تاريخ الحضور</label><input type="date" id="day" onchange="render()"></div><div class="attendance-field search-field"><label for="q">بحث سريع</label><input id="q" type="search" placeholder="اكتب اسم الطفل أو التلميذ..." oninput="render()"></div></div>
+      <div id="sum" class="attendance-summary" aria-live="polite"></div>
+      <button class="go mark-all" onclick="allPresent()">✓ تسجيل غير المسجلين كلهم حاضرين</button>
+      <p class="sm attendance-hint">لن يتم تغيير الحالات المسجلة مسبقًا عند استخدام هذا الزر.</p>
+      <div id="l1"></div></section>
+    <section id="v2" hidden><div class="work-section-head"><div><h2 class="sectionTitle">متابعة الشهر والحصص</h2><p class="sm">تابع تقدم كل طفل أو تلميذ مقارنة بالفترة الحالية.</p></div><span class="work-section-icon">◷</span></div><button class="go secondary" style="margin-bottom:12px" onclick="report()">نسخ تقرير الشهر</button><div id="l2"></div></section>
     <section id="v3" hidden>
       <div class="box" id="priceBox"><b>الأسعار الشهرية (د.ج)</b>
         <div class="sm" style="margin:2px 0 8px">لا يراها إلا المدير.</div>
         <div class="two"><div><div class="sm">دوام كامل</div><input id="pr_full" type="number" inputmode="numeric"></div><div><div class="sm">نصف يوم</div><input id="pr_half" type="number" inputmode="numeric"></div></div>
         <div class="two"><div><div class="sm">الفطور</div><input id="pr_meal" type="number" inputmode="numeric"></div><div><div class="sm">دعم خصوصي (لكل مادة)</div><input id="pr_tut" type="number" inputmode="numeric"></div></div>
         <button class="go" onclick="savePrices()">حفظ الأسعار</button></div>
-      <div class="box" id="formK">
-        <input id="kn" placeholder="اسم الطفل">
+      <div class="box enrollment-card" id="formK">
+        <div class="form-card-head"><span class="work-section-icon">＋</span><div><h3>تسجيل طفل جديد</h3><p class="sm">أدخل المعلومات الأساسية أولاً، ويمكن استكمال الملف والصورة لاحقاً.</p></div></div>
+        <label for="kn">الاسم الكامل للطفل</label><input id="kn" autocomplete="name" placeholder="مثال: محمد أمين">
         <select id="kg"><option value="inf">الرضّع</option><option value="tam">التمهيدي</option><option value="tah">التحضيري</option></select>
         <input id="kt" type="number" inputmode="numeric" value="24" placeholder="أيام الحضور لاكتمال الشهر">
         <div class="sm" style="margin-bottom:8px">الرقم الأخير: عدد أيام الحضور المطلوبة ليكتمل الشهر.</div>
@@ -318,8 +357,9 @@ nav button.on{font-weight:800}
         <input id="kp" type="tel" dir="ltr" placeholder="هاتف الولي (اختياري)">
         <button class="go" onclick="addKid()">إضافة طفل</button>
       </div>
-      <div class="box" id="formS" hidden>
-        <input id="sn" placeholder="اسم التلميذ">
+      <div class="box enrollment-card" id="formS" hidden>
+        <div class="form-card-head"><span class="work-section-icon">＋</span><div><h3>تسجيل تلميذ جديد</h3><p class="sm">سجّل التلميذ لكل مادة على حدة، وتُحتسب الدورة بعد 8 حصص.</p></div></div>
+        <label for="sn">الاسم الكامل للتلميذ</label><input id="sn" autocomplete="name" placeholder="مثال: محمد أمين">
         <select id="sy"></select>
         <input id="ss" list="subs" placeholder="المادة (مثال: رياضيات)">
         <datalist id="subs"><option value="رياضيات"><option value="فيزياء"><option value="علوم"><option value="عربية"><option value="فرنسية"><option value="إنجليزية"><option value="تاريخ وجغرافيا"></datalist>
