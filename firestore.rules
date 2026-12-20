@@ -155,6 +155,15 @@ service cloud.firestore {
       }
     }
 
+    // سجلات حضور الموظفات والإجازات: إدارة المدير فقط.
+    match /staffAttendance/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /staffLeaves/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
     match /staff/{id} {
       allow read, write: if isAdmin();
     }
