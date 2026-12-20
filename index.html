@@ -499,7 +499,7 @@ function openDashboardAlert(type,id){
  if(type==='kid'){openProfile(id);return;}
  if(type==='tut'){const item=tuts.find(x=>x.id===id);if(!item)return;mode='s';yf='';sf='';nav(1);$('q').value=item.name;render();$('q').focus();return;}
  if(type==='staff'){nav(6);const pick=$('hrStaff');if(pick)pick.value=id;const card=document.getElementById('staffCard_'+id);(card||$('staffHrPanel')).scrollIntoView({behavior:'smooth',block:'center'});return;}
- if(type==='task'){nav(5);$('taskForm').scrollIntoView({behavior:'smooth',block:'center'});return;}
+ if(type==='task'){nav(5);const row=document.getElementById('taskRow_'+id);(row||$('taskForm')).scrollIntoView({behavior:'smooth',block:'center'});return;}
 }
 
 /* ---------- البيانات ---------- */
@@ -1037,7 +1037,7 @@ function renderInsights(d){
 function renderTasks(){
  if(!isAdmin)return;
  const rows=[...tasks].sort((a,b)=>Number(!!a.done)-Number(!!b.done)||(a.date||'9999').localeCompare(b.date||'9999'));
- $('taskList').innerHTML=rows.map(t=>`<div class="financeLine row"><div><b style="${t.done?'text-decoration:line-through':''}">${esc(t.name)}</b><div class="sm">${t.date?esc(t.date):'دون موعد'} ${!t.done&&t.date&&t.date<today()?'· متأخرة':''}</div></div><div><button class="lnk b" data-task="${esc(t.id)}" data-action="toggle">${t.done?'إعادة فتح':'إنجاز'}</button><button class="lnk" data-task="${esc(t.id)}" data-action="delete">حذف</button></div></div>`).join('')||'<p class="sm">لا توجد مهام.</p>';
+ $('taskList').innerHTML=rows.map(t=>`<div class="financeLine row" id="taskRow_${esc(t.id)}"><div><b style="${t.done?'text-decoration:line-through':''}">${esc(t.name)}</b><div class="sm">${t.date?esc(t.date):'دون موعد'} ${!t.done&&t.date&&t.date<today()?'· متأخرة':''}</div></div><div><button class="lnk b" data-task="${esc(t.id)}" data-action="toggle">${t.done?'إعادة فتح':'إنجاز'}</button><button class="lnk" data-task="${esc(t.id)}" data-action="delete">حذف</button></div></div>`).join('')||'<p class="sm">لا توجد مهام.</p>';
 }
 $('taskForm').addEventListener('submit',async e=>{e.preventDefault();if(!isAdmin)return;const name=$('taskText').value.trim(),date=$('taskDate').value;if(!name)return;try{await db.collection('meta').add({type:'adminTask',name,date,done:false});$('taskText').value='';$('taskDate').value='';}catch(err){fail(err);}});
 $('taskList').addEventListener('click',async e=>{const b=e.target.closest('button[data-task]');if(!b||!isAdmin)return;const t=tasks.find(x=>x.id===b.dataset.task);if(!t)return;try{const ref=db.collection('meta').doc(t.id);if(b.dataset.action==='toggle')await ref.update({done:!t.done});else if(confirm('حذف المهمة؟'))await ref.delete();}catch(err){fail(err);}});
