@@ -30,25 +30,33 @@ service cloud.firestore {
       return !isAdmin() && activeStaff() && staffRole() == 'secretary';
     }
 
-    function canReadKindergarten() {
-      return isAdmin() || (activeStaff() && staffRole() == 'kindergarten') || isSecretary();
+    function teacherGroup() {
+      return staffRole() == 'infant' ? 'inf'
+        : staffRole() == 'preschool' ? 'tam'
+        : staffRole() == 'preparatory' ? 'tah'
+        : '';
+    }
+
+    function isNurseryTeacher() {
+      return activeStaff() && teacherGroup() != '';
     }
 
     function canReadTutoring() {
-      return isAdmin() || (activeStaff() && staffRole() == 'tutoring') || isSecretary();
+      return isAdmin() || isSecretary()
+        || (activeStaff() && staffRole() == 'tutoring');
     }
 
-    function canWriteAttendanceFor(mode) {
-      return isAdmin()
-        || isSecretary()
+    function canWriteAttendanceFor(mode, group) {
+      return isAdmin() || isSecretary()
         || (activeStaff()
-          && ((staffRole() == 'kindergarten' && mode == 'k')
+          && ((isNurseryTeacher() && mode == 'k' && group == teacherGroup())
             || (staffRole() == 'tutoring' && mode == 's')));
     }
 
-    function attendanceChildMatches(mode, childId) {
+    function attendanceChildMatches(mode, childId, group) {
       return mode == 'k'
         ? exists(/databases/$(database)/documents/children/$(childId))
+          && get(/databases/$(database)/documents/children/$(childId)).data.get('g', 'tam') == group
         : mode == 's'
           && exists(/databases/$(database)/documents/tutoring/$(childId));
     }
@@ -61,7 +69,8 @@ service cloud.firestore {
     }
 
     match /children/{id} {
-      allow read: if canReadKindergarten();
+      allow read: if isAdmin() || isSecretary()
+        || (isNurseryTeacher() && resource.data.get('g', 'tam') == teacherGroup());
       allow create, update, delete: if isAdmin() || isSecretary();
     }
 
@@ -71,28 +80,32 @@ service cloud.firestore {
     }
 
     match /attendance/{id} {
-      allow read: if isAdmin()
-        || isSecretary()
-        || (activeStaff()
-          && resource.data.mode == (staffRole() == 'kindergarten' ? 'k' : 's')
-          && staffRole() in ['kindergarten', 'tutoring']);
+      allow read: if isAdmin() || isSecretary()
+        || (isNurseryTeacher()
+          && resource.data.mode == 'k'
+          && resource.data.group == teacherGroup())
+        || (activeStaff() && staffRole() == 'tutoring'
+          && resource.data.mode == 's');
 
       allow create: if request.resource.data.mode in ['k', 's']
-        && canWriteAttendanceFor(request.resource.data.mode)
-        && attendanceChildMatches(request.resource.data.mode, request.resource.data.childId);
+        && canWriteAttendanceFor(request.resource.data.mode, request.resource.data.get('group', ''))
+        && attendanceChildMatches(request.resource.data.mode,
+          request.resource.data.childId, request.resource.data.get('group', ''));
 
-      // Legacy attendance documents had no mode. They can be upgraded only
-      // when the child exists in the matching collection and the actor may
-      // write attendance for that section.
       allow update: if request.resource.data.mode in ['k', 's']
-        && canWriteAttendanceFor(request.resource.data.mode)
-        && attendanceChildMatches(request.resource.data.mode, request.resource.data.childId)
+        && canWriteAttendanceFor(request.resource.data.mode, request.resource.data.get('group', ''))
+        && attendanceChildMatches(request.resource.data.mode,
+          request.resource.data.childId, request.resource.data.get('group', ''))
         && (!resource.data.keys().hasAny(['mode'])
-          || !(resource.data.mode in ['k', 's'])
-          || request.resource.data.mode == resource.data.mode);
+          || request.resource.data.mode == resource.data.mode)
+        && (!resource.data.keys().hasAny(['group'])
+          || request.resource.data.get('group', '') == resource.data.group);
 
       allow delete: if isAdmin() || isSecretary()
-        || (resource.data.mode in ['k', 's'] && canWriteAttendanceFor(resource.data.mode));
+        || (resource.data.mode == 'k' && isNurseryTeacher()
+          && resource.data.group == teacherGroup())
+        || (resource.data.mode == 's' && activeStaff()
+          && staffRole() == 'tutoring');
     }
 
     match /payments/{id} {
