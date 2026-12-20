@@ -214,6 +214,7 @@ nav button.on{font-weight:800}
 
  .dashboard-custom-row{align-items:center;justify-content:space-between;margin:8px 0}.dashboard-settings{border:1px dashed var(--teal)}.dashboard-pref-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.dashboard-pref{display:flex;align-items:center;gap:7px;background:#f7f7fc;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px}.dashboard-pref input{width:auto;margin:0;accent-color:var(--teal)}.dash-widget{min-width:0}@media(max-width:520px){.dashboard-pref-grid{grid-template-columns:1fr}}
  .notification-center{border-right:4px solid var(--teal);margin-bottom:14px}.notification-head,.notification-row,.notification-actions{display:flex;align-items:center;justify-content:space-between;gap:9px}.notification-head{margin-bottom:8px}.notification-row{padding:10px 2px;border-bottom:1px solid var(--line);align-items:flex-start}.notification-row>div:first-child{flex:1;min-width:0}.notification-actions{flex-wrap:wrap;justify-content:flex-end}.notification-row:last-child{border-bottom:0}@media(max-width:520px){.notification-row{display:block}.notification-actions{justify-content:flex-start;margin-top:5px}}\n .alert-link{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:right;border:0;border-bottom:1px solid var(--line);background:transparent;padding:10px 4px;color:var(--navy);font:inherit;cursor:pointer}.alert-link:last-child{border-bottom:0}.alert-link span{flex:none;color:var(--teal);font-size:12px;font-weight:800}.alert-link:hover{background:#f3faf9;border-radius:10px}
+.ai-hero{display:flex;align-items:center;gap:14px;margin:8px 0 14px}.ai-mark{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#263a83,#12a89a);color:#fff;font-size:25px;box-shadow:0 8px 20px #263a8325}.ai-hero h2{margin:0 0 4px}.ai-privacy{padding:10px 12px;background:#f1f8fb;border:1px solid #d9e9f1;border-radius:12px;margin-bottom:12px}.ai-chat{padding:14px}.ai-messages{display:flex;flex-direction:column;gap:12px;max-height:52vh;min-height:230px;overflow:auto;padding:4px}.ai-message{max-width:88%;padding:11px 13px;border-radius:14px;line-height:1.75;overflow-wrap:anywhere}.ai-user{align-self:flex-start;background:#e9f1ff;border:1px solid #d8e4fb}.ai-assistant{align-self:flex-end;background:#f3f7f6;border:1px solid #dcebe7}.ai-who{font-size:11px;font-weight:800;color:#58617c;margin-bottom:3px}.ai-content{font-size:14px;white-space:normal}.ai-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.ai-suggestions button{border:1px solid var(--line);border-radius:20px;padding:7px 11px;background:#fff;color:var(--ink);font-size:12px}.ai-compose{display:flex;gap:9px;align-items:end}.ai-compose textarea{flex:1;min-width:0;resize:vertical;margin:0}.ai-compose button{min-width:84px}.ai-compose button:disabled{opacity:.55}.ai-chat #aiStatus{margin-top:9px}@media(max-width:560px){.ai-message{max-width:96%}.ai-compose{align-items:stretch;flex-direction:column}.ai-compose button{width:100%}.ai-messages{max-height:55vh}}
 </style>
 </head>
 <body>
@@ -276,6 +277,27 @@ nav button.on{font-weight:800}
         <button class="go" onclick="saveSecretaryStaffAttendance()">حفظ الحضور</button>
         <div id="secStaffTodayList" style="margin-top:14px"></div>
       </section>
+    </section>
+    <section id="v9" hidden>
+      <div class="ai-hero">
+        <div class="ai-mark">✦</div>
+        <div><h2 class="sectionTitle">المساعد الذكي · Universe AI</h2><p class="sm">اسأل عن الحضور والاشتراكات والتسجيل والمداخيل والموظفات، وسيحلل المساعد البيانات المتاحة لحسابك.</p></div>
+      </div>
+      <div class="ai-privacy sm">🔒 محادثتك متاحة للمدير والسكرتيرة فقط. لا يملك المساعد صلاحية تعديل السجلات أو تنفيذ المدفوعات.</div>
+      <div class="ai-chat box">
+        <div id="aiMessages" class="ai-messages" aria-live="polite"></div>
+        <div class="ai-suggestions">
+          <button type="button" onclick="askAIQuick('أعطني ملخصاً عن وضع المؤسسة اليوم.')">ملخص المؤسسة اليوم</button>
+          <button type="button" onclick="askAIQuick('ما أهم الأمور التي تحتاج متابعة؟')">ما الذي يحتاج متابعة؟</button>
+          <button type="button" onclick="askAIQuick('حلل الحضور والغياب خلال آخر فترة متاحة.')">تحليل الحضور</button>
+          <button type="button" onclick="askAIQuick('حلل الاشتراكات والمدفوعات المتاحة.')">الاشتراكات والمدفوعات</button>
+        </div>
+        <form class="ai-compose" onsubmit="event.preventDefault();sendAIQuestion();">
+          <textarea id="aiInput" rows="2" maxlength="1200" placeholder="اكتب سؤالك هنا... مثال: كم عدد أطفال التمهيدي؟"></textarea>
+          <button class="go" id="aiSend" type="submit">إرسال</button>
+        </form>
+        <div id="aiStatus" class="sm" aria-live="polite">المساعد يجيب من بيانات المؤسسة المتاحة لحسابك.</div>
+      </div>
     </section>
     <section id="v6" hidden>
       <h2 class="sectionTitle">المصاريف</h2>
@@ -389,6 +411,7 @@ nav button.on{font-weight:800}
   <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
     <button id="n7" hidden onclick="extraNav()"><span class="navico">✦</span> إدارة الروضة</button>
     <button id="n8" hidden onclick="nav(8)"><span class="navico">▦</span> لوحة السكرتيرة</button>
+    <button id="n9" hidden onclick="nav(9)"><span class="navico">✦</span> المساعد الذكي</button>
     <button id="n5" hidden onclick="nav(5)"><span class="navico">▦</span> لوحة التحكم</button>
     <button id="n6" hidden onclick="nav(6)"><span class="navico">◈</span> المصاريف</button><button id="n4" hidden onclick="nav(4)"><span class="navico">▤</span>الأرشيف</button>
     <button id="n1" class="on" onclick="nav(1)"><span class="navico">✓</span>الحضور</button>
@@ -400,6 +423,7 @@ nav button.on{font-weight:800}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="config.js"></script>
 <script>
 
@@ -463,6 +487,34 @@ async function exportFullBackup(){
   }finally{if(button)button.disabled=false;}
 }
 
+let aiMessages=[], aiBusy=false;
+function renderAIChat(){
+  const root=$('aiMessages');if(!root)return;
+  if(!aiMessages.length)aiMessages=[{role:'assistant',content:'مرحباً! أنا مساعد Universe Kids الذكي. أستطيع مساعدتك في فهم بيانات المؤسسة وتحليلها، لكنني لا أنفذ أي تعديل أو دفع. ما الذي تريد معرفته؟'}];
+  root.innerHTML=aiMessages.map(m=>'<div class="ai-message '+(m.role==='user'?'ai-user':'ai-assistant')+'"><div class="ai-who">'+(m.role==='user'?'أنت':'Universe AI')+'</div><div class="ai-content">'+esc(m.content).replace(/\n/g,'<br>')+'</div></div>').join('');
+  root.scrollTop=root.scrollHeight;
+}
+function askAIQuick(q){const input=$('aiInput');if(input)input.value=q;sendAIQuestion();}
+async function sendAIQuestion(){
+  if(aiBusy||(!isAdmin&&!isSecretary()))return;
+  const input=$('aiInput'),question=(input&&input.value||'').trim();if(!question)return;
+  if(question.length>1200){alert('السؤال طويل جداً. اختصره إلى 1200 حرف.');return;}
+  aiMessages.push({role:'user',content:question});if(input)input.value='';
+  aiBusy=true;const button=$('aiSend'),status=$('aiStatus');if(button)button.disabled=true;if(status)status.textContent='يفكر المساعد ويحلل البيانات المتاحة…';renderAIChat();
+  try{
+    const callable=firebase.app().functions('europe-west1').httpsCallable('askUniverseAI');
+    const history=aiMessages.slice(-9).map(m=>({role:m.role,content:m.content}));
+    const result=await callable({question,history});
+    aiMessages.push({role:'assistant',content:result.data.answer||'لم يصل رد من المساعد.'});
+    if(status)status.textContent='تمت الإجابة. الأسئلة اليومية المتبقية: '+(result.data.remainingDailyQuestions??'—');
+  }catch(error){
+    const code=error&&error.code?error.code:'';
+    const message=code==='functions/not-found'?'لم يتم نشر خدمة المساعد على Firebase بعد.':code==='functions/unauthenticated'?'انتهت جلسة الدخول. أعد تسجيل الدخول.':code==='functions/permission-denied'?'هذا الحساب غير مخوّل لاستخدام المساعد.':code==='functions/resource-exhausted'?'تم بلوغ الحد اليومي أو حصة الخدمة.':(error&&error.message?error.message:'تعذر الاتصال بالمساعد.');
+    aiMessages.push({role:'assistant',content:message});
+    if(status)status.textContent='تعذر إكمال الطلب.';
+  }finally{aiBusy=false;if(button)button.disabled=false;renderAIChat();}
+}
+
 function doLogin() {
   $('err').textContent = '';
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
@@ -474,6 +526,7 @@ auth.onAuthStateChanged(async u => {
   isAdmin = !!u && u.email === ADMIN_EMAIL; roleReady = false;
   userRole = isAdmin ? 'admin' : 'none'; view = isAdmin ? 5 : 1; pays = {}; prices = {};
   kids = []; tuts = []; att = {}; attendanceReady = false; profiles = {}; historyRows = []; expenses = []; tasks = [];
+  aiMessages=[]; aiBusy=false;
   if (!u) { extraRows=[]; return; }
   try {
     if (!isAdmin) {
@@ -531,7 +584,7 @@ auth.onAuthStateChanged(async u => {
 });
 
 function setMode(m) { if (!isAdmin && !isSecretary()) return; mode = m; yf = ''; sf = ''; render(); }
-function nav(n) { view = n; render(); }
+function nav(n) { if(n===9&&!isAdmin&&!isSecretary())return; view = n; render(); }
 let dashboardNotifications=[];
 const dashboardWidgets=[['kpis','المؤشرات الرئيسية'],['alerts','التنبيهات التفصيلية'],['subscriptions','الاشتراكات ودروس الدعم'],['hr','الموارد البشرية والسلف'],['tasks','المهام الإدارية'],['finance','المركز المالي'],['details','تفاصيل الحضور والديون'],['groups','متابعة الأقسام']];
 function dashboardPrefs(){const d={kpis:true,alerts:true,subscriptions:true,hr:true,tasks:true,finance:true,details:true,groups:true};try{return Object.assign(d,JSON.parse(localStorage.getItem('ukDashboardPrefs_'+((auth&&auth.currentUser&&auth.currentUser.uid)||'admin'))||'{}'));}catch(e){return d;}}
@@ -862,6 +915,7 @@ function render() {
   if (!roleReady) return;
   $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !canManageRoster(); $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && !isSecretary() && view >= 3) view = 1; if (!isAdmin && view === 4) view = 1;
   $('n8').hidden = !isSecretary(); $('n8').classList.toggle('on',view===8); $('v8').hidden = view !== 8;
+  $('n9').hidden = !(isAdmin || isSecretary()); $('n9').classList.toggle('on',view===9); $('v9').hidden = view !== 9; if(view===9 && (isAdmin || isSecretary())) renderAIChat();
   $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!isAdmin && !isSecretary()); $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses(); if (isSecretary() && view === 8) { renderSecretaryDashboard(); renderSecretaryStaffAttendance(); }
    renderMonthlyReminder();
@@ -878,9 +932,9 @@ function render() {
             ? ['مساحة مربية التمهيدي', 'هذه المساحة مخصصة لأطفال قسم التمهيدي. يمكنك متابعة القائمة وتسجيل الحضور اليومي.']
             : ['مساحة مربية التحضيري', 'هذه المساحة مخصصة لأطفال قسم التحضيري. يمكنك متابعة القائمة وتسجيل الحضور اليومي.'];
   const quickLinks = isAdmin
-    ? [{label:'لوحة الإدارة',icon:'▦',action:'nav(5)'},{label:'الحضور',icon:'✓',action:'nav(1)'},{label:'التسجيل',icon:'＋',action:'nav(3)'},{label:'المصاريف والرواتب',icon:'◈',action:'nav(6)'}]
+    ? [{label:'لوحة الإدارة',icon:'▦',action:'nav(5)'},{label:'الحضور',icon:'✓',action:'nav(1)'},{label:'التسجيل',icon:'＋',action:'nav(3)'},{label:'المصاريف والرواتب',icon:'◈',action:'nav(6)'},{label:'المساعد الذكي',icon:'✦',action:'nav(9)'}]
     : isSecretary()
-      ? [{label:'لوحة السكرتيرة',icon:'▦',action:'nav(8)'},{label:'الحضور',icon:'✓',action:'nav(1)'},{label:'تسجيل طفل أو تلميذ',icon:'＋',action:'nav(3)'},{label:'متابعة الشهر',icon:'◷',action:'nav(2)'}]
+      ? [{label:'لوحة السكرتيرة',icon:'▦',action:'nav(8)'},{label:'الحضور',icon:'✓',action:'nav(1)'},{label:'تسجيل طفل أو تلميذ',icon:'＋',action:'nav(3)'},{label:'متابعة الشهر',icon:'◷',action:'nav(2)'},{label:'المساعد الذكي',icon:'✦',action:'nav(9)'}]
       : [{label:'تسجيل الحضور',icon:'✓',action:'nav(1)'},{label:'متابعة الحصص والشهر',icon:'◷',action:'nav(2)'}];
   const todayLabel = new Intl.DateTimeFormat('ar-DZ',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).format(new Date());
   $('workspaceIntro').innerHTML = '<div class="workspace-heading"><div><div class="workspace-eyebrow">مساحة العمل · '+todayLabel+'</div><h2 class="sectionTitle" style="font-size:23px;margin:2px 0 5px">'+workspace[0]+'</h2><div class="sm">'+workspace[1]+'</div></div><span class="workspace-mark">Universe Kids</span></div><div class="workspace-shortcuts">'+quickLinks.map(x=>'<button type="button" class="workspace-shortcut '+(x.action.indexOf('nav('+view+')')>=0?'active':'')+'" onclick="'+x.action+'"><span>'+x.icon+'</span>'+x.label+'<b>‹</b></button>').join('')+'</div>';
