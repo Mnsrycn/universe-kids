@@ -5,8 +5,8 @@ export async function loadTutoring(db){
     db.collection("attendance").where("mode","==","s").get()
   ]);
   const sessions={};
-  attendanceSnap.docs.forEach(doc=>{const row=doc.data();if(row.status==="p")sessions[row.childId]=(sessions[row.childId]||0)+1;});
-  return studentsSnap.docs.map(doc=>({id:doc.id,...doc.data(),sessions:sessions[doc.id]||0}))
+  attendanceSnap.docs.forEach(doc=>{const row=doc.data();if(row.status==="p"){if(!sessions[row.childId])sessions[row.childId]=[];sessions[row.childId].push(row.date);}});
+  return studentsSnap.docs.map(doc=>{const row=doc.data();const start=row.start||"0000-00-00";return {id:doc.id,...row,sessions:(sessions[doc.id]||[]).filter(date=>date>=start).length};})
     .sort((a,b)=>String(a.year||"").localeCompare(String(b.year||""))||String(a.subject||"").localeCompare(String(b.subject||""),"ar")||(a.num||9999)-(b.num||9999));
 }
 export async function createTutoring(db,input){
