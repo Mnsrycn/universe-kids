@@ -12,10 +12,10 @@ function mockDb(){
  return {collection:name=>query(name)};
 }
 test("role matrix keeps staff inside assigned work areas",()=>{
- assert.deepEqual(permissions.infant,["attendance"]);
- assert.deepEqual(permissions.preschool,["attendance"]);
- assert.deepEqual(permissions.preparatory,["attendance"]);
- assert.deepEqual(permissions.tutoring,["tutoring"]);
+ assert.deepEqual(permissions.infant,["dashboard","children","attendance"]);
+ assert.deepEqual(permissions.preschool,["dashboard","children","attendance"]);
+ assert.deepEqual(permissions.preparatory,["dashboard","children","attendance"]);
+ assert.deepEqual(permissions.tutoring,["dashboard","attendance","tutoring"]);
  assert.ok(permissions.admin.includes("reports"));
 });
 test("admin dashboard returns actual counts from scoped reads",async()=>{
