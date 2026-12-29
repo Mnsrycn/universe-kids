@@ -45,9 +45,9 @@ export async function recordPayment(db,session,kind,id,prices,todayValue=today()
     const archive=renew?await tx.get(archiveRef):null;
     if(!current.exists)throw new Error("لم يعد سجل المشترك موجوداً.");
     if((current.data().start||todayValue)!==start)throw new Error("تغيرت فترة الاشتراك. أعد تحميل الصفحة.");
-    if(oldPayment.exists||newPayment.exists)throw new Error("الدفع مسجل لهذه الفترة بالفعل.");
+    if(nextStart===start&&oldPayment.exists)throw new Error("الدفع مسجل لهذه الفترة بالفعل.");\n    if(nextStart!==start&&newPayment.exists)throw new Error("الدفع مسجل للفترة الجديدة بالفعل.");
     if(renew&&!archive.exists){
-      tx.set(archiveRef,{childId:id,kind,name:row.name||"",year:row.year||"",subject:row.subject||"",start,end:kind==="children"?end:todayValue,target,present:kind==="tutoring"?used:undefined,amount,paid:oldPayment.exists,archivedAt:new Date().toISOString()});
+      tx.set(archiveRef,{childId:id,kind,name:row.name||"",year:row.year||"",subject:row.subject||"",start,end:kind==="children"?end:todayValue,target,...(kind==="tutoring"?{present:used}:{}),amount,paid:oldPayment.exists,archivedAt:new Date().toISOString()});
     }
     const periodEnd=kind==="children"?(renew?addDays(todayValue,30):end):null;
     tx.set(paymentRef,{id,kind,start:nextStart,periodEnd,amount,at:todayValue,createdAt:new Date().toISOString(),recordedBy:session.user?.uid||""});
