@@ -168,6 +168,25 @@ function renderWorkspace(session, db, route = "dashboard") {
       try{await revokeParentAccess(db,session,revokeQr.dataset.token);revokeQr.textContent="تم إلغاء الرابط";pageContent.querySelector("#parent-qr-code").textContent="هذا الرابط ملغى.";}
       catch(error){showError(pageContent.querySelector("#child-status"),error);revokeQr.disabled=false;}return;
     }
+    const editOperationButton=event.target.closest("[data-edit-operation]");
+    if(editOperationButton&&session.role==="admin"){
+      const row=currentOperations?.rows.find(x=>x.id===editOperationButton.dataset.editOperation);
+      if(!row)return;
+      pageContent.innerHTML=operationsView(currentOperations,row.kind);
+      const form=pageContent.querySelector("#operation-form");
+      if(form){
+        form.dataset.editId=row.id;
+        for(const [key,value] of Object.entries(row)){
+          const field=form.elements.namedItem(key);
+          if(!field||field.type==="file"||value===null||value===undefined)continue;
+          if(field.type==="checkbox")field.checked=!!value;
+          else if(typeof field.value==="string")field.value=String(value);
+        }
+        const submit=form.querySelector('button[type="submit"]');if(submit)submit.textContent="حفظ التعديلات";
+        const heading=pageContent.querySelector(".panel h3");if(heading)heading.textContent="تعديل سجل: "+row.name;
+      }
+      return;
+    }
     const archiveOperationButton=event.target.closest("[data-archive-operation]");
     if(archiveOperationButton&&session.role==="admin"){
       if(!window.confirm("أرشفة هذا السجل مع الاحتفاظ به في قاعدة البيانات؟"))return;archiveOperationButton.disabled=true;
@@ -305,7 +324,7 @@ function renderWorkspace(session, db, route = "dashboard") {
         const file=form.querySelector('input[name="photo"]')?.files?.[0];
         if(!file)delete values.photo;
         if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("اختر صورة JPG أو PNG أو WebP أقل من 8 MB.");values.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,900/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.7);data.length>360000?reject(new Error("حجم الصورة بعد الضغط كبير جداً.")):resolve(data);};image.src=reader.result;};reader.readAsDataURL(file);});}
-        await saveOperation(db,session,kind,values);currentOperations=await loadOperations(db,session);pageContent.innerHTML=operationsView(currentOperations,kind);
+        await saveOperation(db,session,kind,values,form.dataset.editId||"");currentOperations=await loadOperations(db,session);pageContent.innerHTML=operationsView(currentOperations,kind);
       }catch(error){showError(status,error);button.disabled=false;}return;
     }
     if(form.id==="staff-edit-form"&&session.role==="admin"){
