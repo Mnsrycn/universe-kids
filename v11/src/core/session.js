@@ -40,8 +40,8 @@ export async function resolveSession(auth, db, adminEmail) {
 export const permissions = {
   admin: ["dashboard","children","attendance","tutoring","finance","staff","operations","reports"],
   secretary: ["dashboard","children","attendance","tutoring","finance","staff"],
-  infant: ["attendance"],
-  preschool: ["attendance"],
-  preparatory: ["attendance"],
-  tutoring: ["tutoring"]
+  infant: ["dashboard","children","attendance"],
+  preschool: ["dashboard","children","attendance"],
+  preparatory: ["dashboard","children","attendance"],
+  tutoring: ["dashboard","attendance","tutoring"]
 };
