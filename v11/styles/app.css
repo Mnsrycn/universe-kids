@@ -102,3 +102,5 @@ body{background:#f4f6fb;color:var(--uk-ink);letter-spacing:0}
 @media print{.sidebar,.topbar{display:none!important}.main-area{margin:0}.page-content{max-width:none;padding:0}.dashboard-hero,.dashboard-metric,.dashboard-card{box-shadow:none;break-inside:avoid}}
 
 .attendance-row.attendance-expired{border-color:#f0d7aa;background:linear-gradient(100deg,#fffaf0,#fff)}.attendance-person{display:flex;flex-direction:column;gap:5px}.attendance-debt-note{display:inline-flex;align-self:flex-start;padding:4px 8px;border-radius:8px;background:#fff1d8;color:#98621b;font-size:10px;font-weight:700}
+
+.danger-btn{border-color:#f1d4d9!important;background:#fff7f8!important;color:#b43d55!important}.danger-btn:hover{border-color:#e9aeb9!important;background:#fff0f2!important}
