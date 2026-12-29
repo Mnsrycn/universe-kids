@@ -67,5 +67,5 @@ test("admin can open a completed monthly archive snapshot",async()=>{
  const archive=await loadMonthlyArchive(db,{role:"admin"},"2026-12");
  assert.equal(archive.records.length,1);assert.equal(archive.records[0].data.name,"طفل");
  await assert.rejects(loadMonthlyArchive(db,{role:"admin"},"2026-13"),/الشهر/);
- await assert.rejects(loadMonthlyArchive(db,{role:"secretary"},"2026-12"),/المدير/);
+ await assert.rejects(loadMonthlyArchive(db,{role:"secretary"},"2026-12"),/للمدير/);
 });
