@@ -9,9 +9,10 @@
 - Children directory with group-scoped teacher visibility, name search, and child registration for administrator/secretary.
 - Child profile form using the existing legacy `meta/childProfile_{childId}` document path and field names.
 - Authorized pickup contacts using existing `meta` documents with `type: pickupContact`, including add, edit and activate/deactivate actions for administrator/secretary.
+- Tutoring student directory and registration using existing `tutoring` fields (`name`, `year`, `subject`, `start`, `target`, `num`, `phone`), with current-cycle attended-session counts.
 - Nursery and tutoring attendance screens using the existing `attendance/{childId}_{date}` document IDs and `p`/`a` status values.
 - Attendance guards for role/group, future dates, rolling 30-day nursery periods and configured tutoring session targets.
-- Automated syntax checks and unit tests for role navigation, dashboard counts, subscription boundaries, tutoring session caps, child-profile storage and pickup-contact storage.
+- Automated syntax checks and unit tests for role navigation, dashboard counts, subscription boundaries, tutoring session caps, current-cycle session counts, child-profile storage and pickup-contact storage.
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
@@ -21,7 +22,7 @@
 
 ## Important limitations still open
 - Child photo upload, editing core child registration fields, safe archiving, detailed profile history and pickup handover log.
-- Tutoring student creation/editing and a complete cycle renewal workflow.
+- Tutoring student editing and a complete cycle renewal/payment workflow.
 - Subscription billing, payment ledger, debts, receipts and invoices.
 - Staff directory, attendance, salary periods, advances and deductions.
 - Expenses, operational tools, reports, monthly PDF archives and parent QR access.
