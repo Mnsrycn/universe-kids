@@ -11,17 +11,17 @@
 - Nursery attendance can still be recorded after expiry and is flagged for financial review instead of being blocked.
 - Finance workspace for administrator/secretary: price settings, transport/meal fees, subscription payments, rolling renewals, duplicate-payment protection, period history, unpaid periods and expired-attendance review queue.
 - Printable subscription invoices and payment receipts; payment records retain the child/service details needed to reprint them.
-- Expenses, monthly cashflow indicators, CSV reports and staff attendance/financial indicators on the dashboard.
+- Expenses, monthly cashflow indicators, CSV reports including staff advances/repayments, and staff attendance/financial indicators on the dashboard.
 - Staff directory with add/edit/activate/deactivate, staff attendance for administrator/secretary, per-employee pay periods, configurable absence deductions, salary payment records, advances, partial advance settlement and leave records.
-- Nursery operations: rewards, calendar, meals, album, child development notes, birthdays, inventory and tasks, with archive flags rather than destructive deletion.
+- Nursery operations: rewards, calendar, meals, album, child development notes, birthdays, inventory and tasks, with edit and archive actions rather than destructive deletion.
 - Monthly report page with Firestore snapshot archives; the previous month is archived when the administrator opens reports if no closed archive exists. Reports and invoices can be printed/saved as PDF through the browser.
 - Parent QR access without a parent account, with token expiry/revocation and a limited snapshot page.
 - PWA manifest, service-worker registration, versioned cache and network-first asset refresh.
-- Automated tests cover permissions, dashboard indicators, subscription/payment rules, finance review queue, staff payroll/advances, pickup handover, child records and operations.
+- Automated tests cover permissions, dashboard indicators, subscription/payment rules, finance review queue and receipt data, staff payroll/advances, pickup handover, child records and operations editing.
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Syntax validation and automated tests are being run after each batch of changes. The latest fully completed run must be checked before treating the branch as green.
+- Commit `d20882da1a23d29d9a40cca9dde4e4d517ecbf86` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52614719511`).
 - No production data migration, bulk write or deletion has been run.
 - V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
 
