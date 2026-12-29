@@ -122,9 +122,12 @@ function renderWorkspace(session, db, route = "dashboard") {
           try {
             await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on"});
             currentChildren=await loadChildren(db,session);
-            content.innerHTML=childrenView(currentChildren,true);
-            const nextStart=content.querySelector('input[name="start"]');
+            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td></tr>').join("");
+            content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
+            form.reset();
+            const nextStart=form.querySelector('input[name="start"]');
             if(nextStart)nextStart.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+            status.textContent="تم تسجيل الطفل بنجاح.";button.disabled=false;
           } catch(error){showError(status,error);button.disabled=false;}
         });
       } catch(error) {
