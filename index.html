@@ -474,16 +474,20 @@ async function renew(id) {
   if (!periodExpired(it) && !completed) { alert('لا يمكن بدء فترة جديدة قبل انتهاء الاشتراك أو اكتمال حصص الدعم.'); return; }
   const next = today();
   if (!confirm(`أرشفة الفترة ${oldStart} إلى ${oldEnd} وبدء فترة جديدة من ${next}؟`)) return;
-  const amount = fee(it), payment = pays[pkey(it)] || null;
+  const amount = fee(it);
   const ref = db.collection(kind).doc(id), archive = db.collection('periodHistory').doc(id + '_' + oldStart);
+  const paymentRef = db.collection('payments').doc(pkey(it));
   try {
     await db.runTransaction(async tx => {
-      const snap = await tx.get(ref), current = snap.exists ? snap.data() : null;
+      const [snap, paymentSnap, archiveSnap] = await Promise.all([tx.get(ref), tx.get(paymentRef), tx.get(archive)]);
+      const current = snap.exists ? snap.data() : null;
       if (!current || current.start !== oldStart || (kind === 'children' && periodEnd(current) !== oldEnd)) throw new Error('تم تعديل الفترة مسبقًا. أعد تحميل القائمة ثم أعد المحاولة.');
+      if (archiveSnap.exists) throw new Error('هذه الفترة مؤرشفة بالفعل.');
+      const paid = paymentSnap.exists, paymentData = paid ? paymentSnap.data() : null;
       tx.set(archive, { childId: id, kind, name: it.name, year: it.year || '', subject: it.subject || '',
         start: oldStart, end: oldEnd, present: st.p, absent: st.a, target: it.target,
-        amount: payment && typeof payment.amount === 'number' ? payment.amount : amount,
-        paid: !!payment, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        amount: paymentData && typeof paymentData.amount === 'number' ? paymentData.amount : amount,
+        paid, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
       tx.update(ref, kind === 'children' ? { start: next, end: addDaysISO(next, 30) } : { start: next });
     });
     alert('تمت أرشفة الفترة وبدء فترة جديدة.');
