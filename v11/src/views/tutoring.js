@@ -1,4 +1,4 @@
-export function tutoringView(rows,canManage){
+export function tutoringView(rows,canManage,history=[]){
   return `
   <div class="page-heading"><div><h1>إدارة الدعم الخصوصي</h1><p>متابعة التلاميذ والمواد وعدد الحصص المسجلة.</p></div><button class="quiet-btn" type="button" data-route="attendance">فتح سجل الحصص</button></div>
   ${canManage?`<section class="panel"><h3>إضافة تلميذ للدعم</h3><form id="tutoring-form" class="form-grid">
@@ -11,7 +11,8 @@ export function tutoringView(rows,canManage){
     <button class="primary-btn" type="submit">حفظ تسجيل التلميذ</button><p class="status" id="tutoring-status" role="status"></p>
   </form></section>`:''}
   <section class="panel"><div class="row-between"><h3>التلاميذ (${rows.length})</h3><input id="tutoring-search" class="search-input" placeholder="ابحث بالاسم أو المادة"></div>
-  <div class="table-wrap"><table class="data-table"><thead><tr><th>التلميذ</th><th>المادة</th><th>السنة</th><th>الحصص</th><th>البداية</th><th>الهاتف</th>${canManage?"<th>إجراء</th>":""}</tr></thead><tbody id="tutoring-rows">${rows.map(r=>rowHtml(r,canManage)).join("")||'<tr><td colspan="6">لا توجد تسجيلات دعم ظاهرة.</td></tr>'}</tbody></table></div></section>`;
+  <div class="table-wrap"><table class="data-table"><thead><tr><th>التلميذ</th><th>المادة</th><th>السنة</th><th>الحصص</th><th>البداية</th><th>الهاتف</th>${canManage?"<th>إجراء</th>":""}</tr></thead><tbody id="tutoring-rows">${rows.map(r=>rowHtml(r,canManage)).join("")||'<tr><td colspan="6">لا توجد تسجيلات دعم ظاهرة.</td></tr>'}</tbody></table></div></section>
+  ${canManage?`<section class="panel"><h3>سجل دورات الدعم السابقة</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>التلميذ</th><th>المادة</th><th>الدورة</th><th>الحصص</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>${history.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.subject)}</td><td>${esc(x.start||"—")} → ${esc(x.end||"—")}</td><td>${Number(x.present||0)} / ${Number(x.target||8)}</td><td>${Number(x.amount||0).toLocaleString("fr-FR")} د.ج</td><td>${x.paid?"مدفوعة":"غير مسددة"}</td></tr>`).join("")||"<tr><td colspan=\"6\">لا توجد دورات مؤرشفة بعد.</td></tr>"}</tbody></table></div></section>`:""}`;
 }
 function rowHtml(r,canManage){const target=Math.max(1,Number(r.target)||8),count=Number(r.sessions)||0;return `<tr><td>${esc(r.name)}</td><td>${esc(r.subject)}</td><td>${esc(r.year)}</td><td>${count} / ${target}</td><td>${esc(r.start||"—")}</td><td dir="ltr">${esc(r.phone||"—")}</td>${canManage?`<td><button class="quiet-btn" type="button" data-edit-tutoring="${esc(r.id)}">تعديل</button> <button class="quiet-btn danger-btn" type="button" data-archive-tutoring="${esc(r.id)}">أرشفة</button></td>`:""}</tr>`;}
 function today(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
