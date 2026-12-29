@@ -25,3 +25,20 @@ export async function deleteChild(db,session,childId){
   if(!childId)throw new Error("سجل الطفل غير محدد.");
   await db.collection("children").doc(childId).delete();
 }
+
+export async function updateChild(db,session,childId,input){
+  if(!["admin","secretary"].includes(session.role))throw new Error("ليس لديك صلاحية تعديل بيانات الأطفال.");
+  const name=String(input.name||"").trim();
+  if(!name)throw new Error("اكتب اسم الطفل.");
+  if(!["inf","tam","tah"].includes(input.group))throw new Error("القسم المحدد غير صحيح.");
+  const ref=db.collection("children").doc(childId),snap=await ref.get();
+  if(!snap.exists)throw new Error("سجل الطفل غير موجود.");
+  const current=snap.data(),next={name,g:input.group,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,target:Math.max(1,Math.floor(Number(input.target)||24))};
+  if(current.g!==input.group){
+    const groupSnap=await db.collection("children").where("g","==",input.group).get();
+    const max=groupSnap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
+    next.num=max+1;
+  }
+  await ref.update(next);
+  return next;
+}
