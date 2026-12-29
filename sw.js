@@ -1,8 +1,8 @@
 /* Universe Kids V9 — versioned offline shell and safe asset refresh. */
 'use strict';
-const CACHE = 'universe-kids-v9.1-firestore-compat-1';
+const CACHE = 'universe-kids-v10-workspace-ui-1';
 const LOCAL = [
-  './','./index.html','./config.js','./extras.js','./pickup.js','./recap.js',
+  './','./index.html','./v10.css','./config.js','./extras.js','./pickup.js','./recap.js',
   './monthly.js','./manifest.json','./logo.svg',
   './icon-192.png','./icon-512.png','./icon-maskable-512.png','./icon-180.png'
 ];
