@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { savePrices, addExpense, deleteExpense, recordPayment } from "../src/services/finance.js";
+import { savePrices, addExpense, deleteExpense, recordPayment, loadFinance } from "../src/services/finance.js";
 
 function fakeDb(seed={}){
  const stores=new Map(Object.entries(seed).map(([k,v])=>[k,new Map(Object.entries(v).map(([id,data])=>[id,{...data}]))]));
@@ -30,4 +30,18 @@ test("renewal refreshes an existing archive paid flag from the payment ledger",a
  });
  await recordPayment(db,{role:"secretary"},"children","kid1",{full:10000},"2026-12-29");
  assert.equal(db.stores.get("periodHistory").get("kid1_2026-11-01").paid,true);
+});
+
+test("finance exposes attendance recorded after subscription expiry for review",async()=>{
+ const db=fakeDb({
+  children:{kid1:{name:"طفل",start:"2026-11-01",end:"2026-12-01",g:"inf",plan:"full"}},
+  attendance:{
+   "kid1_2026-12-05":{childId:"kid1",date:"2026-12-05",mode:"k",group:"inf",status:"p",debtReviewRequired:true},
+   "kid1_2026-11-20":{childId:"kid1",date:"2026-11-20",mode:"k",group:"inf",status:"p",debtReviewRequired:false},
+   "t1_2026-12-05":{childId:"t1",date:"2026-12-05",mode:"s",status:"p"}
+  }
+ });
+ const result=await loadFinance(db,{role:"admin"});
+ assert.equal(result.debtReview.length,1);
+ assert.equal(result.debtReview[0].childId,"kid1");
 });
