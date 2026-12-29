@@ -23,7 +23,7 @@ export async function markAttendance(db,session,student,status,date,modeOverride
   if(tutoring){
     const history=await db.collection("attendance").where("mode","==","s").get();
     const existing=history.docs.find(d=>d.id===student.id+"_"+date);
-    const used=history.docs.filter(d=>{const r=d.data();return r.childId===student.id&&r.status==="p"&&r.date>=(student.start||"0000-00-00")&&r.date<=date;}).length;
+    const used=history.docs.filter(d=>{const r=d.data();return r.childId===student.id&&r.status==="p"&&r.date>=(student.start||"0000-00-00")&&r.date<=todayValue;}).length;
     if(used>=Math.max(1,Number(student.target)||8)&&!(existing&&existing.data().status==="p"))throw new Error("اكتملت الحصص المحددة لهذا التلميذ. راجع الإدارة لتجديد الفترة.");
   }
   const mode=tutoring?"s":"k",groupValue=tutoring?"":(group||student.g||"tam"),id=student.id+"_"+date;
