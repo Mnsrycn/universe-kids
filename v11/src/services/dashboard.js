@@ -1,5 +1,12 @@
 const groupForRole = { infant:"inf", preschool:"tam", preparatory:"tah" };
 const localDate = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+function nurseryEnd(row){
+  if(typeof row.end==="string"&&row.end.length===10)return row.end;
+  const start=row.start||today();
+  const [y,m,d]=start.split("-").map(Number);
+  const end=new Date(Date.UTC(y,m-1,d+30));
+  return [end.getUTCFullYear(),String(end.getUTCMonth()+1).padStart(2,"0"),String(end.getUTCDate()).padStart(2,"0")].join("-");
+}
 export async function loadDashboard(db, session) {
   const today=localDate();
   const result={children:null,tutoring:null,present:null,absent:null,expired:null,date:today};
@@ -7,7 +14,7 @@ export async function loadDashboard(db, session) {
   if (session.role==="admin" || session.role==="secretary") {
     tasks.push(db.collection("children").get().then(s=>{
       result.children=s.size;
-      result.expired=s.docs.filter(d=>typeof d.data().end==="string" && d.data().end<today).length;
+      result.expired=s.docs.filter(d=>nurseryEnd(d.data())<today).length;
     }));
     tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
     tasks.push(db.collection("attendance").where("date","==",today).get().then(s=>{
