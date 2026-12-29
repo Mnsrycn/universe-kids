@@ -55,7 +55,7 @@ export async function createMonthlyArchive(db,session,month){
    const value=doc.data()||{},date=value.date||value.at||value.paidAt||value.end||value.when||"";
    const include=["children","tutoring","settings","staffPayrollSettings"].includes(name)
     ?true:name==="periodHistory"?String(value.end||"").slice(0,7)===month
-    :name==="meta"?(value.type==="childProfile"||value.type==="pickupContact"||value.type==="nurseryExtra"&&String(value.date||"").slice(0,7)===month||value.type==="expense"&&String(value.date||"").slice(0,7)===month||value.type==="pickupLog"&&String(value.when||"").slice(0,7)===month)
+    :name==="meta"?(value.type==="childProfile"||value.type==="childProfileHistory"||value.type==="pickupContact"||value.type==="nurseryExtra"&&String(value.date||"").slice(0,7)===month||value.type==="expense"&&String(value.date||"").slice(0,7)===month||value.type==="pickupLog"&&String(value.when||"").slice(0,7)===month)
     :String(date).slice(0,7)===month;
    if(include)selected.push({source:name,originalId:doc.id,data:JSON.parse(JSON.stringify(value))});
   }));
