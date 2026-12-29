@@ -117,7 +117,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     }
     const printDocument=event.target.closest("[data-print-document]");
     if(printDocument&&currentFinance){
-      const row=currentFinance.rows.find(x=>x.id===printDocument.dataset.printDocument.split("_")[0]&&x.kind===printDocument.dataset.documentKind);
+      const row=currentFinance.rows.find(x=>x.id+"_"+(x.start||"")===printDocument.dataset.printDocument&&x.kind===printDocument.dataset.documentKind);
       if(!row)return;
       const key=row.id+"_"+(row.start||""),payment=currentFinance.payments.find(x=>x.docId===key);
       const prices=currentFinance.prices||{},amount=row.kind==="tutoring"?(Number(prices.tut)||0):(Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?(Number(prices.meal)||0):0)+(row.transport?(Number(prices.transport)||0):0);
