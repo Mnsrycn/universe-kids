@@ -48,11 +48,11 @@ test("reports aggregate monthly revenue expenses payroll and attendance",async()
   children:{c1:{name:"طفل"}},tutoring:{t1:{name:"طالب"}},
   attendance:{a1:{date:"2026-12-01",status:"p"},a2:{date:"2026-12-02",status:"a"}},
   payments:{p1:{at:"2026-12-03",amount:1000}},meta:{e1:{type:"expense",date:"2026-12-04",amount:300}},
-  staffSalaryPayments:{s1:{paidAt:"2026-12-05",net:500}},staffAttendance:{sa1:{date:"2026-12-06",status:"p"},sa2:{date:"2026-12-07",status:"a"}},monthlyArchives:{dec:{period:"2026-12",status:"closed",recordCount:20}},staffAdvances:{adv1:{name:"مربية",date:"2026-12-08",amount:1000,settlements:[{date:"2026-12-10",amount:400}]}}
+  staffSalaryPayments:{s1:{paidAt:"2026-12-05",net:500}},staffAttendance:{sa1:{date:"2026-12-06",status:"p"},sa2:{date:"2026-12-07",status:"a"}},monthlyArchives:{dec:{period:"2026-12",status:"closed",recordCount:20}},staffAdvances:{adv1:{name:"مربية",date:"2026-12-08",amount:1000,settlements:[{date:"2026-12-10",amount:400}]}},debtLedger:{d1:{childId:"c1",childName:"طفل",amount:500,settled:200,remaining:300,status:"partial",createdAt:"2026-12-09T10:00:00Z",settlements:[{date:"2026-12-12",amount:200}]}}
  });
  const result=await loadReports(db,{role:"admin"},"2026-12");
  assert.equal(result.revenue,1000);assert.equal(result.expensesTotal,300);assert.equal(result.payrollTotal,500);
- assert.equal(result.present,1);assert.equal(result.absent,1);assert.equal(result.staffPresent,1);assert.equal(result.staffAbsent,1);assert.equal(result.staffAttendance,2);assert.equal(result.archives[0].recordCount,20);assert.equal(result.advanceTotal,1000);assert.equal(result.advanceRepaymentTotal,400);
+ assert.equal(result.present,1);assert.equal(result.absent,1);assert.equal(result.staffPresent,1);assert.equal(result.staffAbsent,1);assert.equal(result.staffAttendance,2);assert.equal(result.archives[0].recordCount,20);assert.equal(result.advanceTotal,1000);assert.equal(result.advanceRepaymentTotal,400);assert.equal(result.debtOutstanding,300);assert.equal(result.debtCollected,200);assert.equal(result.debtRepayments.length,1);
 });
 
 test("admin can edit an existing operation without changing its identity",async()=>{
