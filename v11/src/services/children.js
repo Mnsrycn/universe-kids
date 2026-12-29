@@ -19,3 +19,9 @@ export async function createChild(db,input){
 }
 function localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
 function addDays(date,days){const [y,m,d]=date.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");}
+
+export async function deleteChild(db,session,childId){
+  if(!["admin","secretary"].includes(session.role))throw new Error("ليس لديك صلاحية حذف الأطفال.");
+  if(!childId)throw new Error("سجل الطفل غير محدد.");
+  await db.collection("children").doc(childId).delete();
+}
