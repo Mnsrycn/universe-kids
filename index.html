@@ -499,7 +499,7 @@ async function renew(id) {
   try {
     await db.runTransaction(async tx => {
       const snap = await tx.get(ref), current = snap.exists ? snap.data() : null;
-      if (!current || current.start !== oldStart || periodEnd(current) !== oldEnd) throw new Error('تم تعديل الفترة مسبقًا. أعد تحميل القائمة ثم أعد المحاولة.');
+      if (!current || current.start !== oldStart || (kind === 'children' && periodEnd(current) !== oldEnd)) throw new Error('تم تعديل الفترة مسبقًا. أعد تحميل القائمة ثم أعد المحاولة.');
       tx.set(archive, { childId: id, kind, name: it.name, year: it.year || '', subject: it.subject || '',
         start: oldStart, end: oldEnd, present: st.p, absent: st.a, target: it.target,
         amount: payment && typeof payment.amount === 'number' ? payment.amount : amount,
