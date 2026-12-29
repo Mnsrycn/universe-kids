@@ -1,6 +1,6 @@
 /* Universe Kids V9 — versioned offline shell and safe asset refresh. */
 'use strict';
-const CACHE = 'universe-kids-v9-design-1';
+const CACHE = 'universe-kids-v9.1-maintenance-1';
 const LOCAL = [
   './','./index.html','./config.js','./extras.js','./pickup.js','./recap.js',
   './monthly.js','./manifest.json','./logo.svg',
