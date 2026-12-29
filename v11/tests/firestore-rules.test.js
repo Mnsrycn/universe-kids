@@ -25,18 +25,21 @@ before(async()=>{
 });
 after(async()=>{await env?.cleanup();});
 
-test("secretary cannot access private child health profiles or profile history",async()=>{
+test("secretary can read, create, update child profiles and read/create their history",async()=>{
  const db=env.authenticatedContext("sec",{email:"secretary@example.test"}).firestore();
- await assertFails(getDoc(doc(db,"meta","childProfile_kid")));
- await assertFails(setDoc(doc(db,"meta","history1"),{type:"childProfileHistory",childId:"kid",snapshot:{notes:"old"}}));
+ await assertSucceeds(getDoc(doc(db,"meta","childProfile_kid")));
+ await assertSucceeds(setDoc(doc(db,"meta","childProfile_newKid"),{type:"childProfile",childId:"newKid",allergies:"none"}));
+ await assertSucceeds(updateDoc(doc(db,"meta","childProfile_kid"),{notes:"updated"}));
+ await assertSucceeds(setDoc(doc(db,"meta","history1"),{type:"childProfileHistory",childId:"kid",snapshot:{notes:"old"}}));
  const history=query(collection(db,"meta"),where("type","==","childProfileHistory"),where("childId","==","kid"));
- await assertFails(getDocs(history));
+ await assertSucceeds(getDocs(history));
 });
 
-test("administrator can read private child profile data and create profile history",async()=>{
- const db=env.authenticatedContext("admin",{email:"mansouriy499@gmail.com"}).firestore();
- await assertSucceeds(getDoc(doc(db,"meta","childProfile_kid")));
- await assertSucceeds(setDoc(doc(db,"meta","history1"),{type:"childProfileHistory",childId:"kid",snapshot:{notes:"old"}}));
+test("other staff cannot read child health profiles or profile history",async()=>{
+ const db=env.authenticatedContext("inf",{email:"teacher@example.test"}).firestore();
+ await assertFails(getDoc(doc(db,"meta","childProfile_kid")));
+ const history=query(collection(db,"meta"),where("type","==","childProfileHistory"),where("childId","==","kid"));
+ await assertFails(getDocs(history));
 });
 
 test("secretary can reconcile only the paid flag on period history",async()=>{
