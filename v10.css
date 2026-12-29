@@ -1,0 +1,226 @@
+/* Universe Kids V10 — complete workspace visual refresh.
+   Presentation only: existing IDs, data flow, Firebase calls and role logic are preserved. */
+:root{
+  --v10-ink:#18243d;--v10-muted:#77839a;--v10-navy:#17264b;--v10-blue:#263d70;
+  --v10-teal:#20a995;--v10-gold:#efbd58;--v10-line:#e6ebf2;--v10-bg:#f3f6fa;
+  --v10-card:#fff;--v10-shadow:0 10px 30px rgba(24,39,72,.065);
+}
+html,body{background:var(--v10-bg)!important;color:var(--v10-ink)}
+body{font-family:'Cairo',Tahoma,sans-serif!important}
+#app{min-height:100vh}
+#app>header{
+  position:sticky;top:0;z-index:21;margin:0 296px 0 0;min-height:88px;
+  padding:15px 34px;background:rgba(255,255,255,.94)!important;color:var(--v10-ink);
+  border-bottom:1px solid var(--v10-line);box-shadow:0 4px 22px rgba(24,39,72,.035);
+  backdrop-filter:blur(16px)
+}
+#app>header:after{display:none}
+#app>header svg{width:48px;height:48px;filter:none}
+#app>header .t b{font-family:'Cairo',sans-serif;font-size:21px;color:var(--v10-navy);text-shadow:none}
+#app>header .t small{color:var(--v10-muted);font-size:12px}
+#app>header .lnk{background:#fff;color:#b84d61;border:1px solid #f0d9df;border-radius:12px;padding:9px 17px}
+#app>main{margin:0 296px 0 0;max-width:none;padding:30px clamp(18px,3vw,48px) 70px}
+#app nav{
+  position:fixed;inset:0 0 0 auto;width:296px;height:100vh;z-index:30;
+  display:flex;flex-direction:column;justify-content:flex-start;gap:8px;
+  padding:24px 17px 26px;background:linear-gradient(165deg,#17264b 0%,#1d315d 58%,#155b63 130%);
+  border:0;box-shadow:-10px 0 35px rgba(20,35,66,.12);overflow-y:auto
+}
+#app nav:before{
+  content:"UNIVERSE KIDS";display:block;direction:ltr;text-align:left;
+  color:#fff;font:800 18px/1.3 Arial,sans-serif;letter-spacing:1.4px;
+  padding:16px 15px 4px 66px;min-height:66px;
+  background:url("./logo.svg") no-repeat left 13px center/46px 46px
+}
+#app nav:after{
+  content:"نظام إدارة الروضة والأكاديمية";display:block;color:#aebed8;
+  font-size:11px;padding:0 15px 22px;margin-top:-5px;border-bottom:1px solid #ffffff20
+}
+#app nav .navcaption{display:block;color:#8fa3c4;font-size:10px;font-weight:800;letter-spacing:1.5px;padding:18px 15px 5px}
+#app nav button{
+  flex:none;width:100%;max-width:none;min-height:53px;display:flex;align-items:center;
+  justify-content:flex-start;gap:13px;padding:10px 14px;border:1px solid transparent;
+  border-radius:13px;background:transparent;color:#d2dced;font-size:13px;font-weight:700;
+  text-align:right;box-shadow:none
+}
+#app nav button .navico{
+  width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;
+  background:#ffffff12;color:#c5d8ee;font-size:18px
+}
+#app nav button.on{
+  color:#fff;background:linear-gradient(100deg,#ffffff1c,#ffffff0b);
+  border-color:#ffffff1b;box-shadow:inset -3px 0 0 var(--v10-teal)
+}
+#app nav button.on .navico{background:#1fa994;color:#fff}
+#app nav button:hover{background:#ffffff12;color:#fff}
+#app nav i{position:static;margin-right:auto;background:#e56a78}
+#app .uk-welcome{
+  min-height:205px;padding:32px 36px;border-radius:25px;
+  background:linear-gradient(112deg,#17264b 0%,#263e73 58%,#168a83 125%);
+  box-shadow:0 18px 42px rgba(23,38,75,.16);margin-bottom:25px
+}
+#app .uk-welcome .sectionTitle{font-size:clamp(25px,2.5vw,34px);line-height:1.5}
+#app .uk-welcome p{font-size:13px;max-width:570px;line-height:1.9}
+#app .uk-welcome-mark{width:82px;height:82px;border-radius:24px;transform:none;font-size:42px}
+#app .sectionTitle{font-size:23px;color:var(--v10-navy);font-weight:800}
+#app .kpis{gap:14px;margin:20px 0 25px}
+#app .kpi{
+  min-height:132px;padding:20px 21px;border:1px solid var(--v10-line);
+  border-radius:18px;background:var(--v10-card);box-shadow:var(--v10-shadow)
+}
+#app .kpi:before{height:4px}
+#app .kpi strong{font-size:27px;color:var(--v10-navy)}
+#app .box{
+  padding:20px;border:1px solid var(--v10-line);border-radius:18px;
+  background:#fff;box-shadow:var(--v10-shadow);margin-bottom:14px
+}
+#app .box:hover{border-color:#d8e2ee;box-shadow:0 14px 34px rgba(24,39,72,.085)}
+#app input,#app select,#app textarea{
+  min-height:45px;border:1px solid #dce4ee;border-radius:11px;background:#fbfcfe;
+  color:var(--v10-ink);padding:11px 13px;font-size:14px
+}
+#app input:focus,#app select:focus,#app textarea:focus{border-color:#24a995;box-shadow:0 0 0 3px #20a9951a}
+#app button.go{
+  min-height:45px;border:0;border-radius:11px;background:linear-gradient(110deg,#1d315e,#2e4c80);
+  box-shadow:0 6px 15px #2037601c;font-size:13px
+}
+#app button.secondary{border:1px solid #dce5ef!important;background:#f3f6fa!important;color:#29416b!important}
+#app .seg{background:#e8edf4;border-radius:13px;padding:5px}
+#app .seg button{border-radius:10px;font-size:13px}
+#app .seg button.on{background:#243c6b;box-shadow:0 4px 12px #20376024}
+#app #modeSeg{max-width:620px}
+#app #flt{margin:8px 0 14px}
+#app #v1 .box,#app #v2 .box,#app #v3 .box,#app #v4 .box{border-radius:15px}
+#app .actions{gap:10px}
+#app .rem{border:1px solid #f0dfb7;background:#fff9e9;border-radius:14px}
+#app #login main{max-width:460px;margin:8vh auto;border-radius:25px;padding:34px!important}
+#app #login .box{box-shadow:none}
+#app #login h2{font-family:'Cairo',sans-serif;font-size:30px}
+#app dialog{border-radius:20px;box-shadow:0 25px 80px #14213d35}
+@media(max-width:899px){
+  #app>header{margin:0;min-height:70px;padding:10px 16px}
+  #app>header svg{width:42px;height:42px}
+  #app>header .t b{font-size:18px}
+  #app>main{margin:0;padding:18px 14px 100px}
+  #app nav{
+    inset:auto 0 0;width:100%;height:auto;min-height:70px;max-height:90px;
+    flex-direction:row;justify-content:space-around;align-items:stretch;gap:2px;
+    padding:6px 5px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(23,38,75,.97);backdrop-filter:blur(16px);box-shadow:0 -8px 25px #14213d20
+  }
+  #app nav:before,#app nav:after,#app nav .navcaption{display:none}
+  #app nav button{width:auto;flex:1;min-width:0;min-height:58px;flex-direction:column;justify-content:center;gap:3px;padding:4px 2px;border-radius:10px;font-size:10px;color:#c6d2e5;white-space:nowrap}
+  #app nav button .navico{width:27px;height:27px;font-size:15px;border-radius:8px}
+  #app nav button.on{background:#ffffff18;box-shadow:inset 0 2px 0 #28b6a1}
+  #app nav i{position:absolute;top:1px;right:calc(50% - 25px);font-size:9px}
+  #app .uk-welcome{padding:23px 20px;min-height:170px}
+  #app .kpi{min-height:108px;padding:14px}
+  #app .kpi strong{font-size:21px}
+}
+@media(max-width:560px){
+  #app>header{gap:9px}
+  #app>header .lnk{padding:7px 10px;font-size:11px}
+  #app>main{padding:13px 10px 96px}
+  #app .uk-welcome{border-radius:18px;padding:19px 16px;gap:10px}
+  #app .uk-welcome-mark{width:52px;height:52px;font-size:27px;border-radius:15px}
+  #app .uk-welcome .sectionTitle{font-size:22px}
+  #app .uk-welcome p{font-size:11px}
+  #app .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  #app .kpi{min-height:94px;padding:12px;border-radius:14px}
+  #app .kpi strong{font-size:19px}
+  #app .kpi small{font-size:10px}
+  #app .box{padding:13px;border-radius:15px}
+  #app .actions button{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #app *,#app *:before,#app *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* V10 complete component layer: records, attendance, forms, archives and admin tools */
+#app main>section{min-width:0}
+#app main>section>h2:first-child{margin:4px 0 18px;padding-bottom:12px;border-bottom:1px solid var(--v10-line)}
+#app #flt{position:relative}
+#app #v1>input[type=date],#app #v1>input[type=search]{width:calc(50% - 5px);display:inline-block;vertical-align:top}
+#app #v1>input[type=date]{margin-left:6px}
+#app #sum{padding:9px 12px;border-radius:11px;background:#edf3f8;color:#50617c!important}
+#app #l1,#app #l2,#app #l3,#app #l4,#app #expenseList,#app #extraList{display:grid;gap:10px}
+#app #l1>.box,#app #l2>.box,#app #l3>.box,#app #l4>.box,#app #expenseList>.box,#app #extraList>.box{
+  margin:0;border-radius:16px;padding:15px 17px;box-shadow:0 5px 18px rgba(25,42,75,.045)
+}
+#app .who{gap:12px}
+#app .no{width:39px;height:39px;border-radius:13px;font-size:14px;box-shadow:0 4px 10px #14213d12}
+#app .name{font-weight:800;color:#243454}
+#app .sm{line-height:1.75;color:#75829a}
+#app .pa button{min-width:66px;border-radius:10px;border-width:1px;font-size:12px;transition:.18s}
+#app .pa .p.on{box-shadow:0 4px 10px #16835f25}
+#app .pa .a.on{box-shadow:0 4px 10px #c74e6525}
+#app h3.yr{margin:22px 0 8px;padding:9px 13px;border:0;border-right:4px solid var(--v10-teal);border-radius:0 10px 10px 0;background:#edf3f8;color:#263b61}
+#app h4.sb{font-weight:800;color:#536582;margin:12px 0 8px}
+#app .bar{height:9px;background:#edf1f6;border-radius:20px}
+#app .bar i{border-radius:20px;background:linear-gradient(90deg,#1a9d91,#6ccfc0)}
+#app .done{background:#fff3d8;color:#87611a;border:1px solid #f3dfae}
+#app .pill{background:#edf2f8;color:#536581;border:1px solid #e3eaf2;padding:4px 10px;font-weight:700}
+#app .rem{background:#fff8e9;border-color:#f1d99e;color:#75551d}
+#app .empty{background:#f8fafd;border:1px dashed #d9e2ed;border-radius:15px;padding:30px 12px}
+#app .two{gap:12px}
+#app label{font-size:12px;font-weight:800;color:#52627d}
+#app form{gap:10px}
+#app form button[type=submit]{min-height:45px}
+#app #taskForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.45fr) auto;align-items:start;gap:9px}
+#app #taskForm input{min-width:0}
+#app #taskForm button{width:auto;padding-inline:20px}
+#app #extraTabs button{box-shadow:0 3px 10px rgba(25,42,75,.04)}
+#app #extraForm{gap:12px}
+#app #profileDlg .profile-head{background:linear-gradient(110deg,#edf8f6,#f1f4fc);border:1px solid #e1eeec}
+#app #profileDlg .profile-stat{border:1px solid #e5ebf3;background:#f8fafd}
+#app #profileDlg .profile-tabs button{font:inherit;font-size:12px;font-weight:800}
+#app #profileDlg .profile-tabs button.active{background:#233965;box-shadow:0 4px 12px #23396520}
+#app #dlg{max-height:88vh;overflow:auto}
+#app dialog .two{margin-top:12px}
+#app #ukUpdateNotice{background:#17264b!important;border-color:#ffffff30}
+#app #ukUpdateNotice button{background:#fff!important;color:#17264b!important;border:0!important}
+#app #v5 .box,#app #v6 .box,#app #v7 .box{margin-top:14px}
+#app #v5 .sectionTitle,#app #v7 .sectionTitle{margin:0 0 8px}
+#app #v6 .box input,#app #v6 .box select{margin-top:6px}
+#app #v3 .box{margin-bottom:14px}
+#app #formK,#app #formS{position:relative;overflow:hidden}
+#app #formK:before,#app #formS:before{content:"بيانات التسجيل";display:block;color:#243c68;font-weight:800;font-size:15px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e8edf4}
+#app #priceBox{background:linear-gradient(130deg,#fff,#f5f8fc)}
+#app #priceBox>b{display:block;color:#263b61;margin-bottom:12px}
+#app #v4>.box{background:#f8fafd}
+#app #v2>.go{margin-bottom:12px}
+#app .actions{display:flex;gap:9px}
+#app .actions button{min-height:44px}
+#app button:focus-visible,#app a:focus-visible{outline:3px solid #20a995;outline-offset:3px}
+#app button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+@media(min-width:900px){
+  #app #l1,#app #l2,#app #l3,#app #l4,#app #expenseList,#app #extraList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app #v5 #dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  #app #v5 #dashDetail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #app #v5 #dashDetail>.box{margin:0}
+  #app #v5 #groupOverview,#app #v5 #trend,#app #v5 #taskList{min-width:0}
+  #app #v3 #l3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:899px){
+  #app #taskForm{grid-template-columns:1fr 1fr}
+  #app #taskForm input:first-child{grid-column:1/-1}
+  #app #taskForm button{grid-column:1/-1;width:100%}
+}
+@media(max-width:560px){
+  #app #v1>input[type=date],#app #v1>input[type=search]{width:100%;display:block;margin:0 0 8px}
+  #app #l1>.box,#app #l2>.box,#app #l3>.box,#app #l4>.box{padding:12px}
+  #app .pa{gap:4px}
+  #app .pa button{min-width:51px;padding:6px 7px}
+  #app #taskForm{grid-template-columns:1fr}
+  #app #taskForm input:first-child,#app #taskForm button{grid-column:auto}
+  #app .two{flex-wrap:wrap}
+  #app .two>div{min-width:calc(50% - 8px)}
+  #app .actions{flex-direction:column}
+  #app .actions button{width:100%}
+  #app #extraTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  #app>header,#app nav,#app .uk-welcome,#app .actions,#app .seg,#app #flt{display:none!important}
+  #app>main{margin:0!important;padding:0!important}
+  #app .box,#app .kpi{box-shadow:none!important;border:1px solid #ddd!important}
+}
