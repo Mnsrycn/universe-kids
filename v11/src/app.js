@@ -89,7 +89,11 @@ function renderWorkspace(session, db, route = "dashboard") {
       try{
         await deleteChild(db,session,child.id);
         currentChildren=await loadChildren(db,session);
-        if(router?.current==="children")pageContent.innerHTML=childrenView(currentChildren,true,session.role==="admin");
+        deleteButton.closest("tr")?.remove();
+        const heading=pageContent.querySelector(".row-between h3");
+        if(heading)heading.textContent="الأطفال ("+currentChildren.length+")";
+        const tbody=pageContent.querySelector("#children-rows");
+        if(tbody&&!currentChildren.length)tbody.innerHTML='<tr><td colspan="6">لا توجد سجلات ظاهرة لهذا الحساب.</td></tr>';
       }catch(error){deleteButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
       return;
     }
