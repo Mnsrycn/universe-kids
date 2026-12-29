@@ -59,7 +59,7 @@ test("administrator can approve one attendance debt and secretary can partially 
  const db=fakeDb({children:{kid1:{name:"طفل",plan:"full",g:"tam"}},settings:{prices:{full:12000}},attendance:{
   "kid1_2026-12-02":{childId:"kid1",date:"2026-12-02",mode:"k",group:"tam",status:"p",debtReviewRequired:true}
  }});
- await assert.rejects(createAttendanceDebt(db,{role:"secretary"},"kid1_2026-12-02",400),/المدير/);
+ await assert.rejects(createAttendanceDebt(db,{role:"secretary"},"kid1_2026-12-02",400),/للمدير/);
  const result=await createAttendanceDebt(db,{role:"admin",user:{uid:"admin1"}},"kid1_2026-12-02",400);
  assert.equal(result.amount,400);
  assert.equal(db.stores.get("attendance").get("kid1_2026-12-02").debtReviewRequired,false);
