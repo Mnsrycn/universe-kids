@@ -1,8 +1,8 @@
 const groupForRole={infant:"inf",preschool:"tam",preparatory:"tah"};
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 const periodEnd=student=>/^\d{4}-\\d{2}-\\d{2}$/.test(student.end||"")?student.end:(()=>{const [y,m,d]=(student.start||today()).split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+30));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");})();
-export async function loadAttendance(db,session,date=today()){
-  const tutoring=session.role==="tutoring";
+export async function loadAttendance(db,session,date=today(),modeOverride=null){
+  const tutoring=modeOverride==="s"||(!modeOverride&&session.role==="tutoring");
   let students;
   if(tutoring){const snap=await db.collection("tutoring").get();students=snap.docs.map(d=>({id:d.id,...d.data()}));}
   else{let q=db.collection("children");if(groupForRole[session.role])q=q.where("g","==",groupForRole[session.role]);const snap=await q.get();students=snap.docs.map(d=>({id:d.id,...d.data()}));}
@@ -14,10 +14,10 @@ export async function loadAttendance(db,session,date=today()){
   records.filter(r=>r.date===date).forEach(r=>byId[r.childId]=r);
   return {students,byId,records,date,tutoring};
 }
-export async function markAttendance(db,session,student,status,date,todayValue=today()){
+export async function markAttendance(db,session,student,status,date,modeOverride=null,todayValue=today()){
   if(!["p","a"].includes(status))throw new Error("حالة الحضور غير صحيحة.");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayValue)throw new Error("لا يمكن تسجيل تاريخ مستقبلي.");
-  const tutoring=session.role==="tutoring",group=groupForRole[session.role];
+  const tutoring=modeOverride==="s"||(!modeOverride&&session.role==="tutoring"),group=groupForRole[session.role];
   if(!tutoring&&group&&student.g!==group)throw new Error("لا يمكنك تسجيل الحضور خارج قسمك.");
   if(!tutoring&&date>periodEnd(student))throw new Error("انتهى اشتراك الطفل؛ راجع الإدارة قبل تسجيل الحضور.");
   if(date<(student.start||"0000-00-00"))throw new Error("التاريخ يسبق بداية الاشتراك.");
