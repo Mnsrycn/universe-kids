@@ -1,5 +1,5 @@
 export function financeView(data,session){
- const admin=session.role==="admin",today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
+ const admin=session.role==="admin",today=localDate(),month=today.slice(0,7);
  const current=data.rows.map(r=>{const key=r.id+"_"+(r.start||"");const payment=data.payments.find(p=>p.docId===key);const amount=r.kind==="tutoring"?(Number(data.prices.tut)||0):(Number(data.prices[r.plan==="half"?"half":"full"])||0)+(r.meal?(Number(data.prices.meal)||0):0)+(r.transport?(Number(data.prices.transport)||0):0);const expired=r.kind==="children"&&today>(r.end||addDays(r.start,30));const cycleComplete=r.kind==="tutoring"&&r.sessions>=Math.max(1,Number(r.target)||8);return {...r,payment,amount,key,expired,renewRequired:expired||cycleComplete};});
  const paidMonth=data.payments.filter(p=>(p.at||"").slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
  const unpaid=current.filter(r=>!r.payment&&r.amount>0);
@@ -39,3 +39,5 @@ function priceField(name,label,value){return '<label class="field">'+label+'<inp
 function money(value){return Math.round(Number(value)||0).toLocaleString("fr-FR")+" د.ج";}
 function addDays(value,n){if(!value)return "";const [y,m,d]=value.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+n));return x.toISOString().slice(0,10);}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+function localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
