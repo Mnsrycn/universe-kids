@@ -67,6 +67,7 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentChildren = [];
   let currentAttendance = null;
   let currentPickupRows = [];
+  let currentTutoringRows = [];
   let router;
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
@@ -217,13 +218,15 @@ function renderWorkspace(session, db, route = "dashboard") {
     if (next === "tutoring") {
       content.innerHTML = '<section class="panel"><p class="muted">جارٍ تحميل تلاميذ الدعم…</p></section>';
       try {
-        const rows=await loadTutoring(db);
+        currentTutoringRows=await loadTutoring(db);
         if(router.current!==next)return;
         const canManage=session.role==="admin"||session.role==="secretary";
-        content.innerHTML=tutoringView(rows,canManage);
+        content.innerHTML=tutoringView(currentTutoringRows,canManage);
+        const initialStart=content.querySelector('input[name="start"]');
+        if(initialStart)initialStart.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
         content.querySelector("#tutoring-search")?.addEventListener("input",event=>{
           const q=event.target.value.trim().toLocaleLowerCase("ar");
-          const filtered=rows.filter(row=>(row.name+" "+row.subject+" "+row.year).toLocaleLowerCase("ar").includes(q));
+          const filtered=currentTutoringRows.filter(row=>(row.name+" "+row.subject+" "+row.year).toLocaleLowerCase("ar").includes(q));
           content.querySelector("#tutoring-rows").innerHTML=filtered.map(row=>`<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.subject)}</td><td>${escapeHtml(row.year)}</td><td>${row.sessions} / ${Math.max(1,Number(row.target)||8)}</td><td>${escapeHtml(row.start||"—")}</td><td dir="ltr">${escapeHtml(row.phone||"—")}</td></tr>`).join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
         });
         content.querySelector("#tutoring-form")?.addEventListener("submit",async event=>{
@@ -232,10 +235,13 @@ function renderWorkspace(session, db, route = "dashboard") {
           button.disabled=true;status.textContent="جارٍ حفظ التسجيل…";
           try{
             await createTutoring(db,{name:data.get("name"),subject:data.get("subject"),year:data.get("year"),start:data.get("start"),target:data.get("target"),phone:data.get("phone")});
-            const updated=await loadTutoring(db);
-            content.innerHTML=tutoringView(updated,true);
-            const startInput=content.querySelector('input[name="start"]');
+            currentTutoringRows=await loadTutoring(db);
+            content.querySelector("#tutoring-rows").innerHTML=currentTutoringRows.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+escapeHtml(row.subject)+'</td><td>'+escapeHtml(row.year)+'</td><td>'+row.sessions+' / '+Math.max(1,Number(row.target)||8)+'</td><td>'+escapeHtml(row.start||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td></tr>').join("");
+            content.querySelector(".row-between h3").textContent="التلاميذ ("+currentTutoringRows.length+")";
+            form.reset();
+            const startInput=form.querySelector('input[name="start"]');
             if(startInput)startInput.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+            status.textContent="تم تسجيل التلميذ بنجاح.";button.disabled=false;
           }catch(error){showError(status,error);button.disabled=false;}
         });
       }catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل تلاميذ الدعم.")+'</p></section>';}
