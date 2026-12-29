@@ -13,7 +13,7 @@ import { loadPickupContacts, savePickupContact, togglePickupContact, loadPickupL
 import { pickupView } from "./views/pickup.js";
 import { loadTutoring, loadTutoringHistory, createTutoring, updateTutoring, archiveTutoring } from "./services/tutoring.js";
 import { tutoringView, tutoringEditView } from "./views/tutoring.js";
-import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } from "./services/finance.js";
+import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense, createAttendanceDebt, settleAttendanceDebt } from "./services/finance.js";
 import { financeView } from "./views/finance.js";
 import { loadStaff, saveStaffMember, setStaffActive, recordStaffAttendance, savePayrollSettings, recordSalaryPayment, addStaffAdvance, settleStaffAdvance, addStaffLeave } from "./services/staff.js";
 import { staffView, staffEditView } from "./views/staff.js";
@@ -115,6 +115,20 @@ function renderWorkspace(session, db, route = "dashboard") {
       payButton.disabled=true;const status=pageContent.querySelector("#finance-status");if(status)status.textContent="جارٍ تسجيل الدفع…";
       try{const result=await recordPayment(db,session,payButton.dataset.payKind,payButton.dataset.payId,currentFinance?.prices||{});currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session,result.receipt);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع وتحديث حالة الاشتراك. يمكنك طباعة الوصل الآن."));}
       catch(error){if(status)status.textContent=error.message||"تعذر تسجيل الدفع.";payButton.disabled=false;}return;
+    }
+    const createDebtButton=event.target.closest("[data-create-attendance-debt]");
+    if(createDebtButton&&session.role==="admin"){
+      const id=createDebtButton.dataset.createAttendanceDebt,input=[...pageContent.querySelectorAll("[data-debt-amount]")].find(x=>x.dataset.debtAmount===id),amount=input?.value;
+      createDebtButton.disabled=true;
+      try{await createAttendanceDebt(db,session,id,amount);currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);const status=pageContent.querySelector("#finance-status");if(status)status.textContent="تم اعتماد الدين وإضافته إلى دفتر المستحقات.";}
+      catch(error){createDebtButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر إنشاء الدين.";}return;
+    }
+    const settleDebtButton=event.target.closest("[data-settle-attendance-debt]");
+    if(settleDebtButton&&(session.role==="admin"||session.role==="secretary")){
+      const id=settleDebtButton.dataset.settleAttendanceDebt,input=[...pageContent.querySelectorAll("[data-debt-settle-amount]")].find(x=>x.dataset.debtSettleAmount===id),amount=input?.value;
+      settleDebtButton.disabled=true;
+      try{await settleAttendanceDebt(db,session,id,amount);currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);const status=pageContent.querySelector("#finance-status");if(status)status.textContent="تم تسجيل التسوية وتحديث الرصيد المتبقي.";}
+      catch(error){settleDebtButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر تسجيل التسوية.";}return;
     }
     const printDocument=event.target.closest("[data-print-document]");
     if(printDocument&&currentFinance){
