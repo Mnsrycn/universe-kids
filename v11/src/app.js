@@ -3,9 +3,9 @@ import { resolveSession, permissions } from "./core/session.js";
 import { Router } from "./core/router.js";
 import { dashboardView } from "./views/dashboard.js";
 import { loadDashboard } from "./services/dashboard.js";
-import { loadChildren, createChild, deleteChild, updateChild } from "./services/children.js";
+import { loadChildren, createChild, deleteChild, updateChild, archiveInactiveChildren, restoreArchivedChild } from "./services/children.js";
 import { loadAttendance, markAttendance } from "./services/attendance.js";
-import { childrenView, childEditView } from "./views/children.js";
+import { childrenView, childrenRowsView, childEditView } from "./views/children.js";
 import { attendanceView } from "./views/attendance.js";
 import { loadChildProfile, loadChildProfileHistory, saveChildProfile } from "./services/childProfiles.js";
 import { childProfileView } from "./views/childProfile.js";
@@ -272,6 +272,12 @@ function renderWorkspace(session, db, route = "dashboard") {
       try{await settleStaffAdvance(db,session,settleButton.dataset.advanceSettle,value);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);}
       catch(error){showError(pageContent.querySelector("#advance-status"),error);settleButton.disabled=false;}return;
     }
+    const restoreButton=event.target.closest("[data-restore-child]");
+    if(restoreButton&&(session.role==="admin"||session.role==="secretary")){
+      restoreButton.disabled=true;
+      try{await restoreArchivedChild(db,session,restoreButton.dataset.restoreChild);currentChildren=await loadChildren(db,session);pageContent.innerHTML=childrenView(currentChildren,true,session.role==="admin");}
+      catch(error){restoreButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}return;
+    }
     const deleteButton=event.target.closest("[data-delete-child]");
     if(deleteButton&&(session.role==="admin"||session.role==="secretary")){
       const child=currentChildren.find(item=>item.id===deleteButton.dataset.deleteChild);
@@ -480,7 +486,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           const filtered=currentChildren.filter(row=>String(row.name||"").toLocaleLowerCase("ar").includes(q));
           const body=content.querySelector("#children-rows");
           if(!body)return;
-          body.innerHTML=filtered.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+' <button class="quiet-btn" type="button" data-edit-child="'+escapeHtml(row.id)+'">تعديل</button> <button class="quiet-btn danger-btn" type="button" data-delete-child="'+escapeHtml(row.id)+'">حذف</button> <button class="quiet-btn" type="button" data-parent-qr="'+escapeHtml(row.id)+'">QR الولي</button></td>':'')+'</tr>').join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
+          body.innerHTML=childrenRowsView(filtered,canManage,session.role==="admin");
         });
         content.querySelector("#child-form")?.addEventListener("submit", async event => {
           event.preventDefault();
@@ -490,7 +496,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           try {
             const payload={name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on",transport:data.get("transport")==="on"};const photo=form.querySelector('input[name="photo"]')?.files?.[0];if(photo)payload.photo=await imageFileData(photo);await createChild(db,payload);
             currentChildren=await loadChildren(db,session);
-            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+' <button class="quiet-btn" type="button" data-edit-child="'+escapeHtml(row.id)+'">تعديل</button> <button class="quiet-btn danger-btn" type="button" data-delete-child="'+escapeHtml(row.id)+'">حذف</button> <button class="quiet-btn" type="button" data-parent-qr="'+escapeHtml(row.id)+'">QR الولي</button></td>':'')+'</tr>').join("");
+            content.querySelector("#children-rows").innerHTML=childrenRowsView(currentChildren,canManage,session.role==="admin");
             content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
             form.reset();
             const nextStart=form.querySelector('input[name="start"]');
@@ -616,6 +622,7 @@ async function start() {
     }
     const session = await resolveSession(auth,db,adminEmail);
     if (!session) return renderLogin();
+    if(session.role==="admin"){try{await archiveInactiveChildren(db,session);}catch(error){console.warn("Automatic child archival",error);}}
     renderWorkspace(session, db);
   } catch (error) {
     root.innerHTML = `<main class="login-wrap"><section class="login-card"><div class="brand-mark">UK</div><h1>تعذر تشغيل النظام</h1><p class="status">${escapeHtml(error.message || "حدث خطأ غير متوقع.")}</p><button class="quiet-btn" onclick="location.reload()">إعادة المحاولة</button></section></main>`;
