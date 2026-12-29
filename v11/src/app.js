@@ -149,7 +149,7 @@ function renderWorkspace(session, db, route = "dashboard") {
   });
   root.querySelector("#logout").addEventListener("click", async () => {
     await window.UK_AUTH.signOut();
-    renderLogin();
+    location.reload();
   });
   router.navigate(allowed.includes(route) ? route : (visible[0]?.[0] || "dashboard"));
 }
