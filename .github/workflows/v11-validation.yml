@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - rebuild/v11-full-rebuild
+      - main
   pull_request:
     branches:
       - main

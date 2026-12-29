@@ -128,7 +128,7 @@ service cloud.firestore {
     }
 
     match /childProfiles/{id} {
-      allow read, create, update, delete: if isAdmin() || isSecretary();
+      allow read, create, update, delete: if isAdmin();
     }
 
     function canAccessChildDailyLog(group) {

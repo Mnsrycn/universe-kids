@@ -25,12 +25,21 @@ before(async()=>{
 });
 after(async()=>{await env?.cleanup();});
 
-test("secretary can read and update child profile meta and create profile history",async()=>{
+test("secretary can read, create, update child profiles and read/create their history",async()=>{
  const db=env.authenticatedContext("sec",{email:"secretary@example.test"}).firestore();
  await assertSucceeds(getDoc(doc(db,"meta","childProfile_kid")));
+ await assertSucceeds(setDoc(doc(db,"meta","childProfile_newKid"),{type:"childProfile",childId:"newKid",allergies:"none"}));
+ await assertSucceeds(updateDoc(doc(db,"meta","childProfile_kid"),{notes:"updated"}));
  await assertSucceeds(setDoc(doc(db,"meta","history1"),{type:"childProfileHistory",childId:"kid",snapshot:{notes:"old"}}));
  const history=query(collection(db,"meta"),where("type","==","childProfileHistory"),where("childId","==","kid"));
  await assertSucceeds(getDocs(history));
+});
+
+test("other staff cannot read child health profiles or profile history",async()=>{
+ const db=env.authenticatedContext("inf",{email:"teacher@example.test"}).firestore();
+ await assertFails(getDoc(doc(db,"meta","childProfile_kid")));
+ const history=query(collection(db,"meta"),where("type","==","childProfileHistory"),where("childId","==","kid"));
+ await assertFails(getDocs(history));
 });
 
 test("secretary can reconcile only the paid flag on period history",async()=>{
