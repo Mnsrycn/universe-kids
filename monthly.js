@@ -19,7 +19,7 @@ async function collect(month) {
 
   const [year, monthNumber] = month.split('-').map(Number);
   const monthStart = month + '-01';
-  const monthEnd = new Date(year, monthNumber, 0).toISOString().slice(0,10);
+  const monthEnd = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0,10);
   const inMonth = value =>
     typeof value === 'string' &&
     /^\\d{4}-\\d{2}-\\d{2}/.test(value) &&
