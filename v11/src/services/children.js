@@ -14,7 +14,7 @@ export async function createChild(db,input){
   const snap=await db.collection("children").where("g","==",input.group).get();
   const max=snap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
   const end=addDays(input.start,30);
-  const doc=await db.collection("children").add({name,g:input.group,num:max+1,target:24,start:input.start,end,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,transport:!!input.transport});
+  const doc=await db.collection("children").add({name,g:input.group,num:max+1,target:24,start:input.start,end,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,transport:!!input.transport,...(validPhoto(input.photo)?{photo:input.photo}:{})});
   return doc.id;
 }
 function localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
@@ -39,6 +39,9 @@ export async function updateChild(db,session,childId,input){
     const max=groupSnap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
     next.num=max+1;
   }
+  if(validPhoto(input.photo))next.photo=input.photo;
   await ref.update(next);
   return next;
 }
+
+function validPhoto(value){return typeof value==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(value)&&value.length<=380000;}
