@@ -45,3 +45,34 @@ export async function updateChild(db,session,childId,input){
 }
 
 function validPhoto(value){return typeof value==="string"&&/^data:image\/(jpeg|png|webp);base64,/.test(value)&&value.length<=380000;}
+
+const addDaysISO=(date,days)=>{const [y,m,d]=date.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");};
+/**
+ * Safe automatic inactivity handling: soft-archive children with no recorded
+ * presence in the last 60 days. History and finance records are never deleted.
+ * Runs only during an administrator session (Spark-plan friendly).
+ */
+export async function archiveInactiveChildren(db,session,today=localDate()){
+ if(session.role!=="admin")return {archived:0,ids:[]};
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(today))throw new Error("تاريخ الأرشفة غير صحيح.");
+ const cutoff=addDaysISO(today,-60);
+ const [children,attendance]=await Promise.all([db.collection("children").get(),db.collection("attendance").where("mode","==","k").get()]);
+ const lastPresence=new Map();
+ for(const doc of attendance.docs){const row=doc.data();if(row.status==="p"&&row.childId&&row.date){const prev=lastPresence.get(row.childId)||"";if(row.date>prev)lastPresence.set(row.childId,row.date);}}
+ const ids=[];
+ for(const doc of children.docs){
+  const row=doc.data()||{},start=String(row.start||"");
+  if(row.archived===true||!/^\d{4}-\d{2}-\d{2}$/.test(start)||start>cutoff)continue;
+  const last=lastPresence.get(doc.id)||"";
+  if(last&&last>cutoff)continue;
+  await db.collection("children").doc(doc.id).update({archived:true,archivedAt:new Date().toISOString(),archiveReason:"no-presence-60-days",lastPresenceDate:last||null});
+  ids.push(doc.id);
+ }
+ return {archived:ids.length,ids};
+}
+export async function restoreArchivedChild(db,session,childId){
+ if(!["admin","secretary"].includes(session.role))throw new Error("إعادة تفعيل الطفل متاحة للإدارة والسكرتيرة فقط.");
+ const ref=db.collection("children").doc(childId),snap=await ref.get();
+ if(!snap.exists||snap.data().archived!==true)throw new Error("الطفل غير موجود في الأرشيف.");
+ await ref.update({archived:false,restoredAt:new Date().toISOString(),restoredBy:session.user?.uid||""});
+}
