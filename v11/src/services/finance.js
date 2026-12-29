@@ -3,11 +3,11 @@ const addDays=(value,n)=>{const [y,m,d]=value.split("-").map(Number);const x=new
 const pkey=(id,start)=>id+"_"+start;
 function childFee(row,prices){return Math.max(0,Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?Math.max(0,Number(prices.meal)||0):0);}
 function amountFor(row,kind,prices){return kind==="tutoring"?Math.max(0,Number(prices.tut)||0):childFee(row,prices);}
-export async function loadFinance(db){
+export async function loadFinance(db,session){
   const [children,tutoring,payments,history,priceDoc,expenses]=await Promise.all([
     db.collection("children").get(),db.collection("tutoring").get(),db.collection("payments").get(),
     db.collection("periodHistory").get(),db.collection("settings").doc("prices").get(),
-    db.collection("meta").where("type","==","expense").get()
+    (session.role==="admin"?db.collection("meta").where("type","==","expense").get():Promise.resolve({docs:[]}))
   ]);
   const rows=[...children.docs.map(d=>({id:d.id,kind:"children",...d.data()})),...tutoring.docs.map(d=>({id:d.id,kind:"tutoring",...d.data()}))];
   return {rows,payments:payments.docs.map(d=>({id:d.id,...d.data()})),history:history.docs.map(d=>({id:d.id,...d.data()})),prices:priceDoc.exists?priceDoc.data():{},expenses:expenses.docs.map(d=>({id:d.id,...d.data()}))};
