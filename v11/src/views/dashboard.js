@@ -10,7 +10,9 @@ export function dashboardView(session, data = null) {
     ["غائب من الطاقم",data?.staffAbsent,"−","دوام الموظفين اليوم"],
     ["تحصيل الشهر",data?.revenue,"د.ج","المدفوعات المسجلة"],
     ["ديون الفترات",data?.debt,"د.ج","فترات مؤرشفة غير مسددة"],
-    ["مصاريف الشهر",data?.expenses,"د.ج","المدير فقط"]
+    ["مصاريف الشهر",data?.expenses,"د.ج","المدير فقط"],
+    ["رواتب الشهر",data?.payroll,"د.ج","المدير فقط"],
+    ["صافي الشهر",data?.net,"د.ج","بعد المصاريف والرواتب"]
   ].filter(([,value]) => value !== null && value !== undefined);
   const present = Math.max(0,Number(data?.present)||0);
   const absent = Math.max(0,Number(data?.absent)||0);
@@ -39,7 +41,7 @@ export function dashboardView(session, data = null) {
         ${items.map(([label,value,icon,note]) => `
           <article class="dashboard-metric">
             <div class="dashboard-metric-top"><span class="dashboard-metric-label">${label}</span><span class="dashboard-metric-icon" aria-hidden="true">${icon}</span></div>
-            <strong>${["تحصيل الشهر","ديون الفترات","مصاريف الشهر"].includes(label)?Number(value).toLocaleString("fr-FR")+" د.ج":Number(value).toLocaleString("ar-DZ")}</strong><small>${note}</small>
+            <strong>${["تحصيل الشهر","ديون الفترات","مصاريف الشهر","رواتب الشهر","صافي الشهر"].includes(label)?Number(value).toLocaleString("fr-FR")+" د.ج":Number(value).toLocaleString("ar-DZ")}</strong><small>${note}</small>
           </article>`).join("")}
         ${!data ? '<article class="dashboard-metric"><div class="dashboard-metric-top"><span class="dashboard-metric-label">حالة الاتصال</span><span class="dashboard-metric-icon">…</span></div><strong>—</strong><small>جارٍ جلب البيانات من Firebase</small></article>' : ""}
       </section>
