@@ -15,7 +15,7 @@ export async function loadChildProfileHistory(db,childId){
 export async function saveChildProfile(db,childId,values,session={}){
   const ref=db.collection("meta").doc("childProfile_"+childId),previous=await ref.get();
   if(previous.exists){
-    await db.collection("meta").add({type:"childProfileHistory",childId,changedAt:new Date().toISOString(),changedBy:session.user?.uid||"",snapshot:previous.data()||{}});
+    await db.collection("meta").add({type:"childProfileHistory",childId,changedAt:new Date().toISOString(),changedBy:session.user?.email||session.user?.uid||"",snapshot:previous.data()||{}});
   }
   const data={type:"childProfile",childId};
   for(const [,fields] of sections)for(const [key] of fields)data[key]=String(values[key]||"").trim();
