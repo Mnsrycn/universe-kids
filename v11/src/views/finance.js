@@ -1,0 +1,42 @@
+export function financeView(data,session){
+ const admin=session.role==="admin",today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
+ const paidIds=new Set(data.payments.map(p=>p.id));
+ const current=data.rows.map(r=>{const key=r.id+"_"+(r.start||"");const payment=data.payments.find(p=>p.id===key);const amount=r.kind==="tutoring"?(Number(data.prices.tut)||0):(Number(data.prices[r.plan==="half"?"half":"full"])||0)+(r.meal?(Number(data.prices.meal)||0):0);return {...r,payment,amount,key,expired:r.kind==="children"&&today>(r.end||addDays(r.start,30))};});
+ const paidMonth=data.payments.filter(p=>(p.at||"").slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
+ const unpaid=current.filter(r=>!r.payment&&r.amount>0);
+ const debts=data.history.filter(r=>!r.paid&&Number(r.amount)>0);
+ const debtTotal=debts.reduce((n,r)=>n+(Number(r.amount)||0),0);
+ const expenses=data.expenses.filter(e=>(e.date||"").slice(0,7)===month);
+ const expenseTotal=expenses.reduce((n,e)=>n+(Number(e.amount)||0),0);
+ return `
+ <div class="page-heading"><div><h1>المالية والمدفوعات</h1><p>متابعة الاشتراكات، التحصيل، الديون والمصاريف.</p></div></div>
+ <section class="dashboard-metrics finance-metrics">
+ <article class="dashboard-metric"><span class="dashboard-metric-label">تحصيلات هذا الشهر</span><strong>${money(paidMonth)}</strong><small>حسب المدفوعات المسجلة</small></article>
+ <article class="dashboard-metric"><span class="dashboard-metric-label">اشتراكات غير مدفوعة</span><strong>${unpaid.length}</strong><small>${money(unpaid.reduce((n,r)=>n+r.amount,0))} مستحقات حالية</small></article>
+ <article class="dashboard-metric"><span class="dashboard-metric-label">ديون الفترات المؤرشفة</span><strong>${money(debtTotal)}</strong><small>${debts.length} فترة غير مسددة</small></article>
+ ${admin?'<article class="dashboard-metric"><span class="dashboard-metric-label">مصاريف الشهر</span><strong>'+money(expenseTotal)+'</strong><small>صافي التحصيل: '+money(paidMonth-expenseTotal)+'</small></article>':''}
+ </section>
+ <section class="panel"><div class="row-between"><h3>الاشتراكات والمدفوعات</h3><span class="muted">${current.length} مشترك</span></div>
+ <div class="table-wrap"><table class="data-table"><thead><tr><th>الاسم</th><th>النوع</th><th>الفترة الحالية</th><th>المبلغ</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>
+ ${current.map(r=>'<tr><td>'+esc(r.name)+(r.subject?' · '+esc(r.subject):'')+'</td><td>'+(r.kind==="children"?"الروضة":"الدعم")+'</td><td>'+esc(r.start||"—")+(r.kind==="children"?" → "+esc(r.end||"—"):"")+'</td><td>'+money(r.payment?.amount??r.amount)+'</td><td>'+(r.payment?'<span class="status-paid">مدفوع</span>':r.expired?'<span class="status-overdue">منتهٍ · غير مدفوع</span>':'<span class="status-unpaid">غير مدفوع</span>')+'</td><td>'+(r.payment?'<span class="muted">مسجل</span>':(admin||session.role==="secretary")?'<button class="primary-btn finance-pay" type="button" data-pay-kind="'+r.kind+'" data-pay-id="'+esc(r.id)+'">تسجيل الدفع</button>':'—')+'</td></tr>').join("")||'<tr><td colspan="6">لا توجد اشتراكات.</td></tr>'}
+ </tbody></table></div><p class="status" id="finance-status" role="status"></p></section>
+ ${debts.length?'<section class="panel"><h3>ديون الفترات السابقة</h3><div class="table-wrap"><table class="data-table"><thead><tr><th>الاسم</th><th>الفترة</th><th>المبلغ</th><th>الحالة</th></tr></thead><tbody>'+debts.map(r=>'<tr><td>'+esc(r.name)+'</td><td>'+esc(r.start||"—")+' → '+esc(r.end||"—")+'</td><td>'+money(r.amount)+'</td><td>غير مسدد</td></tr>').join("")+'</tbody></table></div></section>':''}
+ ${admin?adminSections(data,expenses,month):''}`;
+}
+function adminSections(data,expenses,month){
+ const p=data.prices||{};
+ return `
+ <section class="panel"><h3>إعدادات الأسعار</h3><form id="prices-form" class="form-grid">
+ ${priceField("full","دوام كامل",p.full)}${priceField("half","نصف يوم",p.half)}${priceField("meal","وجبة الفطور",p.meal)}${priceField("tut","الدعم الخصوصي",p.tut)}
+ <button class="primary-btn" type="submit">حفظ الأسعار</button><p class="status" id="prices-status" role="status"></p></form></section>
+ <section class="panel"><h3>تسجيل مصروف</h3><form id="expense-form" class="form-grid">
+ <label class="field">بيان المصروف<input name="name" required maxlength="120"></label><label class="field">التاريخ<input name="date" type="date" value="${today()}" required></label>
+ <label class="field">المبلغ بالدينار<input name="amount" type="number" min="1" step="1" required></label><label class="field">الفئة<select name="category"><option>رواتب</option><option>إيجار</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select></label>
+ <button class="primary-btn" type="submit">حفظ المصروف</button><p class="status" id="expense-status" role="status"></p></form>
+ <div class="row-between"><h3>مصاريف الشهر</h3><label class="field compact">الشهر<input id="expense-month" type="month" value="${month}"></label></div><div id="expense-list">${expenseRows(expenses,month)}</div></section>`;
+}
+function expenseRows(rows,month){const list=rows.filter(e=>(e.date||"").slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date));return '<p><strong>الإجمالي: '+money(list.reduce((n,e)=>n+(Number(e.amount)||0),0))+'</strong></p>'+list.map(e=>'<article class="expense-row"><div><strong>'+esc(e.name)+'</strong><small>'+esc(e.date)+' · '+esc(e.cat||"أخرى")+'</small></div><strong>'+money(e.amount)+'</strong><button class="quiet-btn danger-btn" type="button" data-delete-expense="'+esc(e.id)+'">حذف</button></article>').join("")||'<p class="muted">لا توجد مصاريف لهذا الشهر.</p>';}
+function priceField(name,label,value){return '<label class="field">'+label+'<input name="'+name+'" type="number" min="0" step="1" value="'+esc(value??0)+'" required></label>';}
+function money(value){return Math.round(Number(value)||0).toLocaleString("fr-FR")+" د.ج";}
+function addDays(value,n){if(!value)return "";const [y,m,d]=value.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+n));return x.toISOString().slice(0,10);}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
