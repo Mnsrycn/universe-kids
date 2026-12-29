@@ -16,7 +16,7 @@ import { tutoringView, tutoringEditView } from "./views/tutoring.js";
 import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } from "./services/finance.js";
 import { financeView } from "./views/finance.js";
 import { loadStaff, saveStaffMember, setStaffActive, recordStaffAttendance, savePayrollSettings, recordSalaryPayment, addStaffAdvance, settleStaffAdvance, addStaffLeave } from "./services/staff.js";
-import { staffView } from "./views/staff.js";
+import { staffView, staffEditView } from "./views/staff.js";
 import { loadOperations, saveOperation, archiveOperation, loadReports, createMonthlyArchive } from "./services/operations.js";
 import { operationsView } from "./views/operations.js";
 import { reportsView } from "./views/reports.js";
@@ -187,6 +187,14 @@ function renderWorkspace(session, db, route = "dashboard") {
       try{await recordStaffAttendance(db,session,staffAttendanceButton.dataset.staffId,date,staffAttendanceButton.dataset.staffAttendance);currentStaff=await loadStaff(db,session,date);pageContent.innerHTML=staffView(currentStaff,session);}
       catch(error){showError(pageContent.querySelector("#staff-attendance-status"),error);staffAttendanceButton.disabled=false;}return;
     }
+    const staffEdit=event.target.closest("[data-staff-edit]");
+    if(staffEdit&&session.role==="admin"){
+      const row=currentStaff?.staff.find(x=>x.id===staffEdit.dataset.staffEdit);
+      if(row){pageContent.dataset.editStaffId=row.id;pageContent.innerHTML=staffEditView(row);}
+      return;
+    }
+    const backStaff=event.target.closest("[data-back-staff]");
+    if(backStaff){router?.navigate("staff");return;}
     const staffToggle=event.target.closest("[data-staff-toggle]");
     if(staffToggle&&session.role==="admin"){
       staffToggle.disabled=true;
@@ -285,6 +293,13 @@ function renderWorkspace(session, db, route = "dashboard") {
         if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("اختر صورة JPG أو PNG أو WebP أقل من 8 MB.");values.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,900/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.7);data.length>360000?reject(new Error("حجم الصورة بعد الضغط كبير جداً.")):resolve(data);};image.src=reader.result;};reader.readAsDataURL(file);});}
         await saveOperation(db,session,kind,values);currentOperations=await loadOperations(db,session);pageContent.innerHTML=operationsView(currentOperations,kind);
       }catch(error){showError(status,error);button.disabled=false;}return;
+    }
+    if(form.id==="staff-edit-form"&&session.role==="admin"){
+      event.preventDefault();
+      const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#staff-edit-status"),values=Object.fromEntries(new FormData(form).entries());
+      values.active=!!form.elements.active?.checked;button.disabled=true;
+      try{await saveStaffMember(db,session,values,pageContent.dataset.editStaffId);currentStaff=await loadStaff(db,session);router.navigate("staff");}
+      catch(error){showError(status,error);button.disabled=false;}return;
     }
     if(form.id==="staff-form"&&session.role==="admin"){
       event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#staff-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
