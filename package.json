@@ -4,6 +4,6 @@
   "type": "module",
   "scripts": {
     "test:v11": "node --test v11/tests/*.test.js",
-    "check:v11": "node --check v11/src/app.js && node --check v11/src/core/firebase.js && node --check v11/src/core/session.js && node --check v11/src/core/router.js && node --check v11/src/services/dashboard.js && node --check v11/src/services/children.js && node --check v11/src/services/attendance.js && node --check v11/src/views/dashboard.js && node --check v11/src/views/children.js && node --check v11/src/views/attendance.js && node --check v11/src/services/childProfiles.js && node --check v11/src/views/childProfile.js"
+    "check:v11": "node --check v11/src/app.js && node --check v11/src/core/firebase.js && node --check v11/src/core/session.js && node --check v11/src/core/router.js && node --check v11/src/services/dashboard.js && node --check v11/src/services/children.js && node --check v11/src/services/attendance.js && node --check v11/src/views/dashboard.js && node --check v11/src/views/children.js && node --check v11/src/views/attendance.js && node --check v11/src/services/childProfiles.js && node --check v11/src/views/childProfile.js && node --check v11/src/services/pickup.js && node --check v11/src/views/pickup.js"
   }
 }
