@@ -67,7 +67,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     if (event.target.id !== "attendance-date" || !currentAttendance) return;
     const date=event.target.value;
     try {
-      currentAttendance=await loadAttendance(db,session,date);
+      currentAttendance=await loadAttendance(db,session,date,(router.current==="tutoring"||session.role==="tutoring")?"s":"k");
       if (["attendance","tutoring"].includes(router?.current)) pageContent.innerHTML=attendanceView(currentAttendance);
     } catch(error) { showError(pageContent.querySelector("#attendance-status"),error); }
   });
@@ -80,7 +80,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     button.disabled=true;
     if(status)status.textContent="جارٍ حفظ الحضور…";
     try {
-      await markAttendance(db,session,student,button.dataset.mark,currentAttendance.date);
+      await markAttendance(db,session,student,button.dataset.mark,currentAttendance.date,currentAttendance.tutoring?"s":"k");
       currentAttendance=await loadAttendance(db,session,currentAttendance.date);
       if(["attendance","tutoring"].includes(router?.current))pageContent.innerHTML=attendanceView(currentAttendance);
     } catch(error) { showError(status,error);button.disabled=false; }
@@ -135,7 +135,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     if (next === "attendance" || next === "tutoring") {
       content.innerHTML = '<section class="panel"><p class="muted">جارٍ تحميل سجل الحضور…</p></section>';
       try {
-        currentAttendance=await loadAttendance(db,session);
+        currentAttendance=await loadAttendance(db,session,undefined,(next==="tutoring"||session.role==="tutoring")?"s":"k");
         if(router.current===next)content.innerHTML=attendanceView(currentAttendance);
       } catch(error) {
         if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل سجل الحضور.")+'</p></section>';
