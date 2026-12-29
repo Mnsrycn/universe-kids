@@ -10,7 +10,7 @@ export async function loadFinance(db,session){
     (session.role==="admin"?db.collection("meta").where("type","==","expense").get():Promise.resolve({docs:[]}))
   ]);
   const rows=[...children.docs.map(d=>({id:d.id,kind:"children",...d.data()})),...tutoring.docs.map(d=>({id:d.id,kind:"tutoring",...d.data()}))];
-  return {rows,payments:payments.docs.map(d=>({id:d.id,...d.data()})),history:history.docs.map(d=>({id:d.id,...d.data()})),prices:priceDoc.exists?priceDoc.data():{},expenses:expenses.docs.map(d=>({id:d.id,...d.data()}))};
+  return {rows,payments:payments.docs.map(d=>({docId:d.id,...d.data()})),history:history.docs.map(d=>({id:d.id,...d.data()})),prices:priceDoc.exists?priceDoc.data():{},expenses:expenses.docs.map(d=>({id:d.id,...d.data()}))};
 }
 export async function savePrices(db,session,values){
   if(session.role!=="admin")throw new Error("تعديل الأسعار متاح للمدير فقط.");
@@ -45,7 +45,8 @@ export async function recordPayment(db,session,kind,id,prices,todayValue=today()
     const archive=renew?await tx.get(archiveRef):null;
     if(!current.exists)throw new Error("لم يعد سجل المشترك موجوداً.");
     if((current.data().start||todayValue)!==start)throw new Error("تغيرت فترة الاشتراك. أعد تحميل الصفحة.");
-    if(nextStart===start&&oldPayment.exists)throw new Error("الدفع مسجل لهذه الفترة بالفعل.");\n    if(nextStart!==start&&newPayment.exists)throw new Error("الدفع مسجل للفترة الجديدة بالفعل.");
+    if(nextStart===start&&oldPayment.exists)throw new Error("الدفع مسجل لهذه الفترة بالفعل.");
+    if(nextStart!==start&&newPayment.exists)throw new Error("الدفع مسجل للفترة الجديدة بالفعل.");
     if(renew&&!archive.exists){
       tx.set(archiveRef,{childId:id,kind,name:row.name||"",year:row.year||"",subject:row.subject||"",start,end:kind==="children"?end:todayValue,target,...(kind==="tutoring"?{present:used}:{}),amount,paid:oldPayment.exists,archivedAt:new Date().toISOString()});
     }
