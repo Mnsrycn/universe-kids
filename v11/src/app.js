@@ -11,8 +11,8 @@ import { loadChildProfile, saveChildProfile } from "./services/childProfiles.js"
 import { childProfileView } from "./views/childProfile.js";
 import { loadPickupContacts, savePickupContact, togglePickupContact } from "./services/pickup.js";
 import { pickupView } from "./views/pickup.js";
-import { loadTutoring, createTutoring } from "./services/tutoring.js";
-import { tutoringView } from "./views/tutoring.js";
+import { loadTutoring, createTutoring, updateTutoring, archiveTutoring } from "./services/tutoring.js";
+import { tutoringView, tutoringEditView } from "./views/tutoring.js";
 import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } from "./services/finance.js";
 import { financeView } from "./views/finance.js";
 import { loadStaff, saveStaffMember, setStaffActive, recordStaffAttendance, savePayrollSettings, recordSalaryPayment, addStaffAdvance, settleStaffAdvance, addStaffLeave } from "./services/staff.js";
@@ -121,6 +121,17 @@ function renderWorkspace(session, db, route = "dashboard") {
       catch(error){expenseButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر حذف المصروف.";}return;
     }
 
+    const editTutoringButton=event.target.closest("[data-edit-tutoring]");
+    if(editTutoringButton&&(session.role==="admin"||session.role==="secretary")){
+      const row=currentTutoringRows.find(x=>x.id===editTutoringButton.dataset.editTutoring);if(row){pageContent.dataset.editTutoringId=row.id;pageContent.innerHTML=tutoringEditView(row);}return;
+    }
+    const archiveTutoringButton=event.target.closest("[data-archive-tutoring]");
+    if(archiveTutoringButton&&(session.role==="admin"||session.role==="secretary")){
+      if(!window.confirm("أرشفة تسجيل هذا التلميذ؟ ستبقى الحصص والمدفوعات التاريخية محفوظة."))return;archiveTutoringButton.disabled=true;
+      try{await archiveTutoring(db,session,archiveTutoringButton.dataset.archiveTutoring);currentTutoringRows=await loadTutoring(db);pageContent.innerHTML=tutoringView(currentTutoringRows,true);}
+      catch(error){archiveTutoringButton.disabled=false;showError(pageContent.querySelector("#tutoring-status"),error);}return;
+    }
+    const backTutoring=event.target.closest("[data-back-tutoring]");if(backTutoring){router?.navigate("tutoring");return;}
     const parentQrButton=event.target.closest("[data-parent-qr]");
     if(parentQrButton&&(session.role==="admin"||session.role==="secretary")){
       const child=currentChildren.find(item=>item.id===parentQrButton.dataset.parentQr);if(!child)return;parentQrButton.disabled=true;
@@ -250,6 +261,11 @@ function renderWorkspace(session, db, route = "dashboard") {
   });
   pageContent.addEventListener("submit", async event => {
     const form=event.target;
+    if(form.id==="tutoring-edit-form"&&(session.role==="admin"||session.role==="secretary")){
+      event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#tutoring-edit-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
+      try{await updateTutoring(db,session,pageContent.dataset.editTutoringId,values);currentTutoringRows=await loadTutoring(db);router.navigate("tutoring");}
+      catch(error){showError(status,error);button.disabled=false;}return;
+    }
     if(form.id==="operation-form"&&session.role==="admin"){
       event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#operation-status"),values=Object.fromEntries(new FormData(form).entries()),kind=form.dataset.kind;button.disabled=true;
       try{
@@ -401,7 +417,7 @@ function renderWorkspace(session, db, route = "dashboard") {
         content.querySelector("#tutoring-search")?.addEventListener("input",event=>{
           const q=event.target.value.trim().toLocaleLowerCase("ar");
           const filtered=currentTutoringRows.filter(row=>(row.name+" "+row.subject+" "+row.year).toLocaleLowerCase("ar").includes(q));
-          content.querySelector("#tutoring-rows").innerHTML=filtered.map(row=>`<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.subject)}</td><td>${escapeHtml(row.year)}</td><td>${row.sessions} / ${Math.max(1,Number(row.target)||8)}</td><td>${escapeHtml(row.start||"—")}</td><td dir="ltr">${escapeHtml(row.phone||"—")}</td></tr>`).join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
+          content.querySelector("#tutoring-rows").innerHTML=filtered.map(row=>`<tr><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.subject)}</td><td>${escapeHtml(row.year)}</td><td>${row.sessions} / ${Math.max(1,Number(row.target)||8)}</td><td>${escapeHtml(row.start||"—")}</td><td dir="ltr">${escapeHtml(row.phone||"—")}</td>${canManage?`<td><button class="quiet-btn" type="button" data-edit-tutoring="${escapeHtml(row.id)}">تعديل</button> <button class="quiet-btn danger-btn" type="button" data-archive-tutoring="${escapeHtml(row.id)}">أرشفة</button></td>`:""}</tr>`).join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
         });
         content.querySelector("#tutoring-form")?.addEventListener("submit",async event=>{
           event.preventDefault();
