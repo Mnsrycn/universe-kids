@@ -23,7 +23,7 @@ export function dashboardView(session, data = null) {
     ["children","إدارة ملفات الأطفال","♧"],
     ["attendance","تسجيل الحضور والغياب","✓"],
     ["tutoring","الدعم الخصوصي","✎"],
-    ["finance","المدفوعات والمالية","د"],
+    ["finance","الاشتراكات والدفع","د"],
     ["staff","إدارة الموظفين","♙"],
     ["reports","التقارير والأرشيف","▤"]
   ].filter(([route]) => (permissionsFor(session.role)).includes(route));
@@ -60,6 +60,26 @@ export function dashboardView(session, data = null) {
           <p class="dashboard-footnote">انتهاء الاشتراك لا ينبغي أن يمنع تسجيل الحضور؛ ستُربط مستحقات الدين بوحدة المالية ضمن استكمالها.</p>
         </article>
       </section>
+      ${Array.isArray(data?.expiringChildren) && data.expiringChildren.length ? `
+      <section class="dashboard-card subscription-alerts">
+        <div class="dashboard-card-head">
+          <div><h3>تنبيهات انتهاء الاشتراكات</h3><span>اشتراكات منتهية أو ستنتهي خلال 7 أيام</span></div>
+          <strong>${data.expiringChildren.length}</strong>
+        </div>
+        <div class="subscription-alert-list">
+          ${data.expiringChildren.map(row=>`
+            <article class="subscription-alert-row">
+              <div><strong>${escapeHtml(row.name)}</strong><small>تاريخ الانتهاء: ${escapeHtml(row.end)}</small></div>
+              <span class="${row.daysRemaining<0?"status-overdue":row.daysRemaining===0?"status-overdue":"status-unpaid"}">${row.daysRemaining<0?"منتهٍ منذ "+Math.abs(row.daysRemaining)+" يوم":row.daysRemaining===0?"ينتهي اليوم":"متبقٍ "+row.daysRemaining+" يوم"}</span>
+              <button class="quiet-btn" type="button" data-route="finance">فتح الدفع</button>
+            </article>`).join("")}
+        </div>
+      </section>` : data ? `
+      <section class="dashboard-card subscription-alerts">
+        <div class="dashboard-card-head"><h3>تنبيهات انتهاء الاشتراكات</h3></div>
+        <p class="dashboard-footnote">لا توجد اشتراكات منتهية أو ستنتهي خلال الأيام السبعة القادمة.</p>
+        <button class="quiet-btn" type="button" data-route="finance">فتح الاشتراكات والدفع</button>
+      </section>` : ""}
       <section class="dashboard-card">
         <div class="dashboard-card-head"><h3>الوصول السريع</h3><span>الأقسام المتاحة لحسابك</span></div>
         <div class="dashboard-shortcuts">${shortcuts.map(([route,label,icon])=>`<button class="dashboard-shortcut" type="button" data-route="${route}"><i aria-hidden="true">${icon}</i><span>${label}</span></button>`).join("")}</div>
