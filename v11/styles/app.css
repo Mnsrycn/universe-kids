@@ -100,3 +100,5 @@ body{background:#f4f6fb;color:var(--uk-ink);letter-spacing:0}
 @media(max-width:380px){.dashboard-metrics{gap:8px}.dashboard-metric{padding:12px}.dashboard-metric-icon{width:29px;height:29px}.dashboard-metric-label{font-size:10px}.dashboard-metric strong{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 @media print{.sidebar,.topbar{display:none!important}.main-area{margin:0}.page-content{max-width:none;padding:0}.dashboard-hero,.dashboard-metric,.dashboard-card{box-shadow:none;break-inside:avoid}}
+
+.attendance-row.attendance-expired{border-color:#f0d7aa;background:linear-gradient(100deg,#fffaf0,#fff)}.attendance-person{display:flex;flex-direction:column;gap:5px}.attendance-debt-note{display:inline-flex;align-self:flex-start;padding:4px 8px;border-radius:8px;background:#fff1d8;color:#98621b;font-size:10px;font-weight:700}
