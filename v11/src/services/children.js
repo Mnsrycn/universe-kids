@@ -38,7 +38,7 @@ export async function updateChild(db,session,childId,input){
   const current=snap.data(),next={name,g:input.group,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,transport:!!input.transport,target:Math.max(1,Math.floor(Number(input.target)||24))};
   if(current.g!==input.group){
     const groupSnap=await db.collection("children").where("g","==",input.group).get();
-    const max=groupSnap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
+    const max=groupSnap.docs.reduce((n,d)=>Math.max(n,d.data().archived===true?0:Number(d.data().num)||0),0);
     next.num=max+1;
   }
   if(validPhoto(input.photo))next.photo=input.photo;
