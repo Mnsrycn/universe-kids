@@ -137,7 +137,7 @@ body{background:#f4f6fb;color:var(--uk-ink);letter-spacing:0}
 .premium-invoice:before{content:"";position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,#17264b,#1b8b86,#b89b63)}
 .invoice-head,.invoice-brand,.invoice-title-row,.invoice-child,.invoice-details,.invoice-total,.invoice-parent-access,.invoice-footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .invoice-head{padding-bottom:23px;border-bottom:1px solid #e9edf3}
-.invoice-brand{justify-content:flex-start}.invoice-logo{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:linear-gradient(145deg,#17264b,#27517a);color:#fff;font-size:30px;font-weight:900;box-shadow:0 8px 20px #17264b24}
+.invoice-brand{justify-content:flex-start}.invoice-logo-image{display:block;width:58px;height:58px;border-radius:16px;object-fit:cover;box-shadow:0 8px 20px #17264b24}
 .invoice-brand h2{margin:4px 0;color:#17264b;font-size:20px;font-weight:900}.invoice-brand p{margin:3px 0;color:#8390a3;font-size:11px}
 .invoice-kicker{color:#17847e;font-size:9px;font-weight:900;letter-spacing:1.2px}
 .invoice-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;font-size:12px}
