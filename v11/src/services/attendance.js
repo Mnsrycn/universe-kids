@@ -18,7 +18,6 @@ export async function markAttendance(db,session,student,status,date,modeOverride
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||date>todayValue)throw new Error("لا يمكن تسجيل تاريخ مستقبلي.");
   const tutoring=modeOverride==="s"||(!modeOverride&&session.role==="tutoring"),group=groupForRole[session.role];
   if(!tutoring&&group&&student.g!==group)throw new Error("لا يمكنك تسجيل الحضور خارج قسمك.");
-  if(!tutoring&&date>periodEnd(student))throw new Error("انتهى اشتراك الطفل؛ راجع الإدارة قبل تسجيل الحضور.");
   if(date<(student.start||"0000-00-00"))throw new Error("التاريخ يسبق بداية الاشتراك.");
   if(tutoring){
     const history=await db.collection("attendance").where("mode","==","s").get();
@@ -27,5 +26,6 @@ export async function markAttendance(db,session,student,status,date,modeOverride
     if(used>=Math.max(1,Number(student.target)||8)&&!(existing&&existing.data().status==="p"))throw new Error("اكتملت الحصص المحددة لهذا التلميذ. راجع الإدارة لتجديد الفترة.");
   }
   const mode=tutoring?"s":"k",groupValue=tutoring?"":(group||student.g||"tam"),id=student.id+"_"+date;
-  await db.collection("attendance").doc(id).set({childId:student.id,date,status,mode,group:groupValue});
+  const expired=!tutoring&&date>periodEnd(student);
+  await db.collection("attendance").doc(id).set({childId:student.id,date,status,mode,group:groupValue,...(expired?{subscriptionExpired:true,debtReviewRequired:true}:{subscriptionExpired:false,debtReviewRequired:false})});
 }
