@@ -10,10 +10,12 @@ export async function createChild(db,input){
   if(!name) throw new Error("اكتب اسم الطفل.");
   if(!["inf","tam","tah"].includes(input.group)) throw new Error("القسم المحدد غير صحيح.");
   if(!/^\d{4}-\d{2}-\d{2}$/.test(input.start||"")) throw new Error("تاريخ بداية الاشتراك غير صحيح.");
+  if(input.start>localDate()) throw new Error("لا يمكن بدء اشتراك بتاريخ مستقبلي.");
   const snap=await db.collection("children").where("g","==",input.group).get();
   const max=snap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
   const end=addDays(input.start,30);
   const doc=await db.collection("children").add({name,g:input.group,num:max+1,target:24,start:input.start,end,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal});
   return doc.id;
 }
+function localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
 function addDays(date,days){const [y,m,d]=date.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+days));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");}
