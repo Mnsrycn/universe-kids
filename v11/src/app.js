@@ -38,6 +38,12 @@ const pageNames = Object.fromEntries(navigation.map(([id,label]) => [id,label]))
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
 }
+
+async function imageFileData(file){
+  if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("اختر صورة JPG أو PNG أو WebP أقل من 8 MB.");
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,900/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.7);data.length>380000?reject(new Error("الصورة كبيرة بعد الضغط؛ اختر صورة أصغر.")):resolve(data);};image.src=reader.result;};reader.readAsDataURL(file);});
+}
+
 function renderLogin(message = "") {
   root.innerHTML = `
     <main class="login-wrap"><section class="login-card">
@@ -283,7 +289,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     if(event.target.id==="child-edit-form"){
       event.preventDefault();if(session.role!=="admin"&&session.role!=="secretary")return;
       const form=event.target,button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#child-edit-status"),values=Object.fromEntries(new FormData(form).entries());
-      values.meal=values.meal==="on";values.transport=values.transport==="on";button.disabled=true;if(status)status.textContent="جارٍ حفظ التعديلات…";
+      values.meal=values.meal==="on";values.transport=values.transport==="on";const photo=form.querySelector('input[name="photo"]')?.files?.[0];if(photo)values.photo=await imageFileData(photo);button.disabled=true;if(status)status.textContent="جارٍ حفظ التعديلات…";
       try{await updateChild(db,session,pageContent.dataset.editChildId,values);currentChildren=await loadChildren(db,session);router.navigate("children");}
       catch(error){if(status)status.textContent=error.message||"تعذر تعديل بيانات الطفل.";button.disabled=false;}
       return;
@@ -368,7 +374,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           const data=new FormData(form);
           button.disabled=true;status.textContent="جارٍ حفظ التسجيل…";
           try {
-            await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on",transport:data.get("transport")==="on"});
+            const payload={name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on",transport:data.get("transport")==="on"};const photo=form.querySelector('input[name="photo"]')?.files?.[0];if(photo)payload.photo=await imageFileData(photo);await createChild(db,payload);
             currentChildren=await loadChildren(db,session);
             content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+' <button class="quiet-btn" type="button" data-edit-child="'+escapeHtml(row.id)+'">تعديل</button> <button class="quiet-btn danger-btn" type="button" data-delete-child="'+escapeHtml(row.id)+'">حذف</button></td>':'')+'</tr>').join("");
             content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
