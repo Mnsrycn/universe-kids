@@ -28,8 +28,8 @@ function fakeDb(seed={}){
 
 test("only admin can access nursery operations",async()=>{
  const db=fakeDb();
- await assert.rejects(loadOperations(db,{role:"secretary"}),/المدير/);
- await assert.rejects(saveOperation(db,{role:"secretary"},"calendar",{name:"مناسبة"}),/المدير/);
+ await assert.rejects(loadOperations(db,{role:"secretary"}),/فقط/);
+ await assert.rejects(saveOperation(db,{role:"secretary"},"calendar",{name:"مناسبة"}),/فقط/);
 });
 test("admin can save and archive an operation without deleting its history",async()=>{
  const db=fakeDb();
