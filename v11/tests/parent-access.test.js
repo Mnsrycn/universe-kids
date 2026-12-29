@@ -52,5 +52,5 @@ test("parent QR is secret, 60-day, monthly and replaces an earlier same-month to
 });
 test("parent QR cannot be issued by a teacher role",async()=>{
  const db=fakeDb();
- await assert.rejects(createParentAccess(db,{role:"infant"},{id:"kid1"}),/الإدارة والسكرتيرة/);
+ await assert.rejects(createParentAccess(db,{role:"infant"},{id:"kid1"}),/رمز الولي/);
 });
