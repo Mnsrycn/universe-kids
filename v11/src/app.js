@@ -60,8 +60,32 @@ function renderWorkspace(session, db, route = "dashboard") {
     </div>`;
   let currentChildren = [];
   let currentAttendance = null;
+  let router;
+  const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
-  const router = new Router(root, async next => {
+  pageContent.addEventListener("change", async event => {
+    if (event.target.id !== "attendance-date" || !currentAttendance) return;
+    const date=event.target.value;
+    try {
+      currentAttendance=await loadAttendance(db,session,date);
+      if (["attendance","tutoring"].includes(router?.current)) pageContent.innerHTML=attendanceView(currentAttendance);
+    } catch(error) { showError(pageContent.querySelector("#attendance-status"),error); }
+  });
+  pageContent.addEventListener("click", async event => {
+    const button=event.target.closest("[data-mark]");
+    if(!button||!currentAttendance)return;
+    const student=currentAttendance.students.find(item=>item.id===button.dataset.id);
+    if(!student)return;
+    const status=pageContent.querySelector("#attendance-status");
+    button.disabled=true;
+    if(status)status.textContent="جارٍ حفظ الحضور…";
+    try {
+      await markAttendance(db,session,student,button.dataset.mark,currentAttendance.date);
+      currentAttendance=await loadAttendance(db,session,currentAttendance.date);
+      if(["attendance","tutoring"].includes(router?.current))pageContent.innerHTML=attendanceView(currentAttendance);
+    } catch(error) { showError(status,error);button.disabled=false; }
+  });
+  router = new Router(root, async next => {
     if (!allowed.includes(next)) return;
     document.getElementById("page-title").textContent = pageNames[next] || "مساحة العمل";
     const content = document.getElementById("page-content");
@@ -112,26 +136,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       content.innerHTML = '<section class="panel"><p class="muted">جارٍ تحميل سجل الحضور…</p></section>';
       try {
         currentAttendance=await loadAttendance(db,session);
-        if(router.current!==next)return;
-        content.innerHTML=attendanceView(currentAttendance);
-        content.querySelector("#attendance-date")?.addEventListener("change",async event=>{
-          const date=event.target.value;
-          try{currentAttendance=await loadAttendance(db,session,date);if(router.current===next)content.innerHTML=attendanceView(currentAttendance);}
-          catch(error){showError(content.querySelector("#attendance-status"),error);}
-        });
-        content.addEventListener("click",async event=>{
-          const button=event.target.closest("[data-mark]");
-          if(!button||!currentAttendance)return;
-          const student=currentAttendance.students.find(item=>item.id===button.dataset.id);
-          if(!student)return;
-          const status=content.querySelector("#attendance-status");
-          button.disabled=true;status.textContent="جارٍ حفظ الحضور…";
-          try{
-            await markAttendance(db,session,student,button.dataset.mark,currentAttendance.date);
-            currentAttendance=await loadAttendance(db,session,currentAttendance.date);
-            if(router.current===next)content.innerHTML=attendanceView(currentAttendance);
-          }catch(error){showError(status,error);button.disabled=false;}
-        });
+        if(router.current===next)content.innerHTML=attendanceView(currentAttendance);
       } catch(error) {
         if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل سجل الحضور.")+'</p></section>';
       }
