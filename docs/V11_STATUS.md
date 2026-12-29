@@ -16,8 +16,7 @@
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Latest completed runs through the children and pickup UI integration passed syntax checks and tests.
-- A further run is triggered for the latest pickup test and validation-script changes.
+- The latest completed push validation passed syntax checks and all tests, including child profiles, pickup contacts and tutoring cycle counts.
 - No production data migrations, bulk writes, deletions or Firestore security-rule changes were performed.
 
 ## Important limitations still open
