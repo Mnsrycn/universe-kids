@@ -1,0 +1,246 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email == 'mansouriy499@gmail.com';
+    }
+
+    function roleDocExists() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function staffRole() {
+      return roleDocExists()
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'none')
+        : 'none';
+    }
+
+    function activeStaff() {
+      return roleDocExists()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('active', false) == true;
+    }
+
+    function isSecretary() {
+      return !isAdmin() && activeStaff() && staffRole() == 'secretary';
+    }
+
+    function teacherGroup() {
+      return staffRole() == 'infant' ? 'inf'
+        : staffRole() == 'preschool' ? 'tam'
+        : staffRole() == 'preparatory' ? 'tah'
+        : '';
+    }
+
+    function isNurseryTeacher() {
+      return activeStaff() && teacherGroup() != '';
+    }
+
+    function canReadTutoring() {
+      return isAdmin() || isSecretary()
+        || (activeStaff() && staffRole() == 'tutoring');
+    }
+
+    function canWriteAttendanceFor(mode, group) {
+      return isAdmin() || isSecretary()
+        || (activeStaff()
+          && ((isNurseryTeacher() && mode == 'k' && group == teacherGroup())
+            || (staffRole() == 'tutoring' && mode == 's')));
+    }
+
+    function attendanceChildMatches(mode, childId, group) {
+      return childId is string
+        && childId.size() > 0
+        && (
+          (mode == 'k'
+            && group in ['inf', 'tam', 'tah']
+            && exists(/databases/$(database)/documents/children/$(childId))
+            && get(/databases/$(database)/documents/children/$(childId)).data.get('g', 'tam') == group)
+          ||
+          (mode == 's'
+            && exists(/databases/$(database)/documents/tutoring/$(childId)))
+        );
+    }
+
+    match /users/{uid} {
+      allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /children/{id} {
+      allow read: if isAdmin() || isSecretary()
+        || (isNurseryTeacher() && resource.data.get('g', 'tam') == teacherGroup());
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /tutoring/{id} {
+      allow read: if canReadTutoring();
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /attendance/{id} {
+      allow read: if isAdmin() || isSecretary()
+        || (isNurseryTeacher()
+          && resource.data.get('mode', '') == 'k'
+          && resource.data.get('group', '') == teacherGroup())
+        || (activeStaff() && staffRole() == 'tutoring'
+          && resource.data.get('mode', '') == 's');
+
+      allow create: if request.resource.data.get('mode', '') in ['k', 's']
+        && request.resource.data.get('childId', '') is string
+        && request.resource.data.get('date', '') is string
+        && request.resource.data.get('status', '') in ['p', 'a']
+        && id == request.resource.data.childId + '_' + request.resource.data.date
+        && canWriteAttendanceFor(request.resource.data.mode,
+          request.resource.data.get('group', ''))
+        && attendanceChildMatches(request.resource.data.mode,
+          request.resource.data.childId, request.resource.data.get('group', ''));
+
+      allow update: if request.resource.data.get('mode', '') in ['k', 's']
+        && request.resource.data.get('childId', '') is string
+        && request.resource.data.get('date', '') is string
+        && request.resource.data.get('status', '') in ['p', 'a']
+        && request.resource.data.childId == resource.data.childId
+        && request.resource.data.date == resource.data.date
+        && id == request.resource.data.childId + '_' + request.resource.data.date
+        && canWriteAttendanceFor(request.resource.data.mode,
+          request.resource.data.get('group', ''))
+        && attendanceChildMatches(request.resource.data.mode,
+          request.resource.data.childId, request.resource.data.get('group', ''))
+        && (!resource.data.keys().hasAny(['mode'])
+          || request.resource.data.mode == resource.data.mode)
+        && (!resource.data.keys().hasAny(['group'])
+          || request.resource.data.get('group', '') == resource.data.group);
+
+      allow delete: if isAdmin() || isSecretary()
+        || (resource.data.get('mode', '') == 'k' && isNurseryTeacher()
+          && resource.data.get('group', '') == teacherGroup())
+        || (resource.data.get('mode', '') == 's' && activeStaff()
+          && staffRole() == 'tutoring');
+    }
+
+    match /childProfiles/{id} {
+      allow read, create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    function canAccessChildDailyLog(group) {
+      return isAdmin() || isSecretary()
+        || (isNurseryTeacher() && group == teacherGroup());
+    }
+
+    function childMatchesGroup(childId, group) {
+      return childId is string
+        && group in ['inf', 'tam', 'tah']
+        && exists(/databases/$(database)/documents/children/$(childId))
+        && get(/databases/$(database)/documents/children/$(childId)).data.get('g', 'tam') == group;
+    }
+
+    match /childDailyLogs/{id} {
+      allow read: if canAccessChildDailyLog(resource.data.get('group', ''));
+      allow create: if canAccessChildDailyLog(request.resource.data.get('group', ''))
+        && childMatchesGroup(request.resource.data.get('childId', ''),
+          request.resource.data.get('group', ''))
+        && request.resource.data.get('date', '') is string
+        && id == request.resource.data.childId + '_' + request.resource.data.date;
+      allow update: if canAccessChildDailyLog(resource.data.get('group', ''))
+        && request.resource.data.childId == resource.data.childId
+        && request.resource.data.group == resource.data.group
+        && request.resource.data.date == resource.data.date
+        && childMatchesGroup(request.resource.data.childId, request.resource.data.group);
+      allow delete: if isAdmin();
+    }
+
+    match /payments/{id} {
+      allow read, create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /paymentTransactions/{id} {
+      allow read, create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /parentAccessTokens/{token} {
+      allow get: if resource.data.get('revoked', false) == false
+        && resource.data.get('expiresAt', null) is timestamp
+        && resource.data.expiresAt > request.time;
+      allow list: if isAdmin() || isSecretary();
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
+    match /settings/{id} {
+      allow read: if isAdmin() || isSecretary();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /meta/{id} {
+      allow read: if isAdmin()
+        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember']);
+      allow create: if isAdmin()
+        || (isSecretary() && request.resource.data.get('type', '') == 'pickupContact');
+      allow update: if isAdmin()
+        || (isSecretary()
+          && resource.data.get('type', '') == 'pickupContact'
+          && request.resource.data.get('type', '') == 'pickupContact'
+          && request.resource.data.get('childId', '') == resource.data.get('childId', ''));
+      allow delete: if isAdmin()
+        || (isSecretary() && resource.data.get('type', '') == 'pickupContact');
+    }
+
+    match /periodHistory/{id} {
+      allow read, create: if isAdmin() || isSecretary();
+      allow update, delete: if isAdmin();
+    }
+
+    match /monthlyArchives/{month} {
+      allow read: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.get('period', '') == month
+        && request.resource.data.get('status', '') == 'building';
+      allow update: if isAdmin()
+        && resource.data.get('status', '') == 'building'
+        && request.resource.data.get('status', '') in ['closed', 'error'];
+      allow delete: if isAdmin() && resource.data.get('status', '') == 'error';
+
+      match /records/{recordId} {
+        allow read: if isAdmin();
+        allow create: if isAdmin()
+          && get(/databases/$(database)/documents/monthlyArchives/$(month)).data.get('status', '') == 'building';
+        allow update: if false;
+        allow delete: if isAdmin()
+          && get(/databases/$(database)/documents/monthlyArchives/$(month)).data.get('status', '') == 'error';
+      }
+    }
+
+    match /staffPayrollSettings/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /staffAttendance/{id} {
+      allow read, create, update: if isAdmin() || isSecretary();
+      allow delete: if isAdmin();
+    }
+
+    match /staffAdvances/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /staffLeaves/{id} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /staff/{id} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

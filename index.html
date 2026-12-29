@@ -361,7 +361,10 @@ const G = { inf: { n: 'الرضّع', c: '#e0556f' }, tam: { n: 'التمهيد�
 const YEARS = ['السنة 1 ابتدائي','السنة 2 ابتدائي','السنة 3 ابتدائي','السنة 4 ابتدائي','السنة 5 ابتدائي','السنة 1 متوسط','السنة 2 متوسط','السنة 3 متوسط','السنة 4 متوسط','السنة 1 ثانوي','السنة 2 ثانوي','السنة 3 ثانوي'];
 const TC = '#2b2d6e';
 let expenses = [], tasks = [], profiles = {};
-let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
+let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, isSecretary = false, currentRole = 'none', staffGroup = '', authGeneration = 0, roleReady = false, editId = '', pays = {}, prices = {};
+function canManageRecords() { return isAdmin || isSecretary; }
+function groupForRole(role) { return role === 'infant' ? 'inf' : role === 'preschool' ? 'tam' : role === 'preparatory' ? 'tah' : ''; }
+function roleLabel() { return isAdmin ? 'المدير' : isSecretary ? 'السكرتيرة' : currentRole === 'tutoring' ? 'معلمة الدعم' : ({infant:'مربية الرضّع',preschool:'معلمة التمهيدي',preparatory:'معلمة التحضيري'}[currentRole] || 'موظفة'); }
 
 const LOGO = `<image href="./logo.svg" x="0" y="0" width="128" height="128"/>`;
 $('logo').setAttribute('viewBox','0 0 128 128'); $('bigLogo').setAttribute('viewBox','0 0 128 128');
@@ -378,26 +381,141 @@ function doLogin() {
   auth.signInWithEmailAndPassword($('em').value.trim(), $('pw').value)
     .catch(() => $('err').textContent = 'البريد أو كلمة المرور غير صحيحة، أو النطاق غير مضاف في Firebase.');
 }
-auth.onAuthStateChanged(u => {
-  unsubs.forEach(f => f()); unsubs = [];
-  $('login').hidden = !!u; $('app').hidden = !u; isAdmin = !!u && u.email === ADMIN_EMAIL; view = isAdmin ? 5 : 1; pays = {}; prices = {};
-  if (!u) { extraRows=[]; kids = []; tuts = []; att = {}; historyRows = []; expenses = []; tasks = []; profiles = {}; return; }
-  unsubs.push(db.collection('children').onSnapshot(s => { kids = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
-  unsubs.push(db.collection('tutoring').onSnapshot(s => { tuts = s.docs.map(d => ({ id: d.id, ...d.data() })); render(); }, fail));
-  unsubs.push(db.collection('attendance').onSnapshot(s => { att = {}; s.docs.forEach(d => att[d.id] = d.data().status); render(); }, fail));
-  if (isAdmin) {
-    initExtras();
-    unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => { profiles = {}; s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()}); }, fail));
-    unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => { tasks = s.docs.map(d=>({id:d.id,...d.data()})); if(view===5) renderTasks(); }, fail));
-    unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => { expenses = s.docs.map(d => ({id:d.id,...d.data()})); render(); }, fail));
-    unsubs.push(db.collection('periodHistory').onSnapshot(s => { historyRows = s.docs.map(d => ({id:d.id, ...d.data()})); render(); }, fail));
-    unsubs.push(db.collection('payments').onSnapshot(s => { pays = {}; s.docs.forEach(d => pays[d.id] = d.data()); render(); }, fail));
-    unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => { prices = d.data() || {}; render(); }, fail));
+auth.onAuthStateChanged(async u => {
+  const generation = ++authGeneration;
+  unsubs.forEach(f => f());
+  unsubs = [];
+  $('login').hidden = !!u;
+  $('app').hidden = !u;
+  isAdmin = !!u && u.email === ADMIN_EMAIL;
+  isSecretary = false;
+  currentRole = isAdmin ? 'admin' : 'none';
+  staffGroup = '';
+  roleReady = false;
+  view = isAdmin ? 5 : 1;
+  pays = {};
+  prices = {};
+  kids = [];
+  tuts = [];
+  att = {};
+  historyRows = [];
+  expenses = [];
+  tasks = [];
+  profiles = {};
+
+  if (!u) {
+    extraRows = [];
+    return;
+  }
+
+  try {
+    if (!isAdmin) {
+      const roleSnap = await db.collection('users').doc(u.uid).get();
+      if (generation !== authGeneration) return;
+      const roleData = roleSnap.exists ? roleSnap.data() : null;
+      const allowedRoles = ['secretary', 'infant', 'preschool', 'preparatory', 'tutoring'];
+      if (!roleData || roleData.active !== true || !allowedRoles.includes(roleData.role)) {
+        $('err').textContent = 'هذا الحساب غير مفعل أو لم يُسند إليه دور صحيح. راجع المدير.';
+        await auth.signOut();
+        return;
+      }
+      currentRole = roleData.role;
+      isSecretary = currentRole === 'secretary';
+      staffGroup = groupForRole(currentRole);
+    }
+
+    if (currentRole === 'tutoring') {
+      mode = 's';
+      grp = 'inf';
+    } else if (staffGroup) {
+      mode = 'k';
+      grp = staffGroup;
+    } else {
+      mode = 'k';
+      grp = 'inf';
+    }
+
+    roleReady = true;
+    const canManage = canManageRecords();
+
+    let childQuery = null;
+    if (canManage) childQuery = db.collection('children');
+    else if (staffGroup) childQuery = db.collection('children').where('g', '==', staffGroup);
+
+    let tutoringQuery = null;
+    if (canManage || currentRole === 'tutoring') tutoringQuery = db.collection('tutoring');
+
+    let attendanceQuery = null;
+    if (canManage) {
+      attendanceQuery = db.collection('attendance');
+    } else if (currentRole === 'tutoring') {
+      attendanceQuery = db.collection('attendance').where('mode', '==', 's');
+    } else if (staffGroup) {
+      attendanceQuery = db.collection('attendance').where('mode', '==', 'k').where('group', '==', staffGroup);
+    }
+
+    if (childQuery) {
+      unsubs.push(childQuery.onSnapshot(s => {
+        kids = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, fail));
+    }
+    if (tutoringQuery) {
+      unsubs.push(tutoringQuery.onSnapshot(s => {
+        tuts = s.docs.map(d => ({ id: d.id, ...d.data() }));
+        render();
+      }, fail));
+    }
+    if (attendanceQuery) {
+      unsubs.push(attendanceQuery.onSnapshot(s => {
+        att = {};
+        s.docs.forEach(d => att[d.id] = d.data().status);
+        render();
+      }, fail));
+    }
+
+    if (isAdmin) {
+      initExtras();
+      unsubs.push(db.collection('meta').where('type','==','childProfile').onSnapshot(s => {
+        profiles = {};
+        s.docs.forEach(d => profiles[d.data().childId] = {id:d.id,...d.data()});
+      }, fail));
+      unsubs.push(db.collection('meta').where('type','==','adminTask').onSnapshot(s => {
+        tasks = s.docs.map(d => ({id:d.id,...d.data()}));
+        if (view === 5) renderTasks();
+      }, fail));
+      unsubs.push(db.collection('meta').where('type','==','expense').onSnapshot(s => {
+        expenses = s.docs.map(d => ({id:d.id,...d.data()}));
+        render();
+      }, fail));
+      unsubs.push(db.collection('periodHistory').onSnapshot(s => {
+        historyRows = s.docs.map(d => ({id:d.id,...d.data()}));
+        render();
+      }, fail));
+      unsubs.push(db.collection('payments').onSnapshot(s => {
+        pays = {};
+        s.docs.forEach(d => pays[d.id] = d.data());
+        render();
+      }, fail));
+      unsubs.push(db.collection('settings').doc('prices').onSnapshot(d => {
+        prices = d.data() || {};
+        render();
+      }, fail));
+    }
+    render();
+  } catch (e) {
+    if (generation === authGeneration) {
+      $('err').textContent = 'تعذر تحميل صلاحيات الحساب: ' + e.message;
+      fail(e);
+    }
   }
 });
-
-function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
+function setMode(m) {
+  if (!canManageRecords() && ((currentRole === 'tutoring' && m !== 's') || (staffGroup && m !== 'k'))) return;
+  mode = m; yf = ''; sf = ''; render();
+}
 function nav(n) {
+  if (n >= 3 && !canManageRecords()) return;
   const oldPage = document.querySelector('#app main > section:not([hidden])');
   view = n; render();
   const newPage = document.querySelector('#app main > section:not([hidden])');
@@ -447,6 +565,7 @@ function listNow(f = true) {
 
 /* ---------- إضافة وتعديل ---------- */
 function addKid() {
+  if (!canManageRecords()) return;
   const name = $('kn').value.trim(); if (!name) return;
   const g = $('kg').value, list = kidsIn(g);
   const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
@@ -455,6 +574,7 @@ function addKid() {
   $('kn').value = ''; $('kp').value = ''; $('km').checked = false; grp = g;
 }
 function addTut() {
+  if (!canManageRecords()) return;
   const name = $('sn').value.trim(), subject = $('ss').value.trim(), year = $('sy').value;
   if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
   const list = tuts.filter(t => t.year === year && t.subject === subject);
@@ -464,7 +584,7 @@ function addTut() {
   $('sn').value = ''; $('sp').value = '';
 }
 const coll = () => mode === 'k' ? 'children' : 'tutoring';
-function del(id) { if (confirm('حذف نهائي؟')) db.collection(coll()).doc(id).delete().catch(fail); }
+function del(id) { if (canManageRecords() && confirm('حذف نهائي؟')) db.collection(coll()).doc(id).delete().catch(fail); }
 async function renew(id) {
   if (!isAdmin) return;
   const kind = coll(), it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
@@ -496,14 +616,25 @@ async function renew(id) {
 function mark(id, st) {
   const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), date = $('day').value;
   if (!it || !date || date < it.start || date > today() || date > periodEnd(it)) {
-    alert(mode === 'k' ? 'لا يمكن تسجيل الحضور خارج فترة اشتراك الروضة.' : 'اختر تاريخاً صحيحاً ضمن فترة حصص الدعم.'); return;
+    alert(mode === 'k' ? 'لا يمكن تسجيل الحضور خارج فترة اشتراك الروضة.' : 'اختر تاريخاً صحيحاً ضمن فترة حصص الدعم.');
+    return;
   }
+  if (currentRole === 'tutoring' && mode !== 's') return;
+  if (staffGroup && (mode !== 'k' || gOf(it) !== staffGroup)) return;
   const key = id + '_' + date;
   if (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8) && att[key] !== 'p') {
-    alert(`اكتملت حصص هذا الشهر (${it.target || 8}). جدّد الفترة قبل تسجيل حصة جديدة.`); return;
+    alert(`اكتملت حصص هذا الشهر (${it.target || 8}). جدّد الفترة قبل تسجيل حصة جديدة.`);
+    return;
   }
+  const attendanceData = {
+    childId: id,
+    date,
+    status: st,
+    mode,
+    group: mode === 'k' ? gOf(it) : ''
+  };
   const ref = db.collection('attendance').doc(key);
-  (att[key] === st ? ref.delete() : ref.set({ childId: id, date, status: st })).catch(fail);
+  (att[key] === st ? ref.delete() : ref.set(attendanceData)).catch(fail);
 }
 
 /* ---------- الأسعار والدفع (للمدير فقط) ---------- */
@@ -577,18 +708,42 @@ function absDates(it) {
   return l.sort().slice(-6).map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ');
 }
 function allPresent() {
-  const d = $('day').value, b = db.batch(); let n = 0;
-  if (!d || d > today()) { alert('اختر تاريخًا صحيحًا غير مستقبلي.'); return; }
-  listNow().forEach(it => { if (d < it.start || d > periodEnd(it) || (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8))) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p' }); n++; } });
+  if (!canManageRecords() && currentRole !== 'tutoring' && !staffGroup) return;
+  const d = $('day').value, b = db.batch();
+  let n = 0;
+  if (!d || d > today()) {
+    alert('اختر تاريخًا صحيحًا غير مستقبلي.');
+    return;
+  }
+  listNow().forEach(it => {
+    if (d < it.start || d > periodEnd(it) || (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8))) return;
+    if (currentRole === 'tutoring' && mode !== 's') return;
+    if (staffGroup && (mode !== 'k' || gOf(it) !== staffGroup)) return;
+    const k = it.id + '_' + d;
+    if (!att[k]) {
+      b.set(db.collection('attendance').doc(k), {
+        childId: it.id,
+        date: d,
+        status: 'p',
+        mode,
+        group: mode === 'k' ? gOf(it) : ''
+      });
+      n++;
+    }
+  });
   if (n && confirm('تسجيل ' + n + ' حاضر؟')) b.commit().catch(fail);
 }
+
 function report() {
   const t = listNow(false).map(it => { const s = stats(it);
     return `${it.name}${mode === 's' ? ' (' + it.subject + ' - ' + it.year + ')' : ''}: ${s.p}/${it.target} ${mode === 'k' ? 'حضور' : 'حصص'}، غياب ${s.a}${s.p >= it.target ? ' ✅' : ''}${isAdmin && fee(it) && !pays[pkey(it)] ? ' — غير مدفوع' : ''}`; }).join('\n');
   (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => alert('تم نسخ التقرير. الصقه في واتساب.')).catch(() => prompt('انسخ التقرير:', t));
 }
 function edit(id) {
-  const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === id); editId = id;
+  if (!canManageRecords()) return;
+  const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === id);
+  if (!it) return;
+  editId = id;
   $('ef').innerHTML = `<input id="e1" value="${esc(it.name)}">` + (k
     ? `<select id="e2">${Object.keys(G).map(g => `<option value="${g}" ${g === gOf(it) ? 'selected' : ''}>${G[g].n}</option>`).join('')}</select>`
     : `<select id="e2">${YEARS.map(y => `<option ${y === it.year ? 'selected' : ''}>${y}</option>`).join('')}</select><input id="e3" list="subs" value="${esc(it.subject)}">`)
@@ -597,7 +752,9 @@ function edit(id) {
   $('dlg').showModal();
 }
 function saveEdit() {
+  if (!canManageRecords()) return;
   const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === editId);
+  if (!it) return;
   const u = { name: $('e1').value.trim() || it.name, target: Math.max(1, Math.floor(+$('e4').value || it.target)), start: $('e5').value || it.start, phone: $('e6').value.trim() };
   if (u.start !== it.start) {
     if (!confirm('تغيير بداية الاشتراك سيبدأ فترة جديدة ويترك سجل الدفع السابق في الأرشيف. هل تريد المتابعة؟')) return;
@@ -606,9 +763,18 @@ function saveEdit() {
   }
   if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
   if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
-  else { u.year = $('e2').value; u.subject = $('e3').value.trim() || it.subject;
-    if (u.year !== it.year || u.subject !== it.subject) { const l = tuts.filter(t => t.year === u.year && t.subject === u.subject); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
-  db.collection(coll()).doc(editId).update(u).then(() => { if (k) grp = u.g; $('dlg').close(); }).catch(fail);
+  else {
+    u.year = $('e2').value;
+    u.subject = $('e3').value.trim() || it.subject;
+    if (u.year !== it.year || u.subject !== it.subject) {
+      const l = tuts.filter(t => t.year === u.year && t.subject === u.subject);
+      u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1;
+    }
+  }
+  db.collection(coll()).doc(editId).update(u).then(() => {
+    if (k) grp = u.g;
+    $('dlg').close();
+  }).catch(fail);
 }
 
 /* ---------- العرض ---------- */
@@ -647,8 +813,9 @@ function monthCard(it, i) {
 function manageRow(it, i) {
   const canRenew = mode === 'k' ? periodExpired(it) : stats(it).p >= Math.max(1, Number(it.target) || 8);
   return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">${mode === 'k' ? 'بداية الفترة: ' + it.start + ' — ' + periodEnd(it) : 'الحصص: ' + stats(it).p + ' / ' + (it.target || 8)}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
-    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}<button class="lnk b" onclick="edit('${it.id}')">تعديل</button>${canRenew ? `<button class="lnk b" onclick="renew('${it.id}')">بدء فترة جديدة</button>` : ''}<button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
+    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}${canManageRecords() ? `<button class="lnk b" onclick="edit('${it.id}')">تعديل</button>` : ''}${canRenew && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء فترة جديدة</button>` : ''}${canManageRecords() ? `<button class="lnk" onclick="del('${it.id}')">حذف</button>` : ''}</span></div>`;
 }
+
 function renderList(fn) {
   const list = listNow();
   if (!list.length) return `<div class="empty">${mode === 'k' ? 'لا يوجد أطفال في هذا القسم.' : 'لا يوجد تلاميذ بعد.'} أضفهم من تبويب «التسجيل».</div>`;
@@ -657,19 +824,24 @@ function renderList(fn) {
 
 function render() {
   if ($('app').hidden) return;
-  $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6); $('n3').hidden = !isAdmin; $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin; if (!isAdmin && view >= 3) view = 1;
-  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5; $('flt').hidden = view >= 5;
+  const canManage = canManageRecords();
+  $('n6').hidden = !isAdmin; $('n6').classList.toggle('on',view===6);
+  $('n3').hidden = !canManage; $('n4').hidden = !isAdmin; $('n5').hidden = !isAdmin;
+  if (!canManage && view >= 3) view = 1;
+  $('n5').classList.toggle('on', view === 5 || view === 6); $('v5').hidden = view !== 5; $('v6').hidden = view !== 6; $('v7').hidden = view !== 7; $('n7').hidden = !isAdmin; $('n7').classList.toggle('on',view===7); if(view===7) renderExtras(); $('modeSeg').hidden = view >= 5 || (!canManage && (currentRole === 'tutoring' || !!staffGroup)); $('flt').hidden = view >= 5;
   if (isAdmin && view === 5) renderDashboard(); if (isAdmin && view === 6) renderExpenses();
-  $('role').textContent = isAdmin ? 'المدير' : 'معلمة';
+  $('role').textContent = roleLabel();
   if (isAdmin) ['full', 'half', 'meal', 'tut'].forEach(k => { const e = $('pr_' + k); if (document.activeElement !== e) e.value = prices[k] ?? ''; });
   $('m_k').classList.toggle('on', mode === 'k'); $('m_s').classList.toggle('on', mode === 's');
   [1, 2, 3, 4].forEach(i => { $('v' + i).hidden = i !== view; $('n' + i).classList.toggle('on', i === view); });
   $('day').hidden = view !== 1;
-  $('formK').hidden = mode !== 'k'; $('formS').hidden = mode !== 's';
+  $('priceBox').hidden = !isAdmin;
+  $('formK').hidden = mode !== 'k' || !canManage;
+  $('formS').hidden = mode !== 's' || !canManage;
 
   // الفرز
   if (mode === 'k') {
-    $('flt').innerHTML = '<div class="chips">' + Object.keys(G).map(g =>
+    $('flt').innerHTML = '<div class="chips">' + (staffGroup ? [staffGroup] : Object.keys(G)).map(g =>
       `<button class="${g === grp ? 'on' : ''}" style="${g === grp ? 'background:' + G[g].c : ''}" onclick="grp='${g}';render()">${G[g].n}<small>${kidsIn(g).length} طفل</small></button>`).join('') + '</div>';
   } else {
     const ys = YEARS.filter(y => tuts.some(t => t.year === y));
@@ -739,9 +911,88 @@ async function settleHistoryDebt(id) {
     alert('تم تسجيل سداد الدين.');
   } catch(e) { fail(e); }
 }
+async function migrateLegacyData() {
+  if (!isAdmin) return;
+  if (!confirm('سيتم إضافة حقول القسم ونوع السجل إلى سجلات الحضور القديمة، وتعيين القسم الافتراضي tam للأطفال الذين لا يملكون قسماً صالحاً. لن تُحذف أي بيانات. هل تتابع؟')) return;
+
+  try {
+    const [childrenSnap, tutoringSnap, attendanceSnap] = await Promise.all([
+      db.collection('children').get(),
+      db.collection('tutoring').get(),
+      db.collection('attendance').get()
+    ]);
+
+    const childMap = new Map(childrenSnap.docs.map(d => [d.id, d.data()]));
+    const tutoringMap = new Map(tutoringSnap.docs.map(d => [d.id, d.data()]));
+    const operations = [];
+    let skipped = 0;
+
+    childrenSnap.docs.forEach(d => {
+      const data = d.data();
+      if (!['inf', 'tam', 'tah'].includes(data.g)) {
+        operations.push({ ref: d.ref, data: { g: 'tam' } });
+      }
+    });
+
+    attendanceSnap.docs.forEach(d => {
+      const data = d.data();
+      const childId = data.childId;
+      if (typeof childId !== 'string' || !childId) {
+        skipped++;
+        return;
+      }
+
+      const child = childMap.get(childId);
+      const tutoring = tutoringMap.get(childId);
+      let recordMode = data.mode;
+
+      if (!recordMode) {
+        if (!!child === !!tutoring) {
+          skipped++;
+          return;
+        }
+        recordMode = child ? 'k' : 's';
+      }
+
+      if (recordMode === 'k') {
+        if (!child) {
+          skipped++;
+          return;
+        }
+        const actualGroup = ['inf', 'tam', 'tah'].includes(child.g) ? child.g : 'tam';
+        if (data.mode !== 'k' || data.group !== actualGroup) {
+          operations.push({ ref: d.ref, data: { mode: 'k', group: actualGroup } });
+        }
+      } else if (recordMode === 's') {
+        if (!tutoring) {
+          skipped++;
+          return;
+        }
+        if (data.mode !== 's' || data.group !== '') {
+          operations.push({ ref: d.ref, data: { mode: 's', group: '' } });
+        }
+      } else {
+        skipped++;
+      }
+    });
+
+    let changed = 0;
+    for (let i = 0; i < operations.length; i += 400) {
+      const batch = db.batch();
+      operations.slice(i, i + 400).forEach(op => batch.update(op.ref, op.data));
+      await batch.commit();
+      changed += Math.min(400, operations.length - i);
+    }
+
+    alert('اكتملت التهيئة. المحدّث: ' + changed + '، السجلات التي تحتاج مراجعة يدوية: ' + skipped + '. لم تُحذف أي بيانات.');
+  } catch (e) {
+    fail(e);
+  }
+}
+
 function renderDashboard(){
  if(!isAdmin)return; const d=dashboardData();
- $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('اشتراكات منتهية',d.expired)+kpi('ديون الفترات السابقة',fmt(d.oldDebt))+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
+ $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('اشتراكات منتهية',d.expired)+kpi('ديون الفترات السابقة',fmt(d.oldDebt))+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div><div class="actions"><button class="secondary" type="button" onclick="migrateLegacyData()">تهيئة بيانات الحضور القديمة للمعلمات</button></div>';
  renderInsights(d);
  $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات الفترة الحالية غير المدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="box"><b>ديون الفترات السابقة (${d.oldDebts.length})</b>${d.oldDebts.map(r=>`<div class="financeLine row"><span>${esc(r.name)} · ${esc(r.start)} — ${fmt(r.amount)}</span><button class="lnk b" onclick="settleHistoryDebt('${esc(r.id)}')">تسجيل سداد الدين</button></div>`).join('')||'<div class="sm">لا توجد ديون مؤرشفة.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
 }
