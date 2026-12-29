@@ -28,11 +28,11 @@
 
 ## Important limitations still open
 - Child photo upload, safe archiving, detailed profile history and pickup handover log.
-- Tutoring student editing and a complete cycle renewal/payment workflow.
+- Tutoring student editing, cycle-specific attendance corrections and session-history management.
 - Full debt lifecycle remains incomplete: expired attendance is flagged for financial review and unpaid periods are visible, but attendance has not yet been converted into quantified debt entries and historical debt settlement is not yet implemented.
 - Receipts and invoices are not yet implemented.
 - Staff directory, attendance, salary periods, advances and deductions.
-- Expenses, operational tools, reports, monthly PDF archives and parent QR access.
+- Operational tools, reports, monthly PDF archive integration and parent QR access.
 - Browser/device acceptance testing against the live Firebase project, including all six roles.
 - PWA service-worker integration and Android APK build.
 - V11 is not the production root page, has not been merged to `main`, and is not yet a release.
