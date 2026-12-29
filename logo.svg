@@ -1,1 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="2" y="2" width="96" height="96" rx="26" fill="#253263"/><circle cx="50" cy="48" r="24" fill="#58c9bf"/><path d="M17 60 Q42 78 83 37" fill="none" stroke="#ffcc68" stroke-width="6" stroke-linecap="round"/><path d="M39 44v3m22-3v3" stroke="#253263" stroke-width="4" stroke-linecap="round"/><path d="M43 54q7 8 14 0" fill="none" stroke="#253263" stroke-width="3" stroke-linecap="round"/><path d="m74 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffcc68"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Universe Kids">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#202955"/><stop offset="1" stop-color="#3d5486"/></linearGradient><linearGradient id="orb" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#8ce8d8"/><stop offset="1" stop-color="#20a99b"/></linearGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#101a3c" flood-opacity=".25"/></filter></defs>
+<rect x="4" y="4" width="120" height="120" rx="34" fill="url(#bg)"/>
+<circle cx="64" cy="63" r="34" fill="url(#orb)" filter="url(#shadow)"/>
+<path d="M22 79c25 19 62 11 85-28" fill="none" stroke="#ffd77b" stroke-width="7" stroke-linecap="round"/>
+<path d="M49 58v4m30-4v4" stroke="#23315e" stroke-width="5" stroke-linecap="round"/>
+<path d="M54 73q10 10 20 0" fill="none" stroke="#23315e" stroke-width="4" stroke-linecap="round"/>
+<path d="m91 14 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffd77b"/>
+<circle cx="28" cy="31" r="4" fill="#fff" opacity=".8"/><circle cx="101" cy="91" r="3" fill="#fff" opacity=".7"/>
+</svg>
