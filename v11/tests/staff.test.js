@@ -18,3 +18,11 @@ test("salary payment is blocked before period end",async()=>{const db=fakeDb({me
 test("advances support partial settlement and prevent overpayment",async()=>{const db=fakeDb({meta:staff});const id=await addStaffAdvance(db,{role:"admin"},"s1",{amount:5000,date:"2026-11-01"});await settleStaffAdvance(db,{role:"admin"},id,2000);assert.equal(db.stores.get("staffAdvances").get(id).repaid,2000);await assert.rejects(settleStaffAdvance(db,{role:"admin"},id,4000),/أكبر/);});
 test("admin can record leave and secretary cannot",async()=>{const db=fakeDb({meta:staff});await addStaffLeave(db,{role:"admin"},"s1",{start:"2026-12-01",end:"2026-12-03",reason:"راحة"});assert.equal(db.stores.get("staffLeaves").size,1);await assert.rejects(addStaffLeave(db,{role:"secretary"},"s1",{start:"2026-12-01",end:"2026-12-03"}),/فقط/);});
 test("loadStaff limits secretary data to staff and attendance",async()=>{const db=fakeDb({meta:staff,staffAttendance:{a:{staffId:"s1",date:"2026-12-28",status:"p"}},staffPayrollSettings:{s1:{amount:30000}},staffAdvances:{a:{amount:1}}});const data=await loadStaff(db,{role:"secretary"},"2026-12-28");assert.equal(data.staff.length,1);assert.equal(data.payroll.length,0);assert.equal(data.advances.length,0);});
+
+test("admin can edit an existing staff member without changing document identity",async()=>{
+ const db=fakeDb({meta:{s1:{type:"staffMember",name:"اسم قديم",role:"مربية",active:true}}});
+ await saveStaffMember(db,{role:"admin"},{name:"اسم جديد",role:"مساعدة",active:true},"s1");
+ assert.equal(db.stores.get("meta").size,1);
+ assert.equal(db.stores.get("meta").get("s1").name,"اسم جديد");
+ assert.equal(db.stores.get("meta").get("s1").type,"staffMember");
+});
