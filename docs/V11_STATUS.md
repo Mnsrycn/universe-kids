@@ -4,7 +4,7 @@
 - New Arabic RTL V11 application entry point, responsive premium admin layout, role-aware navigation and Firebase authentication.
 - Existing Firebase project and six role model retained; administrator email remains `mansouriy499@gmail.com`.
 - Children directory with group-scoped teacher visibility, search, registration, editing, deletion and compressed photo upload for administrator/secretary.
-- Child profile form stored at the legacy `meta/childProfile_{childId}` path.
+- Child profile form stored at the legacy `meta/childProfile_{childId}` path, with previous versions saved and viewable in a profile history.
 - Authorized pickup contacts with add/edit/activate/deactivate, plus a verified child handover log for administrator.
 - Tutoring directory with registration, editing and safe archiving; attendance counts are tied to the current cycle.
 - Nursery/tutoring attendance uses legacy IDs and statuses; rolling 30-day nursery expiry, 8-session tutoring target, role/group checks and future-date guards are applied.
@@ -12,7 +12,7 @@
 - Finance workspace for administrator/secretary: price settings, transport/meal fees, subscription payments, rolling renewals, duplicate-payment protection, period history, unpaid periods and expired-attendance review queue.
 - Printable subscription invoices and payment receipts; payment records retain the child/service details needed to reprint them.
 - Expenses, monthly cashflow indicators, CSV reports including staff advances/repayments, and staff attendance/financial indicators on the dashboard.
-- Staff directory with add/edit/activate/deactivate, staff attendance for administrator/secretary, per-employee pay periods, configurable absence deductions, salary payment records, advances, partial advance settlement and leave records.
+- Staff directory with add/edit/activate/deactivate, staff attendance for administrator/secretary, per-employee pay periods, configurable absence deductions, salary payment history, advances, partial advance settlement and leave records. Payroll processes the oldest unpaid period first and does not skip salary arrears.
 - Nursery operations: rewards, calendar, meals, album, child development notes, birthdays, inventory and tasks, with edit and archive actions rather than destructive deletion.
 - Monthly report page with Firestore snapshot archives; the previous month is archived when the administrator opens reports if no closed archive exists. Reports and invoices can be printed/saved as PDF through the browser.
 - Parent QR access without a parent account, with token expiry/revocation and a limited snapshot page.
@@ -21,7 +21,7 @@
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Commit `d20882da1a23d29d9a40cca9dde4e4d517ecbf86` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52614719511`).
+- Commit `0e5e02cee83413a4e6a49ac677c894315dbf863d` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52615238010`).
 - No production data migration, bulk write or deletion has been run.
 - V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
 
