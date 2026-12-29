@@ -1,7 +1,6 @@
 export function financeView(data,session){
  const admin=session.role==="admin",today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
- const paidIds=new Set(data.payments.map(p=>p.id));
- const current=data.rows.map(r=>{const key=r.id+"_"+(r.start||"");const payment=data.payments.find(p=>p.id===key);const amount=r.kind==="tutoring"?(Number(data.prices.tut)||0):(Number(data.prices[r.plan==="half"?"half":"full"])||0)+(r.meal?(Number(data.prices.meal)||0):0);return {...r,payment,amount,key,expired:r.kind==="children"&&today>(r.end||addDays(r.start,30))};});
+ const current=data.rows.map(r=>{const key=r.id+"_"+(r.start||"");const payment=data.payments.find(p=>p.docId===key);const amount=r.kind==="tutoring"?(Number(data.prices.tut)||0):(Number(data.prices[r.plan==="half"?"half":"full"])||0)+(r.meal?(Number(data.prices.meal)||0):0);return {...r,payment,amount,key,expired:r.kind==="children"&&today>(r.end||addDays(r.start,30))};});
  const paidMonth=data.payments.filter(p=>(p.at||"").slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
  const unpaid=current.filter(r=>!r.payment&&r.amount>0);
  const debts=data.history.filter(r=>!r.paid&&Number(r.amount)>0);
