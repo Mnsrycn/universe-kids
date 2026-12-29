@@ -3,7 +3,7 @@ import { resolveSession, permissions } from "./core/session.js";
 import { Router } from "./core/router.js";
 import { dashboardView } from "./views/dashboard.js";
 import { loadDashboard } from "./services/dashboard.js";
-import { loadChildren, createChild } from "./services/children.js";
+import { loadChildren, createChild, deleteChild } from "./services/children.js";
 import { loadAttendance, markAttendance } from "./services/attendance.js";
 import { childrenView } from "./views/children.js";
 import { attendanceView } from "./views/attendance.js";
@@ -80,6 +80,19 @@ function renderWorkspace(session, db, route = "dashboard") {
     } catch(error) { showError(pageContent.querySelector("#attendance-status"),error); }
   });
   pageContent.addEventListener("click", async event => {
+    const deleteButton=event.target.closest("[data-delete-child]");
+    if(deleteButton&&(session.role==="admin"||session.role==="secretary")){
+      const child=currentChildren.find(item=>item.id===deleteButton.dataset.deleteChild);
+      if(!child)return;
+      if(!window.confirm("تأكيد حذف سجل الطفل "+child.name+"؟ لن يحذف هذا الإجراء سجلات الحضور أو المدفوعات التاريخية."))return;
+      deleteButton.disabled=true;
+      try{
+        await deleteChild(db,session,child.id);
+        currentChildren=await loadChildren(db,session);
+        if(router?.current==="children")pageContent.innerHTML=childrenView(currentChildren,true,session.role==="admin");
+      }catch(error){deleteButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
+      return;
+    }
     const back=event.target.closest("[data-back-children]");
     if(back){router?.navigate("children");return;}
     const pickupButton=event.target.closest("[data-pickup]");
@@ -193,7 +206,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           const filtered=currentChildren.filter(row=>String(row.name||"").toLocaleLowerCase("ar").includes(q));
           const body=content.querySelector("#children-rows");
           if(!body)return;
-          body.innerHTML=filtered.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+'</td>':'')+'</tr>').join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
+          body.innerHTML=filtered.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+' <button class="quiet-btn danger-btn" type="button" data-delete-child="'+escapeHtml(row.id)+'">حذف</button></td>':'')+'</tr>').join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
         });
         content.querySelector("#child-form")?.addEventListener("submit", async event => {
           event.preventDefault();
@@ -203,7 +216,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           try {
             await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on"});
             currentChildren=await loadChildren(db,session);
-            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+'</td>':'')+'</tr>').join("");
+            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+' <button class="quiet-btn danger-btn" type="button" data-delete-child="'+escapeHtml(row.id)+'">حذف</button></td>':'')+'</tr>').join("");
             content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
             form.reset();
             const nextStart=form.querySelector('input[name="start"]');
