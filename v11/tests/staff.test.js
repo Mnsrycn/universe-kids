@@ -26,3 +26,12 @@ test("admin can edit an existing staff member without changing document identity
  assert.equal(db.stores.get("meta").get("s1").name,"اسم جديد");
  assert.equal(db.stores.get("meta").get("s1").type,"staffMember");
 });
+
+test("payroll pays the oldest unpaid 30-day period instead of skipping arrears",async()=>{
+ const db=fakeDb({meta:staff,staffPayrollSettings:{s1:{staffId:"s1",amount:30000,periodDays:30,deductionPerAbsence:0,startDate:"2026-11-01"}}});
+ const first=await recordSalaryPayment(db,{role:"admin"},"s1","2026-12-29");
+ assert.equal(first.period.start,"2026-11-01");
+ assert.equal(first.period.end,"2026-11-30");
+ assert.equal(db.stores.get("staffPayrollSettings").get("s1").lastPaidAt,"2026-11-30");
+ await assert.rejects(recordSalaryPayment(db,{role:"admin"},"s1","2026-12-29"),/لم تنتهِ/);
+});
