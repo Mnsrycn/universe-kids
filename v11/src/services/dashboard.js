@@ -9,7 +9,7 @@ function nurseryEnd(row){
 }
 export async function loadDashboard(db, session) {
   const today=localDate();
-  const result={children:null,tutoring:null,present:null,absent:null,expired:null,staffPresent:null,staffAbsent:null,revenue:null,expenses:null,debt:null,date:today};
+  const result={children:null,tutoring:null,present:null,absent:null,expired:null,staffPresent:null,staffAbsent:null,revenue:null,expenses:null,payroll:null,net:null,debt:null,date:today};
   const tasks=[];
   if (session.role==="admin" || session.role==="secretary") {
     tasks.push(db.collection("children").get().then(s=>{
@@ -37,6 +37,10 @@ export async function loadDashboard(db, session) {
         const month=today.slice(0,7);
         result.expenses=s.docs.filter(d=>(d.data().date||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
       }));
+      tasks.push(db.collection("staffSalaryPayments").get().then(s=>{
+        const month=today.slice(0,7);
+        result.payroll=s.docs.filter(d=>(d.data().paidAt||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().net)||0),0);
+      }));
     }
   } else if (groupForRole[session.role]) {
     const group=groupForRole[session.role];
@@ -55,5 +59,6 @@ export async function loadDashboard(db, session) {
     }));
   }
   await Promise.all(tasks);
+  if(result.expenses!==null&&result.payroll!==null&&result.revenue!==null)result.net=result.revenue-result.expenses-result.payroll;
   return result;
 }
