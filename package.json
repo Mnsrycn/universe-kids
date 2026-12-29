@@ -5,11 +5,15 @@
   "scripts": {
     "test:v11": "node --test v11/tests/*.test.js",
     "check:v11": "node --check v11/src/app.js && node --check v11/src/core/firebase.js && node --check v11/src/core/session.js && node --check v11/src/core/router.js && node --check v11/src/services/dashboard.js && node --check v11/src/services/children.js && node --check v11/src/services/attendance.js && node --check v11/src/views/dashboard.js && node --check v11/src/views/children.js && node --check v11/src/views/attendance.js && node --check v11/src/services/childProfiles.js && node --check v11/src/views/childProfile.js && node --check v11/src/services/pickup.js && node --check v11/src/views/pickup.js && node --check v11/src/services/tutoring.js && node --check v11/src/views/tutoring.js && node --check v11/src/services/finance.js && node --check v11/src/views/finance.js && node --check v11/src/services/staff.js && node --check v11/src/views/staff.js && node --check v11/src/services/operations.js && node --check v11/src/views/operations.js && node --check v11/src/views/reports.js && node --check v11/sw.js && node --check v11/src/services/parentAccess.js",
-    "build:android:v11": "npx cap add android && npx cap sync android"
+    "build:android:v11": "npx cap add android && npx cap sync android",
+    "test:rules": "firebase emulators:exec --only firestore --project universe-kids-rules-test \"node --test v11/tests/firestore-rules.test.js\""
   },
   "devDependencies": {
     "@capacitor/core": "^7.0.0",
     "@capacitor/cli": "^7.0.0",
-    "@capacitor/android": "^7.0.0"
+    "@capacitor/android": "^7.0.0",
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "10.12.2",
+    "firebase-tools": "^13.29.2"
   }
 }
