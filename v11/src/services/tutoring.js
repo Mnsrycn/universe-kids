@@ -34,3 +34,9 @@ export async function archiveTutoring(db,session,id){
  const ref=db.collection("tutoring").doc(id),snap=await ref.get();if(!snap.exists)throw new Error("سجل التلميذ غير موجود.");
  await ref.update({archived:true,archivedAt:new Date().toISOString()});
 }
+
+export async function loadTutoringHistory(db,session){
+ if(!["admin","secretary"].includes(session.role))return [];
+ const snap=await db.collection("periodHistory").where("kind","==","tutoring").get();
+ return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.end||b.start||"").localeCompare(a.end||a.start||""));
+}
