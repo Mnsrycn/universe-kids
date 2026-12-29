@@ -77,9 +77,15 @@ export async function addStaffAdvance(db,session,staffId,values){
 export async function settleStaffAdvance(db,session,id,amount){
  if(!admin(session))throw new Error("تسوية السلف متاحة للمدير فقط.");
  const value=Math.round(Number(amount));if(!Number.isFinite(value)||value<=0)throw new Error("أدخل مبلغ تسوية صحيحاً.");
- const ref=db.collection("staffAdvances").doc(id),snap=await ref.get();if(!snap.exists)throw new Error("السلفة غير موجودة.");
- const row=snap.data(),remaining=Math.max(0,Number(row.amount)-Number(row.repaid||0));if(value>remaining)throw new Error("مبلغ التسوية أكبر من الرصيد المتبقي.");
- const settledAt=localToday();const settlements=Array.isArray(row.settlements)?row.settlements:[];settlements.push({amount:value,date:settledAt,recordedBy:session.user?.uid||"",createdAt:new Date().toISOString()});await ref.update({repaid:(Number(row.repaid)||0)+value,settlements,updatedAt:new Date().toISOString()});
+ const ref=db.collection("staffAdvances").doc(id),settledAt=localToday();
+ await db.runTransaction(async tx=>{
+  const snap=await tx.get(ref);if(!snap.exists)throw new Error("السلفة غير موجودة.");
+  const row=snap.data(),remaining=Math.max(0,Number(row.amount)-Number(row.repaid||0));
+  if(value>remaining)throw new Error("مبلغ التسوية أكبر من الرصيد المتبقي.");
+  const settlements=Array.isArray(row.settlements)?row.settlements.slice():[];
+  settlements.push({amount:value,date:settledAt,recordedBy:session.user?.uid||"",createdAt:new Date().toISOString()});
+  tx.update(ref,{repaid:(Number(row.repaid)||0)+value,settlements,updatedAt:new Date().toISOString()});
+ });
 }
 export async function addStaffLeave(db,session,staffId,values){
  if(!admin(session))throw new Error("إدارة إجازات الموظفين متاحة للمدير فقط.");
