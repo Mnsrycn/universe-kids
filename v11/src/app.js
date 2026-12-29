@@ -136,7 +136,17 @@ function renderWorkspace(session, db, route = "dashboard") {
       if(!row)return;
       const key=row.id+"_"+(row.start||""),payment=currentFinance.payments.find(x=>x.docId===key);
       const prices=currentFinance.prices||{},amount=row.kind==="tutoring"?(Number(prices.tut)||0):(Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?(Number(prices.meal)||0):0)+(row.transport?(Number(prices.transport)||0):0);
-      const receipt={id:payment?.docId||key,name:row.name,kind:row.kind,subject:row.subject||"",plan:row.plan||"",meal:!!row.meal,transport:!!row.transport,start:payment?.start||row.start||"",periodEnd:payment?.periodEnd||row.end||"",amount:Number(payment?.amount??amount),at:payment?.at||"",status:payment?"مدفوع":"غير مدفوع"};
+      const receipt={id:payment?.docId||key,name:row.name,kind:row.kind,subject:row.subject||"",groupName:({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"—"),plan:row.plan||"",meal:!!row.meal,transport:!!row.transport,start:payment?.start||row.start||"",periodEnd:payment?.periodEnd||row.end||"",amount:Number(payment?.amount??amount),at:payment?.at||"",status:payment?"مدفوع":"غير مدفوع"};
+      if(row.kind==="children"){
+        try{
+          if(!window.QRCode)throw new Error("تعذر تحميل مولّد رمز QR. تحقق من الاتصال ثم أعد المحاولة.");
+          const access=await createParentAccess(db,session,row),qrHost=document.createElement("div");
+          new window.QRCode(qrHost,{text:access.url,width:180,height:180,correctLevel:window.QRCode.CorrectLevel.M});
+          const qrCanvas=qrHost.querySelector("canvas"),qrImage=qrCanvas?.toDataURL("image/png")||qrHost.querySelector("img")?.src;
+          if(!qrImage)throw new Error("تعذر إنشاء صورة رمز الولي.");
+          receipt.qrImage=qrImage;receipt.qrExpires=access.expires;receipt.month=access.month;
+        }catch(error){const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر إنشاء رمز ولي الأمر.";return;}
+      }
       pageContent.innerHTML=financeView(currentFinance,session,receipt);return;
     }
     const backFinance=event.target.closest("[data-back-finance]");
