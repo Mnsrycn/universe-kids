@@ -1,14 +1,56 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {loadOperations,saveOperation,archiveOperation,loadReports} from "../src/services/operations.js";
+
 function fakeDb(seed={}){
- const stores=new Map(Object.entries(seed).map(([k,v])=>[k,new Map(Object.entries(v).map(([id,d])=>[id,{...d}]))]));
- const store=n=>{if(!stores.has(n))stores.set(n,new Map());return stores.get(n);};
- const ref=(name,id)=>({name,id});
- const snap=r=>{const d=store(r.name).get(r.id);return {exists:!!d,data:()=>d||{}};};
- return {stores,collection(name){return {doc(id){const r=ref(name,id);return {...r,async get(){return snap(r);},async update(d){store(name).set(id,{...store(name).get(id),...d});},async set(d){store(name).set(id,{...d});}};},async get(){return {docs:[...store(name).entries()].map(([id,d])=>({id,data:()=>d}))};},async add(d){const id="new"+store(name).size;store(name).set(id,{...d});return {id};},where(field,op,value){return {async get(){return {docs:[...store(name).entries()].filter(([,d])=>op==="=="?d[field]===value:true).map(([id,d])=>({id,data:()=>d}))};}};}};};
+  const stores=new Map();
+  for(const [name,rows] of Object.entries(seed)) stores.set(name,new Map(Object.entries(rows).map(([id,row])=>[id,{...row}])));
+  const store=name=>{if(!stores.has(name))stores.set(name,new Map());return stores.get(name);};
+  const snapshot=(name,id)=>{const value=store(name).get(id);return {exists:!!value,data:()=>value||{}};};
+  function collection(name){
+    return {
+      doc(id){
+        return {
+          async get(){return snapshot(name,id);},
+          async update(value){store(name).set(id,{...store(name).get(id),...value});},
+          async set(value){store(name).set(id,{...value});}
+        };
+      },
+      async get(){return {docs:[...store(name).entries()].map(([id,value])=>({id,data:()=>value}))};},
+      async add(value){const id="new"+store(name).size;store(name).set(id,{...value});return {id};},
+      where(field,op,value){
+        return {async get(){const docs=[...store(name).entries()].filter(([,row])=>op!=="=="||row[field]===value).map(([id,row])=>({id,data:()=>row}));return {docs};}};
+      }
+    };
+  }
+  return {stores,collection};
 }
-test("only admin can access nursery operations",async()=>{const db=fakeDb();await assert.rejects(loadOperations(db,{role:"secretary"}),/المدير/);await assert.rejects(saveOperation(db,{role:"secretary"},"calendar",{name:"مناسبة"}),/المدير/);});
-test("admin can save and archive an operation without deleting its history",async()=>{const db=fakeDb();const id=await saveOperation(db,{role:"admin"},"calendar",{name:"بداية السنة",date:"2026-09-01",notes:"ملاحظة"});assert.equal(db.stores.get("meta").get(id).type,"nurseryExtra");await archiveOperation(db,{role:"admin"},id);assert.equal(db.stores.get("meta").get(id).archived,true);});
-test("invalid operation dates and negative stock values are rejected",async()=>{const db=fakeDb();await assert.rejects(saveOperation(db,{role:"admin"},"calendar",{name:"x",date:"bad"}),/التاريخ/);await assert.rejects(saveOperation(db,{role:"admin"},"stock",{name:"حليب",qty:-1,minimum:2}),/رقمية/);});
-test("reports aggregate monthly revenue expenses payroll and attendance",async()=>{const db=fakeDb({children:{c1:{name:"طفل"}},tutoring:{t1:{name:"طالب"}},attendance:{a1:{date:"2026-12-01",status:"p"},a2:{date:"2026-12-02",status:"a"}},payments:{p1:{at:"2026-12-03",amount:1000}},meta:{e1:{type:"expense",date:"2026-12-04",amount:300}},staffSalaryPayments:{s1:{paidAt:"2026-12-05",net:500}}});const r=await loadReports(db,{role:"admin"},"2026-12");assert.equal(r.revenue,1000);assert.equal(r.expensesTotal,300);assert.equal(r.payrollTotal,500);assert.equal(r.present,1);assert.equal(r.absent,1);});
+
+test("only admin can access nursery operations",async()=>{
+ const db=fakeDb();
+ await assert.rejects(loadOperations(db,{role:"secretary"}),/المدير/);
+ await assert.rejects(saveOperation(db,{role:"secretary"},"calendar",{name:"مناسبة"}),/المدير/);
+});
+test("admin can save and archive an operation without deleting its history",async()=>{
+ const db=fakeDb();
+ const id=await saveOperation(db,{role:"admin"},"calendar",{name:"بداية السنة",date:"2026-09-01",notes:"ملاحظة"});
+ assert.equal(db.stores.get("meta").get(id).type,"nurseryExtra");
+ await archiveOperation(db,{role:"admin"},id);
+ assert.equal(db.stores.get("meta").get(id).archived,true);
+});
+test("invalid operation dates and negative stock values are rejected",async()=>{
+ const db=fakeDb();
+ await assert.rejects(saveOperation(db,{role:"admin"},"calendar",{name:"x",date:"bad"}),/التاريخ/);
+ await assert.rejects(saveOperation(db,{role:"admin"},"stock",{name:"حليب",qty:-1,minimum:2}),/رقمية/);
+});
+test("reports aggregate monthly revenue expenses payroll and attendance",async()=>{
+ const db=fakeDb({
+  children:{c1:{name:"طفل"}},tutoring:{t1:{name:"طالب"}},
+  attendance:{a1:{date:"2026-12-01",status:"p"},a2:{date:"2026-12-02",status:"a"}},
+  payments:{p1:{at:"2026-12-03",amount:1000}},meta:{e1:{type:"expense",date:"2026-12-04",amount:300}},
+  staffSalaryPayments:{s1:{paidAt:"2026-12-05",net:500}}
+ });
+ const result=await loadReports(db,{role:"admin"},"2026-12");
+ assert.equal(result.revenue,1000);assert.equal(result.expensesTotal,300);assert.equal(result.payrollTotal,500);
+ assert.equal(result.present,1);assert.equal(result.absent,1);
+});
