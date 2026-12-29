@@ -112,8 +112,22 @@ function renderWorkspace(session, db, route = "dashboard") {
     const payButton=event.target.closest("[data-pay-kind]");
     if(payButton){
       payButton.disabled=true;const status=pageContent.querySelector("#finance-status");if(status)status.textContent="جارٍ تسجيل الدفع…";
-      try{await recordPayment(db,session,payButton.dataset.payKind,payButton.dataset.payId,currentFinance?.prices||{});currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع وتحديث حالة الاشتراك."));}
+      try{const result=await recordPayment(db,session,payButton.dataset.payKind,payButton.dataset.payId,currentFinance?.prices||{});currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session,result.receipt);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع وتحديث حالة الاشتراك. يمكنك طباعة الوصل الآن."));}
       catch(error){if(status)status.textContent=error.message||"تعذر تسجيل الدفع.";payButton.disabled=false;}return;
+    }
+    const printDocument=event.target.closest("[data-print-document]");
+    if(printDocument&&currentFinance){
+      const row=currentFinance.rows.find(x=>x.id===printDocument.dataset.printDocument.split("_")[0]&&x.kind===printDocument.dataset.documentKind);
+      if(!row)return;
+      const key=row.id+"_"+(row.start||""),payment=currentFinance.payments.find(x=>x.docId===key);
+      const prices=currentFinance.prices||{},amount=row.kind==="tutoring"?(Number(prices.tut)||0):(Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?(Number(prices.meal)||0):0)+(row.transport?(Number(prices.transport)||0):0);
+      const receipt={id:payment?.docId||key,name:row.name,kind:row.kind,subject:row.subject||"",start:payment?.start||row.start||"",periodEnd:payment?.periodEnd||row.end||"",amount:Number(payment?.amount??amount),at:payment?.at||"",status:payment?"مدفوع":"غير مدفوع"};
+      pageContent.innerHTML=financeView(currentFinance,session,receipt);return;
+    }
+    const printReceipt=event.target.closest("[data-print-receipt]");
+    if(printReceipt){
+      const cleanup=()=>document.body.classList.remove("print-receipt");
+      document.body.classList.add("print-receipt");window.addEventListener("afterprint",cleanup,{once:true});window.print();return;
     }
     const expenseButton=event.target.closest("[data-delete-expense]");
     if(expenseButton&&session.role==="admin"){
