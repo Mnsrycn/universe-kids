@@ -125,6 +125,44 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
 @media(max-width:600px){#extraTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#extraForm button[type=submit]{max-width:none}}
 @media print{body>*:not(#ukPrintArea){display:none!important}#ukPrintArea{display:block!important}}
 
+
+/* V8 Pro visual refresh — dashboard, navigation and responsive surfaces */
+:root{--uk-shadow:0 14px 34px rgba(31,48,91,.075);--uk-radius:22px}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 88% 0%,rgba(22,141,135,.075),transparent 34%),var(--bg)}
+#app>header{backdrop-filter:saturate(145%) blur(14px)}
+#app>header .t b{letter-spacing:.2px;text-shadow:0 2px 14px #101a4038}
+#app>main>section{animation:ukPageIn .28s ease both}
+.uk-welcome{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:18px;overflow:hidden;margin:0 0 20px;padding:26px 28px;border:1px solid #ffffff35;border-radius:26px;color:#fff;background:linear-gradient(118deg,#202c5b 0%,#2e477b 58%,#168d87 125%);box-shadow:0 18px 42px rgba(37,50,99,.17)}
+.uk-welcome:before,.uk-welcome:after{content:"";position:absolute;z-index:-1;border:1px solid #ffffff18;border-radius:50%;pointer-events:none}
+.uk-welcome:before{width:260px;height:260px;left:8%;top:-175px}
+.uk-welcome:after{width:170px;height:170px;left:22%;bottom:-130px}
+.uk-welcome .uk-eyebrow{display:inline-block;margin-bottom:9px;color:#bcebe5;font:700 10px/1.4 Arial,sans-serif;letter-spacing:1.5px}
+.uk-welcome .sectionTitle{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);letter-spacing:-.3px}
+.uk-welcome p{margin:7px 0 0;color:#e0e8f7;font-size:13px}
+.uk-welcome-mark{display:grid;place-items:center;flex:none;width:66px;height:66px;border:1px solid #ffffff40;border-radius:21px;background:#ffffff17;color:#ffdc8b;font-size:36px;transform:rotate(-8deg);box-shadow:inset 0 1px #ffffff30}
+.kpi{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 13px 28px rgba(31,48,91,.11)}
+.kpi:after{content:"";position:absolute;width:78px;height:78px;left:-25px;bottom:-43px;border-radius:50%;background:currentColor;opacity:.035}
+.box{transition:box-shadow .2s ease,border-color .2s ease}
+.box:hover{border-color:#d3dce9;box-shadow:var(--uk-shadow)}
+#dashDetail>.box{padding:20px}
+.sectionTitle{letter-spacing:-.35px}
+#app nav button{transition:background .18s ease,color .18s ease,transform .18s ease}
+#app nav button:active{transform:scale(.98)}
+#app nav button.on{font-weight:800}
+button.go,.actions button,.secondary{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button.go:hover,.actions button:hover,.secondary:hover{filter:brightness(1.035);box-shadow:0 7px 16px rgba(37,50,99,.12)}
+button.go:active,.actions button:active,.secondary:active{transform:translateY(1px) scale(.99)}
+input:focus,select:focus,textarea:focus{border-color:#168d87;box-shadow:0 0 0 4px rgba(22,141,135,.10);outline:0}
+#v1>.go{box-shadow:0 8px 18px rgba(22,131,95,.15)}
+#v1 .box,#v2 .box,#v3 .box,#v4 .box{margin-bottom:10px}
+dialog{box-shadow:0 24px 80px rgba(14,25,55,.25)}
+@keyframes ukPageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:600px){.uk-welcome{padding:19px 17px;border-radius:20px;margin-bottom:14px}.uk-welcome-mark{width:48px;height:48px;border-radius:15px;font-size:27px}.uk-welcome p{max-width:250px;font-size:12px}.kpi{min-height:94px}.kpi strong{font-size:20px}}
+@media(min-width:900px){.uk-welcome{padding:30px 34px;margin-bottom:22px}}
+
 </style>
 </head>
 <body>
@@ -150,8 +188,12 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
   </header>
   <main>
     <section id="v5" hidden>
-      <h2 class="sectionTitle">لوحة الإدارة</h2>
-      <div class="sm">ملخص المؤسسة · الروضة والدعم الخصوصي</div>
+      <div class="uk-welcome">
+        <div><span class="uk-eyebrow">UNIVERSE KIDS · MANAGEMENT</span>
+          <h2 class="sectionTitle">مركز مراقبة الروضة</h2>
+          <p>نظرة شاملة على التسجيلات والحضور والحسابات والمهام اليومية.</p>
+        </div><div class="uk-welcome-mark" aria-hidden="true">✦</div>
+      </div>
       <div id="dash"></div>
       <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
       <div id="dashDetail"></div>
