@@ -3,7 +3,9 @@ export async function loadChildren(db,session){
   let query=db.collection("children");
   if(groupForRole[session.role]) query=query.where("g","==",groupForRole[session.role]);
   const snap=await query.get();
-  return snap.docs.map(doc=>({id:doc.id,...doc.data()})).sort((a,b)=>(a.num||9999)-(b.num||9999)||String(a.name||"").localeCompare(String(b.name||""),"ar"));
+  const rows=snap.docs.map(doc=>({id:doc.id,...doc.data()}));
+  const visible=["admin","secretary"].includes(session.role)?rows:rows.filter(row=>row.archived!==true);
+  return visible.sort((a,b)=>(a.num||9999)-(b.num||9999)||String(a.name||"").localeCompare(String(b.name||""),"ar"));
 }
 export async function createChild(db,input){
   const name=String(input.name||"").trim();
@@ -12,7 +14,7 @@ export async function createChild(db,input){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(input.start||"")) throw new Error("تاريخ بداية الاشتراك غير صحيح.");
   if(input.start>localDate()) throw new Error("لا يمكن بدء اشتراك بتاريخ مستقبلي.");
   const snap=await db.collection("children").where("g","==",input.group).get();
-  const max=snap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
+  const max=snap.docs.reduce((n,d)=>Math.max(n,d.data().archived===true?0:Number(d.data().num)||0),0);
   const end=addDays(input.start,30);
   const doc=await db.collection("children").add({name,g:input.group,num:max+1,target:24,start:input.start,end,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,transport:!!input.transport,...(validPhoto(input.photo)?{photo:input.photo}:{})});
   return doc.id;
