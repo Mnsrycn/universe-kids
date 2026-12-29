@@ -11,17 +11,17 @@
 - Nursery attendance can still be recorded after expiry and is flagged for financial review instead of being blocked.
 - Finance workspace for administrator/secretary: price settings, transport/meal fees, subscription payments, rolling renewals, duplicate-payment protection, period history, unpaid periods and expired-attendance review queue.
 - Printable subscription invoices and payment receipts; payment records retain the child/service details needed to reprint them.
-- Expenses, monthly cashflow indicators, CSV reports including staff advances/repayments, and staff attendance/financial indicators on the dashboard.
+- Expenses, monthly cashflow indicators, CSV reports including staff advances/repayments, and dashboard indicators for staff attendance, revenue, expenses, payroll and net cashflow.
 - Staff directory with add/edit/activate/deactivate, staff attendance for administrator/secretary, per-employee pay periods, configurable absence deductions, salary payment history, advances, partial advance settlement and leave records. Payroll processes the oldest unpaid period first and does not skip salary arrears.
 - Nursery operations: rewards, calendar, meals, album, child development notes, birthdays, inventory and tasks, with edit and archive actions rather than destructive deletion.
-- Monthly report page with Firestore snapshot archives; the previous month is archived when the administrator opens reports if no closed archive exists. Reports and invoices can be printed/saved as PDF through the browser.
+- Monthly report page with Firestore snapshot archives, archive browsing and read-only record details; the previous month is archived when the administrator opens reports if no closed archive exists. Reports, archived snapshots and invoices can be printed/saved as PDF through the browser.
 - Parent QR access without a parent account, with token expiry/revocation and a limited snapshot page.
 - PWA manifest, service-worker registration, versioned cache and network-first asset refresh.
-- Automated tests cover permissions, dashboard indicators, subscription/payment rules, finance review queue and receipt data, staff payroll/advances, pickup handover, child records and operations editing.
+- Automated tests cover permissions, dashboard indicators, subscription/payment rules, finance review queue and receipt data, staff payroll arrears/advances, pickup handover, child profile history, archive retrieval and operations editing.
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Commit `0e5e02cee83413a4e6a49ac677c894315dbf863d` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52615238010`).
+- Commit `824509bef94028cc421561f32d7296b3b67f9f01` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52615832984`).
 - No production data migration, bulk write or deletion has been run.
 - V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
 
