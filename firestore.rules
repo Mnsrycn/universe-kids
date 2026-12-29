@@ -173,6 +173,16 @@ service cloud.firestore {
       allow list: if isAdmin() || isSecretary();
       allow create, update, delete: if isAdmin() || isSecretary();
     }
+    match /parentPortalViews/{token} {
+      allow get: if exists(/databases/$(database)/documents/parentAccessTokens/$(token))
+        && get(/databases/$(database)/documents/parentAccessTokens/$(token)).data.get('revoked', true) == false
+        && get(/databases/$(database)/documents/parentAccessTokens/$(token)).data.get('expiresAt', null) is timestamp
+        && get(/databases/$(database)/documents/parentAccessTokens/$(token)).data.expiresAt > request.time
+        && resource.data.get('token', '') == token;
+      allow list: if false;
+      allow create, update, delete: if isAdmin() || isSecretary();
+    }
+
 
     match /settings/{id} {
       allow read: if isAdmin() || isSecretary();
