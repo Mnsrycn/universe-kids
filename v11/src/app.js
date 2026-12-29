@@ -444,6 +444,7 @@ function renderWorkspace(session, db, route = "dashboard") {
 }
 async function start() {
   try {
+    if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("V11 PWA",error));
     const { auth, db, adminEmail } = await initializeFirebase();
     window.UK_AUTH = auth;
     const user = await new Promise((resolve,reject) => {
