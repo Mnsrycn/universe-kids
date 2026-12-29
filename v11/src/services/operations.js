@@ -46,7 +46,7 @@ export async function createMonthlyArchive(db,session,month){
   await parent.delete();
  }
  await parent.set({period:month,status:"building",startedAt:new Date().toISOString(),createdBy:session.user?.uid||""});
- const names=["children","tutoring","attendance","payments","periodHistory","meta","settings","staffAttendance","staffPayrollSettings","staffAdvances","staffLeaves","staffSalaryPayments"];
+ const names=["children","tutoring","attendance","payments","periodHistory","meta","settings","staffAttendance","staffPayrollSettings","staffAdvances","staffLeaves","staffSalaryPayments","debtLedger"];
  try{
   const snaps=await Promise.all(names.map(n=>db.collection(n).get()));
 
@@ -55,7 +55,7 @@ export async function createMonthlyArchive(db,session,month){
    const value=doc.data()||{},date=value.date||value.at||value.paidAt||value.end||value.when||"";
    const include=["children","tutoring","settings","staffPayrollSettings"].includes(name)
     ?true:name==="periodHistory"?String(value.end||"").slice(0,7)===month
-    :name==="meta"?(value.type==="childProfile"||value.type==="childProfileHistory"||value.type==="pickupContact"||value.type==="nurseryExtra"&&String(value.date||"").slice(0,7)===month||value.type==="expense"&&String(value.date||"").slice(0,7)===month||value.type==="pickupLog"&&String(value.when||"").slice(0,7)===month)
+    :name==="debtLedger"?(String(value.createdAt||"").slice(0,7)===month||(Array.isArray(value.settlements)&&value.settlements.some(x=>String(x.date||"").slice(0,7)===month)))\n    :name==="meta"?(value.type==="childProfile"||value.type==="childProfileHistory"||value.type==="pickupContact"||value.type==="nurseryExtra"&&String(value.date||"").slice(0,7)===month||value.type==="expense"&&String(value.date||"").slice(0,7)===month||value.type==="pickupLog"&&String(value.when||"").slice(0,7)===month)
     :String(date).slice(0,7)===month;
    if(include)selected.push({source:name,originalId:doc.id,data:JSON.parse(JSON.stringify(value))});
   }));
