@@ -54,11 +54,11 @@ export async function recordPayment(db,session,kind,id,prices,todayValue=today()
       else tx.set(archiveRef,archived);
     }
     const periodEnd=kind==="children"?(renew?addDays(todayValue,30):end):null;
-    tx.set(paymentRef,{id,kind,start:nextStart,periodEnd,amount,at:todayValue,createdAt:new Date().toISOString(),recordedBy:session.user?.uid||""});
+    tx.set(paymentRef,{id,kind,name:row.name||"",subject:row.subject||"",plan:row.plan||"",meal:!!row.meal,transport:!!row.transport,start:nextStart,periodEnd,amount,at:todayValue,createdAt:new Date().toISOString(),recordedBy:session.user?.uid||""});
     if(renew){if(kind==="children")tx.update(ref,{start:nextStart,end:periodEnd});else tx.update(ref,{start:nextStart});}
     else if(kind==="children"&&!current.data().end)tx.update(ref,{end:periodEnd});
   });
-  return {amount,start:nextStart,periodEnd:kind==="children"?(renew?addDays(todayValue,30):end):null,renewed:renew};
+  return {amount,start:nextStart,periodEnd:kind==="children"?(renew?addDays(todayValue,30):end):null,renewed:renew,receipt:{id:pkey(id,nextStart),childId:id,name:row.name||"",kind,subject:row.subject||"",plan:row.plan||"",start:nextStart,periodEnd:kind==="children"?(renew?addDays(todayValue,30):end):null,amount,at:todayValue,status:"مدفوع"}};
 }
 export async function addExpense(db,session,values){
   if(session.role!=="admin")throw new Error("إضافة المصاريف متاحة للمدير فقط.");
