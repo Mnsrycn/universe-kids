@@ -21,9 +21,9 @@
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Commit `5f6cd99f502e6a32ec40610f6ff0d930e51f5e75` passed `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52619120435`): 56 tests passed, 0 failed.
+- Commit `2f0ebd49c8cfaecd1acefc792b2915512b283248` passed `npm run check:v11`, `npm run test:v11` (56/56), and `npm run test:rules` (6/6 Firestore emulator security tests) in GitHub Actions run `52619813339`.
 - No production data migration, bulk write or deletion has been run.
-- V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
+- V11 Firestore rules passed six emulator security tests covering profile history, secretary period reconciliation, debt settlement permissions, teacher finance isolation, parent token expiry and teacher attendance writes. They remain changed only on this development branch and have not been deployed to the live Firebase project.
 
 ## Important limitations still open
 - Automatic inactivity archival runs when an administrator signs in; there is no scheduled server-side job while nobody opens the app. It is a reversible soft archive, not a hard delete.
