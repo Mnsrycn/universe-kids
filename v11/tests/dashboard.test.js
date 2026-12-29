@@ -25,7 +25,7 @@ test("admin dashboard returns actual counts from scoped reads",async()=>{
 });
 test("tutoring teacher reads tutoring and tutoring attendance only",async()=>{
  const calls=[];
- const db={collection(name){calls.push(name);return {where(){return this;},async get(){return {size:1,docs:[{data:()=>({status:"p"})}]};}};}};
+ const db={collection(name){calls.push(name);return {where(){return this;},async get(){return {size:1,docs:[{data:()=>({status:"p",date:today()})}]};}};}};
  const result=await loadDashboard(db,{role:"tutoring"});
  assert.deepEqual(calls,["tutoring","attendance"]);assert.equal(result.present,1);assert.equal(result.children,null);
 });
