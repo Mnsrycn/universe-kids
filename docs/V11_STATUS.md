@@ -1,41 +1,39 @@
 # V11 implementation status
 
 ## Completed in the isolated rebuild branch
-- New Arabic RTL V11 application entry point at `v11/index.html`, separate from the production root page.
-- Responsive desktop/mobile design system and role-aware navigation.
-- Firebase Authentication bootstrap using the existing project configuration and administrator email `mansouriy499@gmail.com`.
-- Active staff-role resolution through existing `users/{uid}` records.
-- Read-only dashboard indicators scoped to the signed-in role.
-- Children directory with group-scoped teacher visibility, name search, and child registration, editing and deletion for administrator/secretary. Editing preserves the current subscription dates and payment history.
-- Optional child transport enrollment stored as `children.transport`, with a configurable transport price included in the subscription amount.
-- Child profile form using the existing legacy `meta/childProfile_{childId}` document path and field names.
-- Authorized pickup contacts using existing `meta` documents with `type: pickupContact`, including add, edit and activate/deactivate actions for administrator/secretary.
-- Tutoring student directory and registration using existing `tutoring` fields (`name`, `year`, `subject`, `start`, `target`, `num`, `phone`), with current-cycle attended-session counts.
-- Nursery and tutoring attendance screens using the existing `attendance/{childId}_{date}` document IDs and `p`/`a` status values.
-- Attendance guards for role/group, future dates, rolling 30-day nursery periods and configured tutoring session targets.
-- Finance workspace for administrator/secretary: current nursery and tutoring subscription balances, subscription payments, rolling 30-day renewal, tutoring renewal after the configured attended-session target, duplicate-payment protection, transport fees, and period-history debt flags.
-- Finance renewal reconciles an existing period-history record's paid flag against the payment ledger, preventing a stale unpaid-debt label after a payment was recorded.
-- Finance period status uses the browser's local date rather than UTC, avoiding date-boundary errors for Algeria.
-- Administrator-only price settings and expense management using the existing `settings/prices` document and `meta` records with `type: expense`.
-- Attendance remains recordable after nursery subscription expiry; the attendance record is flagged for financial debt review rather than blocking attendance.
-- Automated syntax checks and unit tests for role navigation, dashboard counts, subscription boundaries, tutoring session caps and renewal, payment idempotency, transport fees, child editing/deletion, current-cycle session counts, child-profile storage and pickup-contact storage.
+- New Arabic RTL V11 application entry point, responsive premium admin layout, role-aware navigation and Firebase authentication.
+- Existing Firebase project and six role model retained; administrator email remains `mansouriy499@gmail.com`.
+- Children directory with group-scoped teacher visibility, search, registration, editing, deletion and compressed photo upload for administrator/secretary.
+- Child profile form stored at the legacy `meta/childProfile_{childId}` path.
+- Authorized pickup contacts with add/edit/activate/deactivate, plus a verified child handover log for administrator.
+- Tutoring directory with registration, editing and safe archiving; attendance counts are tied to the current cycle.
+- Nursery/tutoring attendance uses legacy IDs and statuses; rolling 30-day nursery expiry, 8-session tutoring target, role/group checks and future-date guards are applied.
+- Nursery attendance can still be recorded after expiry and is flagged for financial review instead of being blocked.
+- Finance workspace for administrator/secretary: price settings, transport/meal fees, subscription payments, rolling renewals, duplicate-payment protection, period history, unpaid periods and expired-attendance review queue.
+- Printable subscription invoices and payment receipts; payment records retain the child/service details needed to reprint them.
+- Expenses, monthly cashflow indicators, CSV reports and staff attendance/financial indicators on the dashboard.
+- Staff directory with add/edit/activate/deactivate, staff attendance for administrator/secretary, per-employee pay periods, configurable absence deductions, salary payment records, advances, partial advance settlement and leave records.
+- Nursery operations: rewards, calendar, meals, album, child development notes, birthdays, inventory and tasks, with archive flags rather than destructive deletion.
+- Monthly report page with Firestore snapshot archives; the previous month is archived when the administrator opens reports if no closed archive exists. Reports and invoices can be printed/saved as PDF through the browser.
+- Parent QR access without a parent account, with token expiry/revocation and a limited snapshot page.
+- PWA manifest, service-worker registration, versioned cache and network-first asset refresh.
+- Automated tests cover permissions, dashboard indicators, subscription/payment rules, finance review queue, staff payroll/advances, pickup handover, child records and operations.
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Latest completed validation for commit `a09dfac95692ae82612b50f3c478260e3bd28e07` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions.
-- The latest finance tests include reconciliation of an already-existing archived debt record when the corresponding payment exists.
-- No production data migrations, bulk writes, deletions or Firestore security-rule changes were performed.
+- Syntax validation and automated tests are being run after each batch of changes. The latest fully completed run must be checked before treating the branch as green.
+- No production data migration, bulk write or deletion has been run.
+- V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
 
 ## Important limitations still open
-- Child photo upload, safe archiving, detailed profile history and pickup handover log.
-- Tutoring student editing, cycle-specific attendance corrections and session-history management.
-- Full debt lifecycle remains incomplete: expired attendance is flagged for financial review and unpaid periods are visible, but attendance has not yet been converted into quantified debt entries and historical debt settlement is not yet implemented.
-- Receipts and invoices are not yet implemented.
-- Staff directory, attendance, salary periods, advances and deductions.
-- Operational tools, reports, monthly PDF archive integration and parent QR access.
-- Browser/device acceptance testing against the live Firebase project, including all six roles.
-- PWA service-worker integration and Android APK build.
-- V11 is not the production root page, has not been merged to `main`, and is not yet a release.
+- No live browser/device acceptance testing against Firebase has been completed for all six roles.
+- Expired attendance is flagged and unpaid periods are tracked, but there is not yet a complete per-attendance debt valuation/settlement ledger. Do not interpret the review queue as a calculated amount.
+- Monthly Firestore snapshots are automatic on opening reports after a month change; downloading a PDF remains a user-initiated browser print/save action, not a background PDF job.
+- Parent QR page shows a limited snapshot created when the QR is generated; it is not a continuously live parent portal. Parent accounts/portal remain a later phase.
+- Automatic inactive-child archival/deletion policy is not implemented; hard deletion remains a manual administrator/secretary action.
+- Android wrapper/APK, external push notifications, Android back-navigation and in-app print testing are not built/validated. The repository currently has no Android project.
+- Detailed child-profile version history and a full historical tutoring-cycle ledger remain incomplete.
+- V11 is not the production root page and must not be used by real staff until the rules and acceptance gates are completed.
 
 ## Safety
 - The production `main` branch remains unchanged by this rebuild.
