@@ -16,15 +16,18 @@ export async function loadDashboard(db, session) {
     }));
   } else if (groupForRole[session.role]) {
     const group=groupForRole[session.role];
-    tasks.push(db.collection("attendance").where("mode","==","k").where("group","==",group).where("date","==",today).get().then(s=>{
-      result.present=s.docs.filter(d=>d.data().status==="p").length;
-      result.absent=s.docs.filter(d=>d.data().status==="a").length;
+    tasks.push(db.collection("children").where("g","==",group).get().then(s=>{result.children=s.size;}));
+    tasks.push(db.collection("attendance").where("mode","==","k").where("group","==",group).get().then(s=>{
+      const rows=s.docs.filter(d=>d.data().date===today);
+      result.present=rows.filter(d=>d.data().status==="p").length;
+      result.absent=rows.filter(d=>d.data().status==="a").length;
     }));
   } else if (session.role==="tutoring") {
     tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
-    tasks.push(db.collection("attendance").where("mode","==","s").where("date","==",today).get().then(s=>{
-      result.present=s.docs.filter(d=>d.data().status==="p").length;
-      result.absent=s.docs.filter(d=>d.data().status==="a").length;
+    tasks.push(db.collection("attendance").where("mode","==","s").get().then(s=>{
+      const rows=s.docs.filter(d=>d.data().date===today);
+      result.present=rows.filter(d=>d.data().status==="p").length;
+      result.absent=rows.filter(d=>d.data().status==="a").length;
     }));
   }
   await Promise.all(tasks);
