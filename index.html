@@ -424,7 +424,7 @@ function addDaysISO(date, days) {
 }
 function isTutoringRecord(it) { return !!(it && (it.subject || it.year)); }
 function periodEnd(it) {
-  if (isTutoringRecord(it)) return '9999-12-31';
+  if (isTutoringRecord(it)) return today();
   return /^\d{4}-\d{2}-\d{2}$/.test(it.end || '') ? it.end : addDaysISO(it.start || today(), 30);
 }
 function periodExpired(it, date = today()) { return !isTutoringRecord(it) && date > periodEnd(it); }
@@ -597,7 +597,8 @@ function saveEdit() {
   const u = { name: $('e1').value.trim() || it.name, target: Math.max(1, Math.floor(+$('e4').value || it.target)), start: $('e5').value || it.start, phone: $('e6').value.trim() };
   if (u.start !== it.start) {
     if (!confirm('تغيير بداية الاشتراك سيبدأ فترة جديدة ويترك سجل الدفع السابق في الأرشيف. هل تريد المتابعة؟')) return;
-    u.end = addDaysISO(u.start, 30);
+    if (k) u.end = addDaysISO(u.start, 30);
+    else u.end = firebase.firestore.FieldValue.delete();
   }
   if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
   if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
