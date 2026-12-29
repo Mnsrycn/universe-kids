@@ -3,11 +3,14 @@ on:
   workflow_dispatch:
   push:
     branches:
+      - main
       - rebuild/v11-full-rebuild
     paths:
       - "v11/**"
       - "package.json"
       - "capacitor.config.json"
+      - "icon-*.png"
+      - "icon-maskable-512.png"
       - ".github/workflows/android-v11.yml"
 jobs:
   build:
