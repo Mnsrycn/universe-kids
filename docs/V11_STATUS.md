@@ -6,21 +6,25 @@
 - Firebase Authentication bootstrap using the existing project configuration and administrator email `mansouriy499@gmail.com`.
 - Active staff-role resolution through existing `users/{uid}` records.
 - Read-only dashboard indicators scoped to the signed-in role.
-- Children directory with group-scoped teacher visibility, name search, and child registration for administrator/secretary.
+- Children directory with group-scoped teacher visibility, name search, and child registration, editing and deletion for administrator/secretary. Editing preserves the current subscription dates and payment history.
+- Optional child transport enrollment stored as `children.transport`, with a configurable transport price included in the subscription amount.
 - Child profile form using the existing legacy `meta/childProfile_{childId}` document path and field names.
 - Authorized pickup contacts using existing `meta` documents with `type: pickupContact`, including add, edit and activate/deactivate actions for administrator/secretary.
 - Tutoring student directory and registration using existing `tutoring` fields (`name`, `year`, `subject`, `start`, `target`, `num`, `phone`), with current-cycle attended-session counts.
 - Nursery and tutoring attendance screens using the existing `attendance/{childId}_{date}` document IDs and `p`/`a` status values.
 - Attendance guards for role/group, future dates, rolling 30-day nursery periods and configured tutoring session targets.
-- Automated syntax checks and unit tests for role navigation, dashboard counts, subscription boundaries, tutoring session caps, current-cycle session counts, child-profile storage and pickup-contact storage.
+- Finance workspace for administrator/secretary: current nursery and tutoring subscription balances, subscription payments, rolling 30-day renewal, tutoring renewal after the configured attended-session target, duplicate-payment protection, and period-history debt flags.
+- Administrator-only price settings and expense management using the existing `settings/prices` document and `meta` records with `type: expense`.
+- Attendance remains recordable after nursery subscription expiry; the attendance record is flagged for financial debt review rather than blocking attendance.
+- Automated syntax checks and unit tests for role navigation, dashboard counts, subscription boundaries, tutoring session caps and renewal, payment idempotency, transport fees, child editing/deletion, current-cycle session counts, child-profile storage and pickup-contact storage.
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- The latest completed push validation passed syntax checks and all tests, including child profiles, pickup contacts and tutoring cycle counts.
+- Latest completed validation for commit `c33c57231f49a9e3ee127e9cc124a30fc73b1eaf` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions.
 - No production data migrations, bulk writes, deletions or Firestore security-rule changes were performed.
 
 ## Important limitations still open
-- Child photo upload, editing core child registration fields, safe archiving, detailed profile history and pickup handover log.
+- Child photo upload, safe archiving, detailed profile history and pickup handover log.
 - Tutoring student editing and a complete cycle renewal/payment workflow.
 - Subscription billing, payment ledger, debts, receipts and invoices.
 - Staff directory, attendance, salary periods, advances and deductions.
