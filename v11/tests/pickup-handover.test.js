@@ -86,6 +86,6 @@ test("secretary cannot create pickup handover logs", async () => {
   const db = fakeDb();
   await assert.rejects(
     recordPickupHandover(db, { role:"secretary" }, "kid-1", "contact-1", localDateTime()),
-    /المدير فقط/
+    /للمدير فقط/
   );
 });
