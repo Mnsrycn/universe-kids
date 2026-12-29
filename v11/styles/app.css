@@ -106,3 +106,14 @@ body{background:#f4f6fb;color:var(--uk-ink);letter-spacing:0}
 .danger-btn{border-color:#f1d4d9!important;background:#fff7f8!important;color:#b43d55!important}.danger-btn:hover{border-color:#e9aeb9!important;background:#fff0f2!important}
 
 .finance-metrics{margin-bottom:20px}.status-paid,.status-unpaid,.status-overdue{display:inline-flex;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800;white-space:nowrap}.status-paid{background:#e7f7ef;color:#18734c}.status-unpaid{background:#fff3dc;color:#94621a}.status-overdue{background:#ffebed;color:#ad344b}.expense-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.expense-row>div{display:flex;flex-direction:column;gap:4px;min-width:0}.expense-row small{color:var(--muted)}.expense-row>strong{white-space:nowrap}.finance-pay{white-space:nowrap;padding:8px 12px;font-size:12px}@media(max-width:680px){.expense-row{flex-wrap:wrap}.expense-row>div{flex:1 1 55%}.finance-pay{width:100%}}
+
+@media print{
+  body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sidebar,.topbar,.actions,button,[data-reload-report],[data-create-monthly-archive],[data-export-report],#report-month{display:none!important}
+  .workspace,.main-area,.page-content{display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+  .panel,.dashboard-metric{box-shadow:none!important;break-inside:avoid;border:1px solid #bbb!important}
+  .table-wrap{overflow:visible!important}
+  table{width:100%!important;border-collapse:collapse!important}
+  th,td{border:1px solid #bbb!important;color:#111!important}
+  .dashboard-metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
