@@ -81,7 +81,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     if(status)status.textContent="جارٍ حفظ الحضور…";
     try {
       await markAttendance(db,session,student,button.dataset.mark,currentAttendance.date,currentAttendance.tutoring?"s":"k");
-      currentAttendance=await loadAttendance(db,session,currentAttendance.date);
+      currentAttendance=await loadAttendance(db,session,currentAttendance.date,currentAttendance.tutoring?"s":"k");
       if(["attendance","tutoring"].includes(router?.current))pageContent.innerHTML=attendanceView(currentAttendance);
     } catch(error) { showError(status,error);button.disabled=false; }
   });
