@@ -1,10 +1,10 @@
-/* Universe Kids V8 Pro — versioned offline shell and safe asset refresh. */
+/* Universe Kids V9 — versioned offline shell and safe asset refresh. */
 'use strict';
 const CACHE = 'universe-kids-v9-design-1';
 const LOCAL = [
   './','./index.html','./config.js','./extras.js','./pickup.js','./recap.js',
-  './monthly.js','./plus.js','./v8pro.js','./v8pro.css','./manifest.json',
-  './logo.svg','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./icon-180.png'
+  './monthly.js','./manifest.json','./logo.svg',
+  './icon-192.png','./icon-512.png','./icon-maskable-512.png','./icon-180.png'
 ];
 const SDK = ['app','auth','firestore','functions'].map(function(name) {
   return 'https://www.gstatic.com/firebasejs/10.12.2/firebase-' + name + '-compat.js';
