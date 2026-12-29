@@ -913,20 +913,23 @@ async function settleHistoryDebt(id) {
 }
 async function migrateLegacyData() {
   if (!isAdmin) return;
-  if (!confirm('سيتم إضافة حقول القسم ونوع السجل إلى سجلات الحضور القديمة، وتعيين القسم الافتراضي للطفل الذي لا يملك حقلاً. لن تُحذف أي بيانات. هل تتابع؟')) return;
+  if (!confirm('سيتم إضافة حقول القسم ونوع السجل إلى سجلات الحضور القديمة، وتعيين القسم الافتراضي tam للأطفال الذين لا يملكون قسماً صالحاً. لن تُحذف أي بيانات. هل تتابع؟')) return;
+
   try {
     const [childrenSnap, tutoringSnap, attendanceSnap] = await Promise.all([
       db.collection('children').get(),
       db.collection('tutoring').get(),
       db.collection('attendance').get()
     ]);
+
     const childMap = new Map(childrenSnap.docs.map(d => [d.id, d.data()]));
     const tutoringMap = new Map(tutoringSnap.docs.map(d => [d.id, d.data()]));
     const operations = [];
+    let skipped = 0;
 
     childrenSnap.docs.forEach(d => {
       const data = d.data();
-      if (!Object.prototype.hasOwnProperty.call(data, 'g')) {
+      if (!['inf', 'tam', 'tah'].includes(data.g)) {
         operations.push({ ref: d.ref, data: { g: 'tam' } });
       }
     });
@@ -934,20 +937,42 @@ async function migrateLegacyData() {
     attendanceSnap.docs.forEach(d => {
       const data = d.data();
       const childId = data.childId;
-      if (typeof childId !== 'string' || !childId) return;
+      if (typeof childId !== 'string' || !childId) {
+        skipped++;
+        return;
+      }
+
       const child = childMap.get(childId);
       const tutoring = tutoringMap.get(childId);
-      if (!data.mode) {
-        if (!!child === !!tutoring) return;
-        if (child) {
-          operations.push({ ref: d.ref, data: { mode: 'k', group: child.g || 'tam' } });
-        } else {
+      let recordMode = data.mode;
+
+      if (!recordMode) {
+        if (!!child === !!tutoring) {
+          skipped++;
+          return;
+        }
+        recordMode = child ? 'k' : 's';
+      }
+
+      if (recordMode === 'k') {
+        if (!child) {
+          skipped++;
+          return;
+        }
+        const actualGroup = ['inf', 'tam', 'tah'].includes(child.g) ? child.g : 'tam';
+        if (data.mode !== 'k' || data.group !== actualGroup) {
+          operations.push({ ref: d.ref, data: { mode: 'k', group: actualGroup } });
+        }
+      } else if (recordMode === 's') {
+        if (!tutoring) {
+          skipped++;
+          return;
+        }
+        if (data.mode !== 's' || data.group !== '') {
           operations.push({ ref: d.ref, data: { mode: 's', group: '' } });
         }
-      } else if (data.mode === 'k' && (!data.group || typeof data.group !== 'string')) {
-        if (child) operations.push({ ref: d.ref, data: { group: child.g || 'tam' } });
-      } else if (data.mode === 's' && data.group === undefined) {
-        if (tutoring) operations.push({ ref: d.ref, data: { group: '' } });
+      } else {
+        skipped++;
       }
     });
 
@@ -958,7 +983,8 @@ async function migrateLegacyData() {
       await batch.commit();
       changed += Math.min(400, operations.length - i);
     }
-    alert('اكتملت التهيئة. عدد السجلات المحدّثة: ' + changed + '. أعد تحميل التطبيق بحساب المعلمة لاختبار الأقسام.');
+
+    alert('اكتملت التهيئة. المحدّث: ' + changed + '، السجلات التي تحتاج مراجعة يدوية: ' + skipped + '. لم تُحذف أي بيانات.');
   } catch (e) {
     fail(e);
   }
