@@ -21,7 +21,7 @@
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Commit `824509bef94028cc421561f32d7296b3b67f9f01` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52615832984`).
+- Commit `064ea3bc2c161b11969c7f6e47d96a7d6425d210` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions (run `52616082001`).
 - No production data migration, bulk write or deletion has been run.
 - V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
 
