@@ -1,6 +1,6 @@
 const groupForRole={infant:"inf",preschool:"tam",preparatory:"tah"};
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
-const periodEnd=student=>/^\d{4}-\\d{2}-\\d{2}$/.test(student.end||"")?student.end:(()=>{const [y,m,d]=(student.start||today()).split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+30));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");})();
+const periodEnd=student=>{const end=student.end||"";if(end.length===10&&end[4]==="-"&&end[7]==="-")return end;const [y,m,d]=(student.start||today()).split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+30));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");};
 export async function loadAttendance(db,session,date=today(),modeOverride=null){
   const tutoring=modeOverride==="s"||(!modeOverride&&session.role==="tutoring");
   let students;
