@@ -1,0 +1,64 @@
+const groupForRole = { infant:"inf", preschool:"tam", preparatory:"tah" };
+const localDate = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+function nurseryEnd(row){
+  if(typeof row.end==="string"&&row.end.length===10)return row.end;
+  const start=row.start||localDate();
+  const [y,m,d]=start.split("-").map(Number);
+  const end=new Date(Date.UTC(y,m-1,d+30));
+  return [end.getUTCFullYear(),String(end.getUTCMonth()+1).padStart(2,"0"),String(end.getUTCDate()).padStart(2,"0")].join("-");
+}
+export async function loadDashboard(db, session) {
+  const today=localDate();
+  const result={children:null,tutoring:null,present:null,absent:null,expired:null,staffPresent:null,staffAbsent:null,revenue:null,expenses:null,payroll:null,net:null,debt:null,date:today};
+  const tasks=[];
+  if (session.role==="admin" || session.role==="secretary") {
+    tasks.push(db.collection("children").get().then(s=>{
+      const active=s.docs.filter(d=>d.data().archived!==true);result.children=active.length;
+      result.expired=active.filter(d=>nurseryEnd(d.data())<today).length;
+    }));
+    tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
+    tasks.push(db.collection("attendance").where("date","==",today).get().then(s=>{
+      result.present=s.docs.filter(d=>d.data().status==="p").length;
+      result.absent=s.docs.filter(d=>d.data().status==="a").length;
+    }));
+    tasks.push(db.collection("staffAttendance").where("date","==",today).get().then(s=>{
+      result.staffPresent=s.docs.filter(d=>d.data().status==="p").length;
+      result.staffAbsent=s.docs.filter(d=>d.data().status==="a").length;
+    }));
+    tasks.push(db.collection("payments").get().then(s=>{
+      const month=today.slice(0,7);
+      result.revenue=s.docs.filter(d=>(d.data().at||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
+    }));
+    tasks.push(db.collection("periodHistory").get().then(s=>{
+      result.debt=s.docs.filter(d=>d.data().paid!==true).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
+    }));
+    if(session.role==="admin"){
+      tasks.push(db.collection("meta").where("type","==","expense").get().then(s=>{
+        const month=today.slice(0,7);
+        result.expenses=s.docs.filter(d=>(d.data().date||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
+      }));
+      tasks.push(db.collection("staffSalaryPayments").get().then(s=>{
+        const month=today.slice(0,7);
+        result.payroll=s.docs.filter(d=>(d.data().paidAt||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().net)||0),0);
+      }));
+    }
+  } else if (groupForRole[session.role]) {
+    const group=groupForRole[session.role];
+    tasks.push(db.collection("children").where("g","==",group).get().then(s=>{result.children=s.docs.filter(d=>d.data().archived!==true).length;}));
+    tasks.push(db.collection("attendance").where("mode","==","k").where("group","==",group).get().then(s=>{
+      const rows=s.docs.filter(d=>d.data().date===today);
+      result.present=rows.filter(d=>d.data().status==="p").length;
+      result.absent=rows.filter(d=>d.data().status==="a").length;
+    }));
+  } else if (session.role==="tutoring") {
+    tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
+    tasks.push(db.collection("attendance").where("mode","==","s").get().then(s=>{
+      const rows=s.docs.filter(d=>d.data().date===today);
+      result.present=rows.filter(d=>d.data().status==="p").length;
+      result.absent=rows.filter(d=>d.data().status==="a").length;
+    }));
+  }
+  await Promise.all(tasks);
+  if(result.expenses!==null&&result.payroll!==null&&result.revenue!==null)result.net=result.revenue-result.expenses-result.payroll;
+  return result;
+}

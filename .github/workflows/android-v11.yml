@@ -1,0 +1,47 @@
+name: Build Android APK (V11)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - rebuild/v11-full-rebuild
+    paths:
+      - "v11/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/android-v11.yml"
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+      - name: Install dependencies
+        run: npm install
+      - name: Validate V11
+        run: npm run check:v11 && npm run test:v11
+      - name: Generate Android project
+        run: npx cap add android
+      - name: Sync web assets
+        run: npx cap sync android
+      - name: Build debug APK
+        run: cd android && ./gradlew assembleDebug
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: universe-kids-v11-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,9 @@
+{
+  "appId": "dz.universekids.app",
+  "appName": "Universe Kids",
+  "webDir": "v11",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

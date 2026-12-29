@@ -7,3 +7,7 @@ const firebaseConfig = {
   appId: "1:85373932722:web:89c7252c5d8b5c4b4be5ab"
 };
 const ADMIN_EMAIL = "mansouriy499@gmail.com";
+
+// Shared read-only bridge for the isolated V11 application.
+window.UK_FIREBASE_CONFIG = firebaseConfig;
+window.UK_ADMIN_EMAIL = ADMIN_EMAIL;
