@@ -9,12 +9,21 @@ function nurseryEnd(row){
 }
 export async function loadDashboard(db, session) {
   const today=localDate();
-  const result={children:null,tutoring:null,present:null,absent:null,expired:null,staffPresent:null,staffAbsent:null,revenue:null,expenses:null,payroll:null,net:null,debt:null,date:today};
+  const result={children:null,tutoring:null,present:null,absent:null,expired:null,expiringChildren:[],staffPresent:null,staffAbsent:null,revenue:null,expenses:null,payroll:null,net:null,debt:null,date:today};
   const tasks=[];
   if (session.role==="admin" || session.role==="secretary") {
     tasks.push(db.collection("children").get().then(s=>{
-      const active=s.docs.filter(d=>d.data().archived!==true);result.children=active.length;
+      const active=s.docs.filter(d=>d.data().archived!==true);
+      result.children=active.length;
       result.expired=active.filter(d=>nurseryEnd(d.data())<today).length;
+      const todayMs=Date.parse(today+"T00:00:00Z");
+      result.expiringChildren=active.map(d=>{
+        const row=d.data(),end=nurseryEnd(row);
+        const daysRemaining=Math.round((Date.parse(end+"T00:00:00Z")-todayMs)/86400000);
+        return {id:d.id,name:row.name||"طفل دون اسم",end,daysRemaining};
+      }).filter(row=>row.daysRemaining<=7)
+        .sort((a,b)=>a.daysRemaining-b.daysRemaining)
+        .slice(0,20);
     }));
     tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
     tasks.push(db.collection("attendance").where("date","==",today).get().then(s=>{
