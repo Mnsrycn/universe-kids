@@ -50,7 +50,6 @@ export async function savePayrollSettings(db,session,staffId,values){
 function periodFor(config,today){
  const days=Math.max(1,Number(config.periodDays)||30);let start=config.lastPaidAt?addDays(config.lastPaidAt,1):(config.startDate||today);
  if(!safeDate(start))start=today;
- while(addDays(start,days)<=today)start=addDays(start,days);
  return {start,end:addDays(start,days-1),days};
 }
 export async function recordSalaryPayment(db,session,staffId,today=localToday()){
