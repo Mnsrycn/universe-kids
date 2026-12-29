@@ -32,7 +32,7 @@ function adminSections(data,expenses,month){
  ${priceField("full","دوام كامل",p.full)}${priceField("half","نصف يوم",p.half)}${priceField("meal","وجبة الفطور",p.meal)}${priceField("transport","النقل",p.transport)}${priceField("tut","الدعم الخصوصي",p.tut)}
  <button class="primary-btn" type="submit">حفظ الأسعار</button><p class="status" id="prices-status" role="status"></p></form></section>
  <section class="panel"><h3>تسجيل مصروف</h3><form id="expense-form" class="form-grid">
- <label class="field">بيان المصروف<input name="name" required maxlength="120"></label><label class="field">التاريخ<input name="date" type="date" value="${today()}" required></label>
+ <label class="field">بيان المصروف<input name="name" required maxlength="120"></label><label class="field">التاريخ<input name="date" type="date" value="${localDate()}" required></label>
  <label class="field">المبلغ بالدينار<input name="amount" type="number" min="1" step="1" required></label><label class="field">الفئة<select name="category"><option>رواتب</option><option>إيجار</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select></label>
  <button class="primary-btn" type="submit">حفظ المصروف</button><p class="status" id="expense-status" role="status"></p></form>
  <div class="row-between"><h3>مصاريف الشهر</h3><label class="field compact">الشهر<input id="expense-month" type="month" value="${month}"></label></div><div id="expense-list">${expenseRows(expenses,month)}</div></section>`;
