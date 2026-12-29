@@ -72,3 +72,5 @@
 .attendance-actions{display:flex;gap:7px}.status-btn{min-width:76px;padding:9px 12px;border:1px solid var(--uk-line);border-radius:10px;background:#f8fafc;color:var(--uk-ink);font-weight:700}
 .status-btn.present.selected{border-color:#a7dfca;background:#e9f8f1;color:#14734f}.status-btn.absent.selected{border-color:#f0bdc6;background:#fff0f2;color:#b83d54}
 @media(max-width:600px){.form-grid{grid-template-columns:1fr}.row-between{align-items:stretch;flex-direction:column}.search-input{max-width:none;width:100%}.attendance-row{align-items:flex-start;flex-direction:column}.attendance-actions{width:100%}.status-btn{flex:1}}
+
+.profile-section{padding:4px 0 22px;margin-bottom:18px;border-bottom:1px solid var(--uk-line)}.profile-section h3{margin:0 0 14px;color:var(--uk-navy)}.profile-section .wide{grid-column:1/-1}.profile-section textarea{width:100%;min-height:82px;padding:10px 12px;border:1px solid var(--uk-line);border-radius:12px;resize:vertical;font:inherit;color:var(--uk-ink)}.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
