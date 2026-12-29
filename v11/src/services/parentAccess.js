@@ -15,3 +15,10 @@ export async function createParentAccess(db,session,child){
  await batch.commit();
  return {token,url:new URL("./parent.html?token="+token,location.href).toString(),expires:expires.toISOString().slice(0,10)};
 }
+
+export async function revokeParentAccess(db,session,token){
+ if(!["admin","secretary"].includes(session.role))throw new Error("إلغاء رابط الولي متاح للإدارة فقط.");
+ if(!/^[a-f0-9]{64}$/.test(String(token||"")))throw new Error("رمز الوصول غير صالح.");
+ const ref=db.collection("parentAccessTokens").doc(token),snap=await ref.get();if(!snap.exists)throw new Error("الرابط غير موجود.");
+ await ref.update({revoked:true,revokedAt:new Date().toISOString(),revokedBy:session.user?.uid||""});
+}
