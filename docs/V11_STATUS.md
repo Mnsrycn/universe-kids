@@ -13,20 +13,24 @@
 - Tutoring student directory and registration using existing `tutoring` fields (`name`, `year`, `subject`, `start`, `target`, `num`, `phone`), with current-cycle attended-session counts.
 - Nursery and tutoring attendance screens using the existing `attendance/{childId}_{date}` document IDs and `p`/`a` status values.
 - Attendance guards for role/group, future dates, rolling 30-day nursery periods and configured tutoring session targets.
-- Finance workspace for administrator/secretary: current nursery and tutoring subscription balances, subscription payments, rolling 30-day renewal, tutoring renewal after the configured attended-session target, duplicate-payment protection, and period-history debt flags.
+- Finance workspace for administrator/secretary: current nursery and tutoring subscription balances, subscription payments, rolling 30-day renewal, tutoring renewal after the configured attended-session target, duplicate-payment protection, transport fees, and period-history debt flags.
+- Finance renewal reconciles an existing period-history record's paid flag against the payment ledger, preventing a stale unpaid-debt label after a payment was recorded.
+- Finance period status uses the browser's local date rather than UTC, avoiding date-boundary errors for Algeria.
 - Administrator-only price settings and expense management using the existing `settings/prices` document and `meta` records with `type: expense`.
 - Attendance remains recordable after nursery subscription expiry; the attendance record is flagged for financial debt review rather than blocking attendance.
 - Automated syntax checks and unit tests for role navigation, dashboard counts, subscription boundaries, tutoring session caps and renewal, payment idempotency, transport fees, child editing/deletion, current-cycle session counts, child-profile storage and pickup-contact storage.
 
 ## Verification
 - GitHub Actions workflow: `V11 validation`.
-- Latest completed validation for commit `c33c57231f49a9e3ee127e9cc124a30fc73b1eaf` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions.
+- Latest completed validation for commit `a09dfac95692ae82612b50f3c478260e3bd28e07` passed both `npm run check:v11` and `npm run test:v11` in GitHub Actions.
+- The latest finance tests include reconciliation of an already-existing archived debt record when the corresponding payment exists.
 - No production data migrations, bulk writes, deletions or Firestore security-rule changes were performed.
 
 ## Important limitations still open
 - Child photo upload, safe archiving, detailed profile history and pickup handover log.
 - Tutoring student editing and a complete cycle renewal/payment workflow.
-- Subscription billing, payment ledger, debts, receipts and invoices.
+- Full debt lifecycle remains incomplete: expired attendance is flagged for financial review and unpaid periods are visible, but attendance has not yet been converted into quantified debt entries and historical debt settlement is not yet implemented.
+- Receipts and invoices are not yet implemented.
 - Staff directory, attendance, salary periods, advances and deductions.
 - Expenses, operational tools, reports, monthly PDF archives and parent QR access.
 - Browser/device acceptance testing against the live Firebase project, including all six roles.
