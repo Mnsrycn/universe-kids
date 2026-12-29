@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Universe Kids V8 Pro | روضة وأكاديمية النجاح</title>
+<title>Universe Kids V9 | روضة وأكاديمية النجاح</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="روضة وأكاديمية النجاح">
-<meta name="theme-color" content="#2b2d6e">
+<meta name="theme-color" content="#253263">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -383,9 +383,8 @@ const TC = '#2b2d6e';
 let expenses = [], tasks = [], profiles = {};
 let historyRows = [], kids = [], tuts = [], att = {}, mode = 'k', grp = 'inf', view = 5, yf = '', sf = '', unsubs = [], isAdmin = false, editId = '', pays = {}, prices = {};
 
-const OLD_LOGO = '<circle cx="32" cy="32" r="31" fill="#2b2d6e" stroke="#ffc93c" stroke-width="1.5"/><circle cx="32" cy="35" r="14" fill="#16a39b"/><circle cx="27" cy="33" r="1.8" fill="#fff"/><circle cx="37" cy="33" r="1.8" fill="#fff"/><path d="M26.5 38.5q5.5 5 11 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="35" rx="26" ry="7" fill="none" stroke="#ffc93c" stroke-width="2.6" transform="rotate(-18 32 35)"/><path d="M47 8l1.9 4.2 4.5.4-3.4 3 1 4.4-4-2.3-4 2.3 1-4.4-3.4-3 4.5-.4z" fill="#ffc93c"/>';
-const LOGO = `<rect x="2" y="2" width="96" height="96" rx="26" fill="#253263"/><circle cx="50" cy="48" r="24" fill="#58c9bf"/><path d="M17 60 Q42 78 83 37" fill="none" stroke="#ffcc68" stroke-width="6" stroke-linecap="round"/><path d="M39 44v3m22-3v3" stroke="#253263" stroke-width="4" stroke-linecap="round"/><path d="M43 54q7 8 14 0" fill="none" stroke="#253263" stroke-width="3" stroke-linecap="round"/><path d="m74 12 3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1z" fill="#ffcc68"/>`;
-$('logo').setAttribute('viewBox','0 0 100 100'); $('bigLogo').setAttribute('viewBox','0 0 100 100');
+const LOGO = `<image href="./logo.svg" x="0" y="0" width="128" height="128"/>`;
+$('logo').setAttribute('viewBox','0 0 128 128'); $('bigLogo').setAttribute('viewBox','0 0 128 128');
 $('logo').innerHTML = LOGO; $('bigLogo').innerHTML = LOGO;
 
 const today = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -437,13 +436,25 @@ function tutsFiltered() {
   return tuts.filter(t => (!yf || t.year === yf) && (!sf || t.subject === sf))
     .sort((a, b) => YEARS.indexOf(a.year) - YEARS.indexOf(b.year) || a.subject.localeCompare(b.subject, 'ar') || byNum(a, b));
 }
+function addDaysISO(date, days) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return today();
+  const [y, m, d] = date.split('-').map(Number);
+  const x = new Date(Date.UTC(y, m - 1, d + days));
+  return `${x.getUTCFullYear()}-${String(x.getUTCMonth()+1).padStart(2,'0')}-${String(x.getUTCDate()).padStart(2,'0')}`;
+}
+function periodEnd(it) {
+  return /^\d{4}-\d{2}-\d{2}$/.test(it.end || '') ? it.end : addDaysISO(it.start || today(), 30);
+}
+function periodExpired(it, date = today()) { return date > periodEnd(it); }
 function stats(it) {
   let p = 0, a = 0;
+  const end = periodEnd(it);
   for (const key in att) {
-    if (!key.startsWith(it.id + '_') || key.slice(it.id.length + 1) < it.start) continue;
-    if (att[key] !== 'p' && att[key] !== 'a') continue;
-    if (key.slice(it.id.length + 1) > today()) continue;
-    att[key] === 'p' ? p++ : a++;
+    if (!key.startsWith(it.id + '_')) continue;
+    const date = key.slice(it.id.length + 1);
+    if (date < it.start || date > end || date > today()) continue;
+    if (att[key] === 'p') p++;
+    else if (att[key] === 'a') a++;
   }
   return { p, a };
 }
@@ -457,7 +468,8 @@ function addKid() {
   const name = $('kn').value.trim(); if (!name) return;
   const g = $('kg').value, list = kidsIn(g);
   const num = Math.max(list.length, ...list.map(k => k.num || 0)) + 1;
-  db.collection('children').add({ name, g, num, target: Math.max(1, Math.floor(+$('kt').value || 24)), start: $('kd').value || today(), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked }).catch(fail);
+  const start = $('kd').value || today();
+  db.collection('children').add({ name, g, num, target: Math.max(1, Math.floor(+$('kt').value || 24)), start, end: addDaysISO(start, 30), phone: $('kp').value.trim(), plan: $('kl').value, meal: $('km').checked }).catch(fail);
   $('kn').value = ''; $('kp').value = ''; $('km').checked = false; grp = g;
 }
 function addTut() {
@@ -465,7 +477,8 @@ function addTut() {
   if (!name || !subject) { alert('اكتب اسم التلميذ والمادة'); return; }
   const list = tuts.filter(t => t.year === year && t.subject === subject);
   const num = Math.max(list.length, ...list.map(t => t.num || 0)) + 1;
-  db.collection('tutoring').add({ name, year, subject, num, target: Math.max(1, Math.floor(+$('st').value || 8)), start: $('sd').value || today(), phone: $('sp').value.trim() }).catch(fail);
+  const start = $('sd').value || today();
+  db.collection('tutoring').add({ name, year, subject, num, target: Math.max(1, Math.floor(+$('st').value || 8)), start, end: addDaysISO(start, 30), phone: $('sp').value.trim() }).catch(fail);
   $('sn').value = ''; $('sp').value = '';
 }
 const coll = () => mode === 'k' ? 'children' : 'tutoring';
@@ -474,32 +487,36 @@ async function renew(id) {
   if (!isAdmin) return;
   const kind = coll(), it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
   if (!it) return;
-  const next = today();
-  if (next <= it.start) { alert('تاريخ البداية هو اليوم أو بعده بالفعل.'); return; }
-  if (!confirm('أرشفة الفترة الحالية وبدء فترة جديدة من اليوم؟')) return;
-  const st = stats(it), oldStart = it.start, amount = fee(it), payment = pays[pkey(it)] || null;
-  const ref = db.collection(kind).doc(id);
-  const archive = db.collection('periodHistory').doc(id + '_' + oldStart);
+  const oldStart = it.start || today(), oldEnd = periodEnd(it), st = stats(it);
+  const completed = mode === 's' && st.p >= Math.max(1, Number(it.target) || 8);
+  const next = periodExpired(it) || completed ? today() : addDaysISO(oldEnd, 1);
+  if (!confirm(`أرشفة الفترة ${oldStart} إلى ${oldEnd} وبدء فترة جديدة من ${next}؟`)) return;
+  const amount = fee(it), payment = pays[pkey(it)] || null;
+  const ref = db.collection(kind).doc(id), archive = db.collection('periodHistory').doc(id + '_' + oldStart);
   try {
     await db.runTransaction(async tx => {
-      const snap = await tx.get(ref);
-      if (!snap.exists || snap.data().start !== oldStart) throw new Error('تم تعديل الفترة مسبقًا. أعد المحاولة.');
+      const snap = await tx.get(ref), current = snap.exists ? snap.data() : null;
+      if (!current || current.start !== oldStart || periodEnd(current) !== oldEnd) throw new Error('تم تعديل الفترة مسبقًا. أعد تحميل القائمة ثم أعد المحاولة.');
       tx.set(archive, { childId: id, kind, name: it.name, year: it.year || '', subject: it.subject || '',
-        start: oldStart, end: next, present: st.p, absent: st.a, target: it.target,
+        start: oldStart, end: oldEnd, present: st.p, absent: st.a, target: it.target,
         amount: payment && typeof payment.amount === 'number' ? payment.amount : amount,
         paid: !!payment, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      tx.update(ref, { start: next });
+      tx.update(ref, { start: next, end: addDaysISO(next, 30) });
     });
     alert('تمت أرشفة الفترة وبدء فترة جديدة.');
   } catch(e) { fail(e); }
 }
 function mark(id, st) {
-  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
-  if (!it || !$('day').value || $('day').value < it.start || $('day').value > today()) {
-    alert('اختر تاريخًا من بداية الشهر إلى اليوم.'); return;
+  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), date = $('day').value;
+  if (!it || !date || date < it.start || date > today() || date > periodEnd(it)) {
+    alert('لا يمكن تسجيل الحضور خارج فترة الاشتراك (30 يوماً).'); return;
   }
-  const key = id + '_' + $('day').value, ref = db.collection('attendance').doc(key);
-  (att[key] === st ? ref.delete() : ref.set({ childId: id, date: $('day').value, status: st })).catch(fail);
+  const key = id + '_' + date;
+  if (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8) && att[key] !== 'p') {
+    alert(`اكتملت حصص هذا الشهر (${it.target || 8}). جدّد الفترة قبل تسجيل حصة جديدة.`); return;
+  }
+  const ref = db.collection('attendance').doc(key);
+  (att[key] === st ? ref.delete() : ref.set({ childId: id, date, status: st })).catch(fail);
 }
 
 /* ---------- الأسعار والدفع (للمدير فقط) ---------- */
@@ -519,11 +536,43 @@ function savePrices() {
 function payRow(it) {
   const p = pays[pkey(it)], f = p && typeof p.amount === 'number' ? p.amount : fee(it); if (!f && !p) return '';
   return `<div class="row sm" style="margin-top:4px"><span>${fmt(f)} · <b style="color:${p ? 'var(--ok)' : 'var(--bad)'}">${p ? 'مدفوع' : 'غير مدفوع'}</b></span>
-    <button class="lnk b" onclick="pay('${it.id}')">${p ? 'إلغاء الدفع' : 'تسجيل الدفع'}</button></div>${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}`;
+    ${p ? '' : `<button class="lnk b" onclick="pay('${it.id}')">تسجيل الدفع وتجديد الفترة</button>`}</div>${p ? `<button class="lnk b" onclick="receipt('${it.id}')">طباعة وصل الدفع</button>` : ''}`;
 }
-function pay(id) {
-  const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), ref = db.collection('payments').doc(pkey(it));
-  (pays[pkey(it)] ? ref.delete() : ref.set({ id, start: it.start, amount: fee(it), at: today() })).catch(fail);
+async function pay(id) {
+  if (!isAdmin) return;
+  const kind = coll(), it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
+  if (!it) return;
+  if (pays[pkey(it)]) { alert('هذه الفترة مدفوعة بالفعل.'); return; }
+  const amount = fee(it);
+  if (!Number.isFinite(amount) || amount <= 0) { alert('حدد سعر الاشتراك أولاً من إعدادات الأسعار.'); return; }
+  const ref = db.collection(kind).doc(id);
+  try {
+    await db.runTransaction(async tx => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) throw new Error('لم يعد سجل الطفل موجوداً.');
+      const current = snap.data(), start = current.start || today(), end = periodEnd(current);
+      if (start !== it.start) throw new Error('تغيرت فترة الاشتراك. أعد تحميل القائمة.');
+      const expired = today() > end, nextStart = expired ? today() : start, nextEnd = expired ? addDaysISO(today(), 30) : end;
+      const oldPaymentRef = db.collection('payments').doc(pkey({id, start}));
+      const paymentRef = db.collection('payments').doc(pkey({id, start:nextStart}));
+      const oldPaymentSnap = await tx.get(oldPaymentRef);
+      const paymentSnap = nextStart === start ? oldPaymentSnap : await tx.get(paymentRef);
+      if (oldPaymentSnap.exists || paymentSnap.exists) throw new Error('الدفع مسجل لهذه الفترة بالفعل.');
+      let archiveRef, archiveSnap;
+      if (expired) {
+        archiveRef = db.collection('periodHistory').doc(id + '_' + start);
+        archiveSnap = await tx.get(archiveRef);
+      }
+      if (expired && !archiveSnap.exists) {
+        const s = stats(it);
+        tx.set(archiveRef, { childId:id, kind, name:it.name, year:it.year||'', subject:it.subject||'', start, end,
+          present:s.p, absent:s.a, target:it.target, amount, paid:false, archivedAt:firebase.firestore.FieldValue.serverTimestamp() });
+      }
+      tx.set(paymentRef, { id, kind, start:nextStart, periodEnd:nextEnd, amount, at:today(), createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+      if (expired || !current.end) tx.update(ref, { start:nextStart, end:nextEnd });
+    });
+    alert('تم تسجيل الدفع وتفعيل فترة الاشتراك.');
+  } catch(e) { fail(e); }
 }
 function totals() {
   const L = listNow(false).filter(it => fee(it)); if (!L.length) return '';
@@ -536,14 +585,14 @@ function totals() {
 /* ---------- أدوات ---------- */
 const ph = it => it.phone ? `<a href="tel:${esc(it.phone)}" style="text-decoration:none;align-self:center">📞</a>` : '';
 function absDates(it) {
-  const l = [];
-  for (const k in att) if (k.startsWith(it.id + '_') && att[k] === 'a') { const d = k.slice(it.id.length + 1); if (d >= it.start) l.push(d); }
+  const l = [], end = periodEnd(it);
+  for (const k in att) if (k.startsWith(it.id + '_') && att[k] === 'a') { const d = k.slice(it.id.length + 1); if (d >= it.start && d <= end) l.push(d); }
   return l.sort().slice(-6).map(d => d.slice(8) + '/' + d.slice(5, 7)).join('، ');
 }
 function allPresent() {
   const d = $('day').value, b = db.batch(); let n = 0;
   if (!d || d > today()) { alert('اختر تاريخًا صحيحًا غير مستقبلي.'); return; }
-  listNow().forEach(it => { if (d < it.start) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p' }); n++; } });
+  listNow().forEach(it => { if (d < it.start || d > periodEnd(it) || (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8))) return; const k = it.id + '_' + d; if (!att[k]) { b.set(db.collection('attendance').doc(k), { childId: it.id, date: d, status: 'p' }); n++; } });
   if (n && confirm('تسجيل ' + n + ' حاضر؟')) b.commit().catch(fail);
 }
 function report() {
@@ -563,6 +612,10 @@ function edit(id) {
 function saveEdit() {
   const k = mode === 'k', it = (k ? kids : tuts).find(x => x.id === editId);
   const u = { name: $('e1').value.trim() || it.name, target: Math.max(1, Math.floor(+$('e4').value || it.target)), start: $('e5').value || it.start, phone: $('e6').value.trim() };
+  if (u.start !== it.start) {
+    if (!confirm('تغيير بداية الاشتراك سيبدأ فترة جديدة ويترك سجل الدفع السابق في الأرشيف. هل تريد المتابعة؟')) return;
+    u.end = addDaysISO(u.start, 30);
+  }
   if (k) { u.plan = $('e7').value; u.meal = $('e8').checked; }
   if (k) { u.g = $('e2').value; if (u.g !== gOf(it)) { const l = kidsIn(u.g); u.num = Math.max(l.length, ...l.map(x => x.num || 0)) + 1; } }
   else { u.year = $('e2').value; u.subject = $('e3').value.trim() || it.subject;
@@ -638,7 +691,7 @@ function render() {
   $('l1').innerHTML = renderList(attRow);
 
   // تذكير
-  const due = listNow(false).filter(it => stats(it).p >= it.target);
+  const due = listNow(false).filter(it => mode === 'k' ? periodExpired(it) : stats(it).p >= Math.max(1, Number(it.target) || 8));
   const bdg = $('bdg'); bdg.hidden = !due.length; bdg.textContent = due.length;
   const rem = due.length ? `<div class="rem"><b>تذكير: اكتمل شهر ${due.length}</b>${due.map(it => esc(it.name) + (mode === 's' ? ' (' + esc(it.subject) + ' - ' + esc(it.year) + ')' : '')).join('، ')}. حان وقت تجديد الشهر.</div>` : '';
   $('l2').innerHTML = (isAdmin ? totals() : '') + rem + renderList(monthCard);
@@ -656,23 +709,47 @@ function render() {
 function dashboardData() {
   const all = [...kids,...tuts], day = today();
   const present = all.filter(it => att[it.id+'_'+day] === 'p').length;
+  const expired = all.filter(it => periodExpired(it)).length;
+  const oldDebts = historyRows.filter(r => !r.paid && Number(r.amount) > 0);
+  const oldDebt = oldDebts.reduce((sum,r)=>sum+(Number(r.amount)||0),0);
   const absent = all.filter(it => att[it.id+'_'+day] === 'a').length;
   const month = day.slice(0,7);
   const received = Object.values(pays).filter(p => (p.at||'').slice(0,7)===month).reduce((a,p)=>a+(Number(p.amount)||0),0);
   const spent = expenses.filter(e => (e.date||'').slice(0,7)===month).reduce((a,e)=>a+(Number(e.amount)||0),0);
   const due = all.filter(it => !pays[pkey(it)] && feeFor(it)>0);
-  return {all,present,absent,month,received,spent,due,owed:due.reduce((a,it)=>a+feeFor(it),0)};
+  return {all,present,absent,expired,oldDebts,oldDebt,month,received,spent,due,owed:due.reduce((a,it)=>a+feeFor(it),0)+oldDebt};
 }
 function feeFor(it) {
   if (kids.some(k=>k.id===it.id)) return (+prices[it.plan||'full']||0)+(it.meal?+prices.meal||0:0);
   return +prices.tut||0;
 }
 function kpi(label,value){return `<div class="kpi"><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`;}
+async function settleHistoryDebt(id) {
+  if (!isAdmin) return;
+  const row = historyRows.find(r => r.id === id);
+  if (!row || row.paid || !(Number(row.amount) > 0)) return;
+  if (!confirm(`تأكيد تسجيل سداد دين ${row.name} بقيمة ${fmt(row.amount)} عن فترة ${row.start}؟`)) return;
+  const ref = db.collection('periodHistory').doc(id), paymentRef = db.collection('payments').doc('debt_' + id);
+  try {
+    await db.runTransaction(async tx => {
+      const [snap, paymentSnap] = await Promise.all([tx.get(ref), tx.get(paymentRef)]);
+      if (!snap.exists) throw new Error('سجل الدين غير موجود.');
+      const current = snap.data();
+      if (current.paid) throw new Error('تم سداد هذا الدين مسبقاً.');
+      if (paymentSnap.exists) throw new Error('سجل السداد موجود مسبقاً.');
+      tx.update(ref, { paid:true, debtPaidAt:today(), debtPaidBy:auth.currentUser?.uid||'' });
+      tx.set(paymentRef, { id:current.childId, kind:'debt', historyId:id, amount:Number(current.amount)||0,
+        at:today(), periodStart:current.start, periodEnd:current.end,
+        createdAt:firebase.firestore.FieldValue.serverTimestamp() });
+    });
+    alert('تم تسجيل سداد الدين.');
+  } catch(e) { fail(e); }
+}
 function renderDashboard(){
  if(!isAdmin)return; const d=dashboardData();
- $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
+ $('dash').innerHTML='<div class="kpis">'+kpi('أطفال الروضة',kids.length)+kpi('تسجيلات الدعم',tuts.length)+kpi('حاضر اليوم',d.present)+kpi('غائب اليوم',d.absent)+kpi('اشتراكات منتهية',d.expired)+kpi('ديون الفترات السابقة',fmt(d.oldDebt))+kpi('مداخيل الشهر',fmt(d.received))+kpi('مصاريف الشهر',fmt(d.spent))+kpi('صافي التدفق المسجل',fmt(d.received-d.spent))+kpi('اشتراكات حالية غير مدفوعة',fmt(d.owed))+'</div>';
  renderInsights(d);
- $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات غير مدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
+ $('dashDetail').innerHTML=`<div class="box"><b>الحضور اليومي</b><div class="bar"><i style="width:${d.all.length?Math.round(100*d.present/d.all.length):0}%"></i></div><div class="sm">${d.present} حاضر · ${d.absent} غائب · ${d.all.length-d.present-d.absent} دون تسجيل</div></div><div class="box"><b>اشتراكات الفترة الحالية غير المدفوعة (${d.due.length})</b>${d.due.map(it=>`<div class="financeLine">${esc(it.name)} · ${fmt(feeFor(it))}</div>`).join('')||'<div class="sm">لا توجد اشتراكات معلقة حسب الأسعار الحالية.</div>'}</div><div class="box"><b>ديون الفترات السابقة (${d.oldDebts.length})</b>${d.oldDebts.map(r=>`<div class="financeLine row"><span>${esc(r.name)} · ${esc(r.start)} — ${fmt(r.amount)}</span><button class="lnk b" onclick="settleHistoryDebt('${esc(r.id)}')">تسجيل سداد الدين</button></div>`).join('')||'<div class="sm">لا توجد ديون مؤرشفة.</div>'}</div><div class="sm">المداخيل حسب تاريخ تسجيل الدفع، والمصاريف حسب تاريخها. الصافي ليس ربحًا محاسبيًا نهائيًا.</div>`;
 }
 function renderInsights(d){
  const day=today();
@@ -702,13 +779,13 @@ async function addExpense(){
 function removeExpense(id){if(isAdmin&&confirm('حذف هذا المصروف نهائيًا؟'))db.collection('meta').doc(id).delete().catch(fail);}
 function printDashboard(){
  if(!isAdmin)return; const d=dashboardData(); const w=window.open('','_blank'); if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px;color:#17213a}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}@media print{body{padding:0}}
 </style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
 }
 function receipt(id){
  if(!isAdmin)return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
  const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px}article{border:2px solid #333;padding:25px}p{line-height:2}#extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
+ w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px;color:#17213a}article{border:2px solid #253263;padding:25px;border-radius:12px}p{line-height:2}@media print{body{padding:0}}
 </style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
 }
 // ملف الطفل: معلومات إضافية مستقلة عن سجل التسجيل والحضور.
