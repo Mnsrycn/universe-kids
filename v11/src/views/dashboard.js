@@ -1,20 +1,10 @@
-export function dashboardView(session) {
+export function dashboardView(session, data = null) {
   const title = session.role === "admin" ? "مركز مراقبة الروضة" : "مساحة العمل";
+  const metrics = [["الأطفال المسجلون",data?.children],["طلاب الدعم",data?.tutoring],["حاضر اليوم",data?.present],["غائب اليوم",data?.absent],["اشتراكات منتهية",data?.expired]].filter(([,value]) => value !== null && value !== undefined);
   return `
-    <div class="page-heading">
-      <div><h1>${title}</h1><p>مرحباً ${escapeHtml(session.label)}، هذه نقطة انطلاق النسخة الجديدة.</p></div>
-    </div>
-    <div class="metric-grid">
-      <article class="metric"><span>الأطفال المسجلون</span><strong>—</strong></article>
-      <article class="metric"><span>حضور اليوم</span><strong>—</strong></article>
-      <article class="metric"><span>اشتراكات تحتاج متابعة</span><strong>—</strong></article>
-      <article class="metric"><span>المدفوعات والديون</span><strong>—</strong></article>
-    </div>
-    <section class="panel"><h3>قاعدة العمل في V11</h3>
-      <p class="notice">هذه واجهة تأسيسية جديدة. لن نعرض أرقاماً تقديرية على أنها بيانات حقيقية. ستظهر مؤشرات Firebase بعد ربط وحدات البيانات واختبار صلاحيات كل دور.</p>
-    </section>
+    <div class="page-heading"><div><h1>${title}</h1><p>مرحباً ${escapeHtml(session.label)}، ملخص يوم ${escapeHtml(data?.date || "—")}.</p></div></div>
+    <div class="metric-grid">${metrics.map(([label,value]) => `<article class="metric"><span>${label}</span><strong>${Number(value).toLocaleString("ar-DZ")}</strong></article>`).join("")}</div>
+    <section class="panel"><h3>حالة لوحة المتابعة</h3><p class="notice">${data ? "تم تحميل المؤشرات المتاحة وفق صلاحيات حسابك. ستضاف المؤشرات المالية والاشتراكات التفصيلية بعد التحقق من مخطط بياناتها." : "جارٍ تحميل البيانات من Firebase…"}</p></section>
   `;
 }
-function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
-}
+function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char])); }
