@@ -175,7 +175,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     if(event.target.id==="child-edit-form"){
       event.preventDefault();if(session.role!=="admin"&&session.role!=="secretary")return;
       const form=event.target,button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#child-edit-status"),values=Object.fromEntries(new FormData(form).entries());
-      values.meal=values.meal==="on";button.disabled=true;if(status)status.textContent="جارٍ حفظ التعديلات…";
+      values.meal=values.meal==="on";values.transport=values.transport==="on";button.disabled=true;if(status)status.textContent="جارٍ حفظ التعديلات…";
       try{await updateChild(db,session,pageContent.dataset.editChildId,values);currentChildren=await loadChildren(db,session);router.navigate("children");}
       catch(error){if(status)status.textContent=error.message||"تعذر تعديل بيانات الطفل.";button.disabled=false;}
       return;
@@ -260,7 +260,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           const data=new FormData(form);
           button.disabled=true;status.textContent="جارٍ حفظ التسجيل…";
           try {
-            await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on"});
+            await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on",transport:data.get("transport")==="on"});
             currentChildren=await loadChildren(db,session);
             content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+' <button class="quiet-btn" type="button" data-edit-child="'+escapeHtml(row.id)+'">تعديل</button> <button class="quiet-btn danger-btn" type="button" data-delete-child="'+escapeHtml(row.id)+'">حذف</button></td>':'')+'</tr>').join("");
             content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
