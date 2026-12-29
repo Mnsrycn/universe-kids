@@ -191,13 +191,17 @@ service cloud.firestore {
 
     match /meta/{id} {
       allow read: if isAdmin()
-        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember']);
+        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember', 'childProfile', 'childProfileHistory']);
       allow create: if isAdmin()
-        || (isSecretary() && request.resource.data.get('type', '') == 'pickupContact');
+        || (isSecretary() && request.resource.data.get('type', '') in ['pickupContact', 'childProfile', 'childProfileHistory']);
       allow update: if isAdmin()
         || (isSecretary()
           && resource.data.get('type', '') == 'pickupContact'
           && request.resource.data.get('type', '') == 'pickupContact'
+          && request.resource.data.get('childId', '') == resource.data.get('childId', ''))
+        || (isSecretary()
+          && resource.data.get('type', '') == 'childProfile'
+          && request.resource.data.get('type', '') == 'childProfile'
           && request.resource.data.get('childId', '') == resource.data.get('childId', ''));
       allow delete: if isAdmin()
         || (isSecretary() && resource.data.get('type', '') == 'pickupContact');
@@ -205,7 +209,28 @@ service cloud.firestore {
 
     match /periodHistory/{id} {
       allow read, create: if isAdmin() || isSecretary();
-      allow update, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isSecretary()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid'])
+          && request.resource.data.get('paid', false) is bool);
+      allow delete: if isAdmin();
+    }
+
+    match /debtLedger/{id} {
+      allow read: if isAdmin() || isSecretary();
+      allow create: if isAdmin()
+        && request.resource.data.get('amount', 0) is number
+        && request.resource.data.amount > 0
+        && request.resource.data.get('remaining', 0) == request.resource.data.amount
+        && request.resource.data.get('status', '') == 'open';
+      allow update: if isAdmin()
+        || (isSecretary()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settled', 'remaining', 'status', 'settlements', 'updatedAt'])
+          && request.resource.data.get('amount', -1) == resource.data.get('amount', -2)
+          && request.resource.data.get('remaining', -1) >= 0
+          && request.resource.data.get('settled', -1) >= 0
+          && request.resource.data.get('status', '') in ['open', 'partial', 'paid']);
+      allow delete: if isAdmin();
     }
 
     match /monthlyArchives/{month} {
