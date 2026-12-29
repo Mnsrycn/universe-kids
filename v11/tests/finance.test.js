@@ -21,3 +21,13 @@ test("paid expired period can be renewed without duplicating its old payment",as
 test("tutoring renews after eight attended sessions",async()=>{const attendance={};for(let i=1;i<=8;i++){const day=String(i).padStart(2,"0");attendance["tut1_2026-12-"+day]={mode:"s",childId:"tut1",date:"2026-12-"+day,status:"p"};}const db=fakeDb({tutoring:{tut1:{name:"تلميذ",start:"2026-12-01",target:8}},attendance});const result=await recordPayment(db,{role:"secretary"},"tutoring","tut1",{tut:5000},"2026-12-29");assert.equal(result.renewed,true);assert.equal(db.stores.get("tutoring").get("tut1").start,"2026-12-29");});
 
 test("transport fee is added only for children enrolled in transport",async()=>{const db=fakeDb({children:{kid1:{name:"طفل",start:"2026-12-01",end:"2026-12-31",plan:"full",transport:true}},attendance:{}});const result=await recordPayment(db,{role:"secretary"},"children","kid1",{full:10000,transport:1500},"2026-12-29");assert.equal(result.amount,11500);});
+
+test("renewal refreshes an existing archive paid flag from the payment ledger",async()=>{
+ const db=fakeDb({
+  children:{kid1:{name:"طفل",start:"2026-11-01",end:"2026-12-01",plan:"full"}},
+  payments:{"kid1_2026-11-01":{amount:10000}},
+  periodHistory:{"kid1_2026-11-01":{childId:"kid1",start:"2026-11-01",paid:false,amount:10000}}
+ });
+ await recordPayment(db,{role:"secretary"},"children","kid1",{full:10000},"2026-12-29");
+ assert.equal(db.stores.get("periodHistory").get("kid1_2026-11-01").paid,true);
+});
