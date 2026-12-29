@@ -8,8 +8,16 @@ export async function loadChildProfile(db,childId){
   const snap=await db.collection("meta").doc("childProfile_"+childId).get();
   return snap.exists?(snap.data()||{}):{};
 }
-export async function saveChildProfile(db,childId,values){
+export async function loadChildProfileHistory(db,childId){
+  const snap=await db.collection("meta").where("type","==","childProfileHistory").where("childId","==",childId).get();
+  return snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.changedAt||"").localeCompare(a.changedAt||""));
+}
+export async function saveChildProfile(db,childId,values,session={}){
+  const ref=db.collection("meta").doc("childProfile_"+childId),previous=await ref.get();
+  if(previous.exists){
+    await db.collection("meta").add({type:"childProfileHistory",childId,changedAt:new Date().toISOString(),changedBy:session.user?.uid||"",snapshot:previous.data()||{}});
+  }
   const data={type:"childProfile",childId};
   for(const [,fields] of sections)for(const [key] of fields)data[key]=String(values[key]||"").trim();
-  await db.collection("meta").doc("childProfile_"+childId).set(data,{merge:true});
+  await ref.set(data,{merge:true});
 }
