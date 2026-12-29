@@ -233,6 +233,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#operation-status"),values=Object.fromEntries(new FormData(form).entries()),kind=form.dataset.kind;button.disabled=true;
       try{
         const file=form.querySelector('input[name="photo"]')?.files?.[0];
+        if(!file)delete values.photo;
         if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("اختر صورة JPG أو PNG أو WebP أقل من 8 MB.");values.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,900/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.7);data.length>360000?reject(new Error("حجم الصورة بعد الضغط كبير جداً.")):resolve(data);};image.src=reader.result;};reader.readAsDataURL(file);});}
         await saveOperation(db,session,kind,values);currentOperations=await loadOperations(db,session);pageContent.innerHTML=operationsView(currentOperations,kind);
       }catch(error){showError(status,error);button.disabled=false;}return;
