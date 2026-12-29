@@ -14,17 +14,26 @@ function fakeDb(initial=[]){
   }};
   return db;
 }
-test("nursery attendance refuses dates after rolling 30-day end when end field is absent",async()=>{
+test("nursery attendance is accepted after subscription expiry and flagged for debt review",async()=>{
   const db=fakeDb();
-  await assert.rejects(markAttendance(db,{role:"admin"},{id:"kid1",g:"tam",start:"2026-01-01"},"p","2026-02-01","k","2026-12-29"),/انتهى اشتراك الطفل/);
-  assert.equal(db.writes.length,0);
+  await markAttendance(db,{role:"admin"},{id:"kid1",g:"tam",start:"2026-01-01"},"p","2026-02-01","k","2026-12-29");
+  assert.equal(db.writes.length,1);
+  assert.equal(db.writes[0].data.status,"p");
+  assert.equal(db.writes[0].data.subscriptionExpired,true);
+  assert.equal(db.writes[0].data.debtReviewRequired,true);
 });
-test("nursery attendance allows a date on the rolling period end",async()=>{
+test("nursery attendance allows a date on the rolling period end without debt flag",async()=>{
   const db=fakeDb();
   await markAttendance(db,{role:"admin"},{id:"kid1",g:"tam",start:"2026-01-01"},"p","2026-01-31","k","2026-12-29");
   assert.equal(db.writes.length,1);
   assert.equal(db.writes[0].data.mode,"k");
   assert.equal(db.writes[0].data.group,"tam");
+  assert.equal(db.writes[0].data.debtReviewRequired,false);
+});
+test("nursery attendance still rejects dates before enrollment",async()=>{
+  const db=fakeDb();
+  await assert.rejects(markAttendance(db,{role:"admin"},{id:"kid1",g:"tam",start:"2026-01-01"},"p","2025-12-31","k","2026-12-29"),/التاريخ يسبق بداية الاشتراك/);
+  assert.equal(db.writes.length,0);
 });
 test("tutoring attendance blocks a ninth present session",async()=>{
   const days=[1,2,3,6,7,8,9,10];
