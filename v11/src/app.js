@@ -9,7 +9,7 @@ import { childrenView, childEditView } from "./views/children.js";
 import { attendanceView } from "./views/attendance.js";
 import { loadChildProfile, saveChildProfile } from "./services/childProfiles.js";
 import { childProfileView } from "./views/childProfile.js";
-import { loadPickupContacts, savePickupContact, togglePickupContact } from "./services/pickup.js";
+import { loadPickupContacts, savePickupContact, togglePickupContact, loadPickupLogs, recordPickupHandover } from "./services/pickup.js";
 import { pickupView } from "./views/pickup.js";
 import { loadTutoring, createTutoring, updateTutoring, archiveTutoring } from "./services/tutoring.js";
 import { tutoringView, tutoringEditView } from "./views/tutoring.js";
@@ -81,6 +81,7 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentChildren = [];
   let currentAttendance = null;
   let currentPickupRows = [];
+  let currentPickupLogs = [];
   let currentTutoringRows = [];
   let currentFinance = null;
   let currentStaff = null;
@@ -231,7 +232,8 @@ function renderWorkspace(session, db, route = "dashboard") {
       pickupButton.disabled=true;
       try{
         currentPickupRows=await loadPickupContacts(db,child.id);
-        if(router?.current==="children"){pageContent.dataset.pickupChildId=child.id;pageContent.dataset.pickupContactId="";pageContent.innerHTML=pickupView(child,currentPickupRows);}
+        currentPickupLogs=await loadPickupLogs(db,session,child.id);
+        if(router?.current==="children"){pageContent.dataset.pickupChildId=child.id;pageContent.dataset.pickupContactId="";pageContent.innerHTML=pickupView(child,currentPickupRows,null,currentPickupLogs,session.role==="admin");}
       }catch(error){pickupButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
       return;
     }
@@ -239,7 +241,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     if(editPickup){
       const child=currentChildren.find(item=>item.id===pageContent.dataset.pickupChildId);
       const row=currentPickupRows.find(item=>item.id===editPickup.dataset.pickupEdit);
-      if(child&&row){pageContent.dataset.pickupContactId=row.id;pageContent.innerHTML=pickupView(child,currentPickupRows,row);}
+      if(child&&row){pageContent.dataset.pickupContactId=row.id;pageContent.innerHTML=pickupView(child,currentPickupRows,row,currentPickupLogs,session.role==="admin");}
       return;
     }
     const togglePickup=event.target.closest("[data-pickup-toggle]");
@@ -248,7 +250,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       const row=currentPickupRows.find(item=>item.id===togglePickup.dataset.pickupToggle);
       if(!child||!row)return;
       togglePickup.disabled=true;
-      try{await togglePickupContact(db,row.id,row.active);currentPickupRows=await loadPickupContacts(db,child.id);pageContent.innerHTML=pickupView(child,currentPickupRows);}
+      try{await togglePickupContact(db,row.id,row.active);currentPickupRows=await loadPickupContacts(db,child.id);pageContent.innerHTML=pickupView(child,currentPickupRows,null,currentPickupLogs,session.role==="admin");}
       catch(error){togglePickup.disabled=false;showError(pageContent.querySelector("#pickup-status"),error);}
       return;
     }
@@ -329,6 +331,20 @@ function renderWorkspace(session, db, route = "dashboard") {
       button.disabled=true;status.textContent="جارٍ حفظ الملف…";
       try{await saveChildProfile(db,child.id,values);status.textContent="تم حفظ ملف الطفل.";button.disabled=false;}
       catch(error){showError(status,error);button.disabled=false;}
+      return;
+    }
+    if(event.target.id==="pickup-log-form"){
+      event.preventDefault();
+      if(session.role!=="admin")return;
+      const form=event.target,button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#pickup-log-status"),values=Object.fromEntries(new FormData(form).entries()),child=currentChildren.find(item=>item.id===pageContent.dataset.pickupChildId);
+      if(!child)return;
+      if(values.verified!=="on"){showError(status,new Error("أكد التحقق من هوية المستلم."));return;}
+      button.disabled=true;
+      try{
+        await recordPickupHandover(db,session,child.id,values.contactId,values.when,values.note);
+        currentPickupLogs=await loadPickupLogs(db,session,child.id);
+        pageContent.innerHTML=pickupView(child,currentPickupRows,null,currentPickupLogs,true);
+      }catch(error){showError(status,error);button.disabled=false;}
       return;
     }
     if(event.target.id==="pickup-form"){
