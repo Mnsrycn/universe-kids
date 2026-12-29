@@ -125,3 +125,6 @@ body{background:#f4f6fb;color:var(--uk-ink);letter-spacing:0}
  body.print-receipt #receipt-panel{display:block!important;position:static!important;margin:0!important;border:0!important;box-shadow:none!important}
  body.print-receipt #receipt-panel button{display:none!important}
 }
+
+.archive-json{max-width:100%;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;padding:12px;border-radius:10px;background:#f5f7fb;color:#24314a;font:12px/1.6 ui-monospace,monospace}
+@media print{.archive-json{max-height:none;overflow:visible;white-space:pre-wrap;background:#fff;color:#111}}
