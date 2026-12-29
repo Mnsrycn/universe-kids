@@ -191,13 +191,17 @@ service cloud.firestore {
 
     match /meta/{id} {
       allow read: if isAdmin()
-        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember']);
+        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember', 'childProfile', 'childProfileHistory']);
       allow create: if isAdmin()
-        || (isSecretary() && request.resource.data.get('type', '') == 'pickupContact');
+        || (isSecretary() && request.resource.data.get('type', '') in ['pickupContact', 'childProfile', 'childProfileHistory']);
       allow update: if isAdmin()
         || (isSecretary()
           && resource.data.get('type', '') == 'pickupContact'
           && request.resource.data.get('type', '') == 'pickupContact'
+          && request.resource.data.get('childId', '') == resource.data.get('childId', ''))
+        || (isSecretary()
+          && resource.data.get('type', '') == 'childProfile'
+          && request.resource.data.get('type', '') == 'childProfile'
           && request.resource.data.get('childId', '') == resource.data.get('childId', ''));
       allow delete: if isAdmin()
         || (isSecretary() && resource.data.get('type', '') == 'pickupContact');
