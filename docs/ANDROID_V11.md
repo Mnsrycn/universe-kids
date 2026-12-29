@@ -1,6 +1,6 @@
 # V11 Android build
 
-The V11 branch now contains a Capacitor wrapper configuration and a GitHub Actions workflow that builds an unsigned debug APK.
+The V11 branch now contains a Capacitor wrapper configuration and a GitHub Actions workflow that builds an unsigned debug APK. The first successful artifact is available from run `52619120613` (`universe-kids-v11-debug-apk`, approximately 3.8 MB; artifact retention is 14 days).
 
 ## Build
 1. Open the repository's Actions tab.
