@@ -9,7 +9,6 @@ export async function loadAttendance(db,session,date=today(),modeOverride=null){
   let aq=db.collection("attendance");
   if(tutoring)aq=aq.where("mode","==","s");
   else if(groupForRole[session.role])aq=aq.where("mode","==","k").where("group","==",groupForRole[session.role]);
-  if(!tutoring)aq=aq.where("date","==",date);
   const attendanceSnap=await aq.get(),records=attendanceSnap.docs.map(d=>({id:d.id,...d.data()})),byId={};
   records.filter(r=>r.date===date).forEach(r=>byId[r.childId]=r);
   return {students,byId,records,date,tutoring};
