@@ -139,6 +139,8 @@ function renderWorkspace(session, db, route = "dashboard") {
       const receipt={id:payment?.docId||key,name:row.name,kind:row.kind,subject:row.subject||"",plan:row.plan||"",meal:!!row.meal,transport:!!row.transport,start:payment?.start||row.start||"",periodEnd:payment?.periodEnd||row.end||"",amount:Number(payment?.amount??amount),at:payment?.at||"",status:payment?"مدفوع":"غير مدفوع"};
       pageContent.innerHTML=financeView(currentFinance,session,receipt);return;
     }
+    const backFinance=event.target.closest("[data-back-finance]");
+    if(backFinance){pageContent.innerHTML=financeView(currentFinance,session);return;}
     const printReceipt=event.target.closest("[data-print-receipt]");
     if(printReceipt){
       const cleanup=()=>document.body.classList.remove("print-receipt");
