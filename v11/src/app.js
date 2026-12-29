@@ -13,6 +13,8 @@ import { loadPickupContacts, savePickupContact, togglePickupContact } from "./se
 import { pickupView } from "./views/pickup.js";
 import { loadTutoring, createTutoring } from "./services/tutoring.js";
 import { tutoringView } from "./views/tutoring.js";
+import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } from "./services/finance.js";
+import { financeView } from "./views/finance.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -68,9 +70,15 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentAttendance = null;
   let currentPickupRows = [];
   let currentTutoringRows = [];
+  let currentFinance = null;
   let router;
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
+  pageContent.addEventListener("change", event => {
+    if(event.target.id!=="expense-month"||!currentFinance)return;const list=pageContent.querySelector("#expense-list");if(!list)return;
+    const month=event.target.value,rows=currentFinance.expenses.filter(e=>(e.date||"").slice(0,7)===month).sort((a,b)=>b.date.localeCompare(a.date)),total=rows.reduce((n,e)=>n+(Number(e.amount)||0),0);
+    list.innerHTML='<p><strong>الإجمالي: '+total.toLocaleString("fr-FR")+' د.ج</strong></p>'+rows.map(e=>'<article class="expense-row"><div><strong>'+escapeHtml(e.name)+'</strong><small>'+escapeHtml(e.date)+' · '+escapeHtml(e.cat||"أخرى")+'</small></div><strong>'+Number(e.amount||0).toLocaleString("fr-FR")+' د.ج</strong><button class="quiet-btn danger-btn" type="button" data-delete-expense="'+escapeHtml(e.id)+'">حذف</button></article>').join("")||'<p class="muted">لا توجد مصاريف لهذا الشهر.</p>';
+  });
   pageContent.addEventListener("change", async event => {
     if (event.target.id !== "attendance-date" || !currentAttendance) return;
     const date=event.target.value;
@@ -80,6 +88,19 @@ function renderWorkspace(session, db, route = "dashboard") {
     } catch(error) { showError(pageContent.querySelector("#attendance-status"),error); }
   });
   pageContent.addEventListener("click", async event => {
+    const payButton=event.target.closest("[data-pay-kind]");
+    if(payButton){
+      payButton.disabled=true;const status=pageContent.querySelector("#finance-status");if(status)status.textContent="جارٍ تسجيل الدفع…";
+      try{await recordPayment(db,session,payButton.dataset.payKind,payButton.dataset.payId,currentFinance?.prices||{});currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع وتحديث حالة الاشتراك."));}
+      catch(error){if(status)status.textContent=error.message||"تعذر تسجيل الدفع.";payButton.disabled=false;}return;
+    }
+    const expenseButton=event.target.closest("[data-delete-expense]");
+    if(expenseButton&&session.role==="admin"){
+      if(!window.confirm("تأكيد حذف سجل المصروف؟"))return;expenseButton.disabled=true;
+      try{await deleteExpense(db,session,expenseButton.dataset.deleteExpense);currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);}
+      catch(error){expenseButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر حذف المصروف.";}return;
+    }
+
     const deleteButton=event.target.closest("[data-delete-child]");
     if(deleteButton&&(session.role==="admin"||session.role==="secretary")){
       const child=currentChildren.find(item=>item.id===deleteButton.dataset.deleteChild);
@@ -136,6 +157,13 @@ function renderWorkspace(session, db, route = "dashboard") {
       const profile=await loadChildProfile(db,child.id);
       if(router?.current==="children"){pageContent.dataset.profileChildId=child.id;pageContent.innerHTML=childProfileView(child,profile);}
     }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
+  });
+  pageContent.addEventListener("submit", async event => {
+    const form=event.target;if(!["prices-form","expense-form"].includes(form.id))return;event.preventDefault();
+    const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".status"),values=Object.fromEntries(new FormData(form).entries());
+    button.disabled=true;if(status)status.textContent="جارٍ الحفظ…";
+    try{if(form.id==="prices-form")await savePrices(db,session,values);else await addExpense(db,session,values);currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم حفظ العملية."));}
+    catch(error){if(status)status.textContent=error.message||"تعذر الحفظ.";button.disabled=false;}
   });
   pageContent.addEventListener("submit", async event => {
     if(event.target.id==="profile-form"){
@@ -263,6 +291,12 @@ function renderWorkspace(session, db, route = "dashboard") {
           }catch(error){showError(status,error);button.disabled=false;}
         });
       }catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل تلاميذ الدعم.")+'</p></section>';}
+      return;
+    }
+    if(next==="finance"){
+      content.innerHTML='<section class="panel"><p class="muted">جارٍ تحميل الحسابات المالية…</p></section>';
+      try{currentFinance=await loadFinance(db,session);if(router.current===next)content.innerHTML=financeView(currentFinance,session);}
+      catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل الحسابات المالية.")+'</p></section>';}
       return;
     }
     if (next === "attendance") {
