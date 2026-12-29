@@ -14,7 +14,7 @@ export async function createChild(db,input){
   const snap=await db.collection("children").where("g","==",input.group).get();
   const max=snap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
   const end=addDays(input.start,30);
-  const doc=await db.collection("children").add({name,g:input.group,num:max+1,target:24,start:input.start,end,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal});
+  const doc=await db.collection("children").add({name,g:input.group,num:max+1,target:24,start:input.start,end,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,transport:!!input.transport});
   return doc.id;
 }
 function localDate(){const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
@@ -33,7 +33,7 @@ export async function updateChild(db,session,childId,input){
   if(!["inf","tam","tah"].includes(input.group))throw new Error("القسم المحدد غير صحيح.");
   const ref=db.collection("children").doc(childId),snap=await ref.get();
   if(!snap.exists)throw new Error("سجل الطفل غير موجود.");
-  const current=snap.data(),next={name,g:input.group,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,target:Math.max(1,Math.floor(Number(input.target)||24))};
+  const current=snap.data(),next={name,g:input.group,phone:String(input.phone||"").trim(),plan:input.plan==="half"?"half":"full",meal:!!input.meal,transport:!!input.transport,target:Math.max(1,Math.floor(Number(input.target)||24))};
   if(current.g!==input.group){
     const groupSnap=await db.collection("children").where("g","==",input.group).get();
     const max=groupSnap.docs.reduce((n,d)=>Math.max(n,Number(d.data().num)||0),0);
