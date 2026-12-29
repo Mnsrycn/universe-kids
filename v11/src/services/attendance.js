@@ -5,7 +5,7 @@ export async function loadAttendance(db,session,date=today(),modeOverride=null){
   const tutoring=modeOverride==="s"||(!modeOverride&&session.role==="tutoring");
   let students;
   if(tutoring){const snap=await db.collection("tutoring").get();students=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.archived!==true);}
-  else{let q=db.collection("children");if(groupForRole[session.role])q=q.where("g","==",groupForRole[session.role]);const snap=await q.get();students=snap.docs.map(d=>({id:d.id,...d.data()}));}
+  else{let q=db.collection("children");if(groupForRole[session.role])q=q.where("g","==",groupForRole[session.role]);const snap=await q.get();students=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.archived!==true);}
   let aq=db.collection("attendance");
   if(tutoring)aq=aq.where("mode","==","s");
   else if(groupForRole[session.role])aq=aq.where("mode","==","k").where("group","==",groupForRole[session.role]);
