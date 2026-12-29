@@ -361,7 +361,7 @@ function renderWorkspace(session, db, route = "dashboard") {
         await savePickupContact(db,child.id,values,id);
         currentPickupRows=await loadPickupContacts(db,child.id);
         pageContent.dataset.pickupContactId="";
-        pageContent.innerHTML=pickupView(child,currentPickupRows);
+        currentPickupLogs=await loadPickupLogs(db,session,child.id);pageContent.innerHTML=pickupView(child,currentPickupRows,null,currentPickupLogs,session.role==="admin");
       }catch(error){showError(status,error);button.disabled=false;}
     }
   });
