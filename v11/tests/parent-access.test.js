@@ -37,6 +37,7 @@ test("parent QR is secret, 60-day, monthly and replaces an earlier same-month to
   firebase:{firestore:{Timestamp:timestamp,FieldValue:{serverTimestamp:()=>null}}},
   location:{href:"https://example.test/universe-kids/v11/"}
  };
+ globalThis.location=globalThis.window.location;
  const result=await createParentAccess(db,{role:"secretary",user:{uid:"sec"}},{id:"kid1",name:"طفل",g:"tam",start:"2026-12-01",end:"2026-12-31",plan:"full",meal:true,transport:true});
  assert.match(result.token,/^[a-f0-9]{64}$/);
  assert.equal(result.expires,new Date(Date.now()+60*86400000).toISOString().slice(0,10));
