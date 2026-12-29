@@ -13,8 +13,8 @@ export async function loadDashboard(db, session) {
   const tasks=[];
   if (session.role==="admin" || session.role==="secretary") {
     tasks.push(db.collection("children").get().then(s=>{
-      result.children=s.size;
-      result.expired=s.docs.filter(d=>nurseryEnd(d.data())<today).length;
+      const active=s.docs.filter(d=>d.data().archived!==true);result.children=active.length;
+      result.expired=active.filter(d=>nurseryEnd(d.data())<today).length;
     }));
     tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
     tasks.push(db.collection("attendance").where("date","==",today).get().then(s=>{
@@ -44,7 +44,7 @@ export async function loadDashboard(db, session) {
     }
   } else if (groupForRole[session.role]) {
     const group=groupForRole[session.role];
-    tasks.push(db.collection("children").where("g","==",group).get().then(s=>{result.children=s.size;}));
+    tasks.push(db.collection("children").where("g","==",group).get().then(s=>{result.children=s.docs.filter(d=>d.data().archived!==true).length;}));
     tasks.push(db.collection("attendance").where("mode","==","k").where("group","==",group).get().then(s=>{
       const rows=s.docs.filter(d=>d.data().date===today);
       result.present=rows.filter(d=>d.data().status==="p").length;
