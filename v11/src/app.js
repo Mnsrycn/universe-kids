@@ -191,7 +191,8 @@ function renderWorkspace(session, db, route = "dashboard") {
         content.querySelector("#child-search")?.addEventListener("input", event => {
           const q=event.target.value.trim().toLocaleLowerCase("ar");
           const filtered=currentChildren.filter(row=>String(row.name||"").toLocaleLowerCase("ar").includes(q));
-            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+'</td>':'')+'</tr>').join("");
+          const body=content.querySelector("#children-rows");
+          if(!body)return;
           body.innerHTML=filtered.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td>'+(session.role==="admin"||session.role==="secretary"?'<td><button class="quiet-btn" type="button" data-pickup="'+escapeHtml(row.id)+'">المخولون</button> '+(session.role==="admin"?'<button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">الملف</button>':'')+'</td>':'')+'</tr>').join("")||'<tr><td colspan="6">لا توجد نتائج.</td></tr>';
         });
         content.querySelector("#child-form")?.addEventListener("submit", async event => {
