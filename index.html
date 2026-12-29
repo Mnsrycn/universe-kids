@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>Universe Kids V5 | روضة وأكاديمية النجاح</title>
+<title>Universe Kids V8 Pro | روضة وأكاديمية النجاح</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="روضة وأكاديمية النجاح">
@@ -103,6 +103,167 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
 
 #profileDlg{width:min(760px,94vw);max-height:90vh;overflow:auto;border:0;border-radius:22px;padding:20px;color:#253263;background:white}#profileDlg::backdrop{background:#15203b88}.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.profile-grid label{display:block;font-size:13px;color:#454d68}.profile-grid input,.profile-grid textarea{width:100%;box-sizing:border-box;margin:4px 0 8px}.profile-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.profile-tabs button{border:0;border-radius:12px;padding:9px;background:#e8e9f5;color:#253263}.profile-tabs button.active{background:#253263;color:white}.profile-head{background:#eef8f7;border-radius:16px;padding:14px}.profile-pane[hidden]{display:none!important}.profile-pane textarea{min-height:80px}.profile-stat{padding:10px;background:#f1f3fa;border-radius:12px}.profile-stat strong{display:block;font-size:20px}.profile-label{font-weight:bold;margin:12px 0 6px}.profile-note{font-size:12px;color:#596278}
 #extraForm[hidden]{display:none!important}.extra-form label{display:block;margin:10px 0;color:#253263;font-weight:600}.extra-form input,.extra-form select,.extra-form textarea{display:block;width:100%;box-sizing:border-box;margin-top:5px}.extra-form textarea{font:inherit;border:1px solid #cbd5e1;border-radius:10px;padding:10px}#extraTabs{display:flex;gap:6px;flex-wrap:wrap}#extraTabs button{padding:9px;border:0;border-radius:10px;background:#e8e9f5;color:#253263}#extraTabs button.on{background:#253263;color:white}
+
+/* V8 Pro — إدارة الروضة */
+#v7{animation:ukFade .22s ease both}
+#extraTabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:16px 0}
+#extraTabs button{min-height:48px;border:1px solid var(--line);border-radius:14px;background:#fff;color:var(--navy);font:inherit;font-weight:700;padding:10px;transition:transform .18s,box-shadow .18s,background .18s}
+#extraTabs button:hover{transform:translateY(-2px);box-shadow:0 7px 18px #25326314}
+#extraTabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#extraForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;align-items:end}
+#extraForm label{display:block;color:var(--ink);font-size:13px;font-weight:700}
+#extraForm input,#extraForm select,#extraForm textarea{display:block;width:100%;margin:5px 0 0;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff;color:var(--ink);font:inherit}
+#extraForm textarea{min-height:92px;resize:vertical}
+#extraForm button[type=submit]{grid-column:1/-1;max-width:260px}
+#extraList .box{animation:ukFade .2s ease both}
+#extraList .box img{object-fit:cover}
+#extraStatus{padding:10px 12px;border-radius:12px;background:#e8f6ef;margin:10px 0;font-size:13px}
+#extraStatus.danger{background:#fff0f1;color:var(--bad)}
+#extraList .actions button{min-width:100px}
+.uk-extra-empty{padding:24px;text-align:center;color:var(--mute);background:#fff;border:1px dashed var(--line);border-radius:16px}
+@keyframes ukFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){#extraTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#extraForm button[type=submit]{max-width:none}}
+@media print{body>*:not(#ukPrintArea){display:none!important}#ukPrintArea{display:block!important}}
+
+
+/* V8 Pro visual refresh — dashboard, navigation and responsive surfaces */
+:root{--uk-shadow:0 14px 34px rgba(31,48,91,.075);--uk-radius:22px}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 88% 0%,rgba(22,141,135,.075),transparent 34%),var(--bg)}
+#app>header{backdrop-filter:saturate(145%) blur(14px)}
+#app>header .t b{letter-spacing:.2px;text-shadow:0 2px 14px #101a4038}
+#app>main>section{animation:ukPageIn .28s ease both}
+.uk-welcome{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:space-between;gap:18px;overflow:hidden;margin:0 0 20px;padding:26px 28px;border:1px solid #ffffff35;border-radius:26px;color:#fff;background:linear-gradient(118deg,#202c5b 0%,#2e477b 58%,#168d87 125%);box-shadow:0 18px 42px rgba(37,50,99,.17)}
+.uk-welcome:before,.uk-welcome:after{content:"";position:absolute;z-index:-1;border:1px solid #ffffff18;border-radius:50%;pointer-events:none}
+.uk-welcome:before{width:260px;height:260px;left:8%;top:-175px}
+.uk-welcome:after{width:170px;height:170px;left:22%;bottom:-130px}
+.uk-welcome .uk-eyebrow{display:inline-block;margin-bottom:9px;color:#bcebe5;font:700 10px/1.4 Arial,sans-serif;letter-spacing:1.5px}
+.uk-welcome .sectionTitle{margin:0;color:#fff;font-size:clamp(22px,3vw,30px);letter-spacing:-.3px}
+.uk-welcome p{margin:7px 0 0;color:#e0e8f7;font-size:13px}
+.uk-welcome-mark{display:grid;place-items:center;flex:none;width:66px;height:66px;border:1px solid #ffffff40;border-radius:21px;background:#ffffff17;color:#ffdc8b;font-size:36px;transform:rotate(-8deg);box-shadow:inset 0 1px #ffffff30}
+.kpi{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 13px 28px rgba(31,48,91,.11)}
+.kpi:after{content:"";position:absolute;width:78px;height:78px;left:-25px;bottom:-43px;border-radius:50%;background:currentColor;opacity:.035}
+.box{transition:box-shadow .2s ease,border-color .2s ease}
+.box:hover{border-color:#d3dce9;box-shadow:var(--uk-shadow)}
+#dashDetail>.box{padding:20px}
+.sectionTitle{letter-spacing:-.35px}
+#app nav button{transition:background .18s ease,color .18s ease,transform .18s ease}
+#app nav button:active{transform:scale(.98)}
+#app nav button.on{font-weight:800}
+button.go,.actions button,.secondary{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+button.go:hover,.actions button:hover,.secondary:hover{filter:brightness(1.035);box-shadow:0 7px 16px rgba(37,50,99,.12)}
+button.go:active,.actions button:active,.secondary:active{transform:translateY(1px) scale(.99)}
+input:focus,select:focus,textarea:focus{border-color:#168d87;box-shadow:0 0 0 4px rgba(22,141,135,.10);outline:0}
+#v1>.go{box-shadow:0 8px 18px rgba(22,131,95,.15)}
+#v1 .box,#v2 .box,#v3 .box,#v4 .box{margin-bottom:10px}
+dialog{box-shadow:0 24px 80px rgba(14,25,55,.25)}
+@keyframes ukPageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:600px){.uk-welcome{padding:19px 17px;border-radius:20px;margin-bottom:14px}.uk-welcome-mark{width:48px;height:48px;border-radius:15px;font-size:27px}.uk-welcome p{max-width:250px;font-size:12px}.kpi{min-height:94px}.kpi strong{font-size:20px}}
+@media(min-width:900px){.uk-welcome{padding:30px 34px;margin-bottom:22px}}
+
+
+/* ===== Universe Kids · V9 visual system ===== */
+:root{--bg:#f5f7fc;--card:#fff;--ink:#17233f;--mute:#71809b;--navy:#222b5b;--teal:#18a999;--sun:#f6c65b;--line:#e5eaf3;--ok:#15966d;--bad:#d95770;--shadow:0 12px 34px rgba(30,45,91,.075);--radius:22px}
+html{scroll-behavior:smooth}
+body{background:radial-gradient(ellipse at 12% 0%,#e9efff 0,transparent 38%),var(--bg);color:var(--ink);font-family:'Cairo',Tahoma,sans-serif;min-height:100vh}
+button,input,select,textarea{font-family:inherit}
+header{background:linear-gradient(115deg,#202955 0%,#303b78 62%,#426b83 100%);min-height:82px;padding:13px clamp(16px,3vw,36px);gap:14px;box-shadow:0 8px 28px #20295524}
+header:after{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,transparent,#6ee2d0,#ffd77b,transparent);pointer-events:none}
+header svg{width:54px;height:54px;filter:drop-shadow(0 5px 9px #101a3c55)}
+header .t b{font-family:'Cairo',sans-serif;font-size:24px;letter-spacing:.2px}
+header .t small{color:#d1dcf5;font-size:12px;margin-top:4px}
+header .lnk{border:1px solid #ffffff45;border-radius:14px;padding:9px 17px;background:#ffffff12;color:#fff;transition:.22s}
+header .lnk:hover{background:#ffffff25;transform:translateY(-2px)}
+main{max-width:1440px;padding:30px clamp(14px,3vw,42px) 110px}
+.sectionTitle{font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.4px;color:var(--navy)}
+.uk-welcome{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:20px;padding:clamp(22px,3vw,36px);margin-bottom:22px;border-radius:28px;color:#fff;background:linear-gradient(120deg,#202955,#34417e 58%,#237f83);box-shadow:0 18px 42px #20295525}
+.uk-welcome:before,.uk-welcome:after{content:"";position:absolute;border:1px solid #ffffff20;border-radius:50%;z-index:-1}
+.uk-welcome:before{width:290px;height:290px;left:7%;top:-190px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
+.uk-welcome:after{width:180px;height:180px;left:28%;bottom:-145px}
+.uk-welcome .sectionTitle{color:#fff;font-size:clamp(25px,3vw,36px);margin:7px 0}
+.uk-welcome p{color:#dbe5ff;margin:5px 0 0}
+.uk-eyebrow{font-size:11px;letter-spacing:2px;color:#a8eee0;font-weight:800}
+.uk-welcome-mark{display:grid;place-items:center;width:90px;height:90px;flex:none;border:1px solid #ffffff45;border-radius:28px;background:linear-gradient(145deg,#ffffff28,#ffffff08);font-size:48px;color:#ffdb83;transform:rotate(7deg);box-shadow:inset 0 1px #ffffff55}
+.box,.kpi{border:1px solid #e5eaf3;border-radius:var(--radius);background:rgba(255,255,255,.94);box-shadow:var(--shadow);padding:clamp(14px,2vw,22px);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.box:hover{border-color:#d7e2f2;box-shadow:0 16px 38px #1c2a5615}
+.kpis{gap:15px;margin:20px 0 24px}
+.kpi{min-height:126px;border:1px solid #e4eaf4;border-top:0;padding:19px;display:flex;flex-direction:column;justify-content:center}
+.kpi:before{content:"";position:absolute;inset:0 0 auto;height:4px;background:linear-gradient(90deg,#20b6a3,#8edbd1);border-radius:22px 22px 0 0}
+.kpi:nth-child(3n+2):before{background:linear-gradient(90deg,#f3bd51,#ffe1a0)}
+.kpi:nth-child(3n):before{background:linear-gradient(90deg,#8277df,#b7b0f5)}
+.kpi strong{font-size:clamp(21px,2vw,28px);color:var(--navy);margin-top:10px;line-height:1.3}
+.kpi small{font-size:13px;color:var(--mute);font-weight:700}
+.financeLine{border-color:#edf0f6;padding:13px 2px}
+.rem{border-radius:16px;padding:14px 16px;box-shadow:0 5px 16px #e7b94812}
+input,select,textarea{border:1px solid #dfe6f1;border-radius:13px;background:#fbfcff;color:var(--ink);padding:12px 14px;transition:border-color .2s,box-shadow .2s,background .2s}
+input:hover,select:hover,textarea:hover{border-color:#bdcbe0}
+input:focus,select:focus,textarea:focus{outline:0;border-color:#26a99d;box-shadow:0 0 0 4px #20b6a31a;background:#fff}
+button{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+button:active{transform:scale(.975)}
+button.go{background:linear-gradient(110deg,#252e63,#354584);border-radius:14px;padding:13px 18px;box-shadow:0 7px 16px #28356820}
+button.go:hover{box-shadow:0 11px 22px #28356830;transform:translateY(-2px)}
+button.secondary{background:#edf1fa!important;color:#293665!important;border:1px solid #e0e7f3}
+.actions{gap:10px;margin:15px 0}
+.seg{background:#e9edf6;border-radius:17px;padding:5px}
+.seg button{border-radius:13px}
+.seg button.on{background:linear-gradient(110deg,#252e63,#394a87);box-shadow:0 5px 12px #28356825}
+.chips{gap:9px}
+.chips button{border:1px solid #e3e9f3;border-radius:15px;background:#fff;padding:11px 8px;box-shadow:0 3px 10px #25326308}
+.chips button.on{box-shadow:0 7px 18px #25326320}
+nav{z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-color:#e6eaf2;box-shadow:0 -8px 28px #1b2a5010}
+nav button{font-weight:700;color:#71809b;transition:color .2s,background .2s,transform .2s}
+nav button.on{color:#243263;background:#edf1fa;box-shadow:inset 0 3px 0 #1ba99b}
+.navico{display:inline-grid;place-items:center;width:29px;height:29px;border-radius:10px;background:#eef2f8;font-size:17px;transition:.2s}
+nav button.on .navico{background:#d9f4ef;color:#087f73}
+nav button:hover{color:#243263;background:#f4f6fb}
+nav button:hover .navico{transform:translateY(-2px)}
+#login main{max-width:470px;margin:7vh auto;background:rgba(255,255,255,.92);border:1px solid #e4eaf4;border-radius:30px;padding:34px!important;box-shadow:0 25px 70px #20295520;animation:uk-rise .65s cubic-bezier(.2,.8,.2,1) both}
+#login h2{font-family:'Cairo',sans-serif;font-size:32px;letter-spacing:-.5px}
+#login p{color:var(--mute)}
+#login .box{background:#f8faff;border:1px solid #edf0f7;border-radius:20px}
+dialog{border-radius:24px!important;box-shadow:0 25px 80px #101a3c35}
+#ukUpdateNotice{border:1px solid #cde8e2;border-radius:16px;box-shadow:var(--shadow)}
+/* Responsive desktop workspace and mobile controls */
+@media(min-width:900px){
+ header{margin-right:270px;min-height:86px}
+ #app>main{margin-right:270px;padding:32px 38px 60px}
+ nav{width:270px;padding:116px 18px 24px;gap:9px;background:rgba(255,255,255,.96)}
+ nav .navcaption{font-size:11px;letter-spacing:1px;font-weight:800;color:#9aa6bc;padding:0 15px 12px}
+ nav button{min-height:54px;padding:12px 16px;border-radius:15px;font-size:14px}
+ nav button.on{box-shadow:inset -4px 0 #18a999}
+}
+@media(max-width:899px){
+ header{position:sticky;top:0;z-index:19;min-height:68px}
+ main{padding-top:17px}
+ nav{padding-top:7px}
+ nav button{min-height:61px}
+}
+@media(max-width:560px){
+ header{padding:9px 12px;gap:10px}
+ header svg{width:43px;height:43px}
+ header .t b{font-size:19px}
+ header .t small{font-size:10px}
+ header .lnk{padding:7px 11px;font-size:12px}
+ main{padding:12px 10px 92px}
+ .uk-welcome{border-radius:22px;padding:20px 17px}
+ .uk-welcome-mark{width:58px;height:58px;border-radius:19px;font-size:32px}
+ .uk-welcome p{font-size:12px}
+ .kpis{gap:9px;margin:14px 0}
+ .kpi{min-height:102px;padding:12px;border-radius:17px}
+ .kpi strong{font-size:19px}
+ .kpi small{font-size:11px}
+ .box{border-radius:18px;padding:13px}
+ nav button{font-size:10px;padding:7px 2px}
+ nav .navico{width:25px;height:25px;font-size:15px}
+ .actions button{min-width:100%}
+}
+@keyframes uk-rise{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes uk-page-in{from{opacity:0;transform:translateY(14px) scale(.992);filter:blur(3px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.uk-page-enter{animation:uk-page-in .38s cubic-bezier(.2,.75,.25,1) both}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -128,8 +289,12 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
   </header>
   <main>
     <section id="v5" hidden>
-      <h2 class="sectionTitle">لوحة الإدارة</h2>
-      <div class="sm">ملخص المؤسسة · الروضة والدعم الخصوصي</div>
+      <div class="uk-welcome">
+        <div><span class="uk-eyebrow">UNIVERSE KIDS · MANAGEMENT</span>
+          <h2 class="sectionTitle">مركز مراقبة الروضة</h2>
+          <p>نظرة شاملة على التسجيلات والحضور والحسابات والمهام اليومية.</p>
+        </div><div class="uk-welcome-mark" aria-hidden="true">✦</div>
+      </div>
       <div id="dash"></div>
       <div class="actions"><button class="go" onclick="nav(6)">إدارة المصاريف</button><button class="go secondary" onclick="printDashboard()">طباعة الملخص</button></div>
       <div id="dashDetail"></div>
@@ -137,7 +302,13 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
       <div class="box"><h3 class="sectionTitle">الحركة المالية · 6 أشهر</h3><div class="sm">المداخيل والمصاريف المسجلة حسب تاريخ العملية.</div><div id="trend"></div></div>
       <div class="box"><h3 class="sectionTitle">مهام الإدارة</h3><div class="sm">قائمة مشتركة للمدير، تحفظ في قاعدة البيانات.</div><form id="taskForm"><input id="taskText" maxlength="180" required placeholder="مثال: متابعة ملفات التسجيل"><input id="taskDate" type="date"><button class="go" type="submit">إضافة مهمة</button></form><div id="taskList"></div></div>
     </section>
-    <section id="v7" hidden><h2 class="sectionTitle">إدارة الروضة المتقدمة</h2><div id="extraTabs" class="chips"></div><div class="box"><h3 id="extraTitle"></h3><form id="extraForm" class="extra-form"></form></div><div id="extraList"></div></section>
+    <section id="v7" hidden>
+       <h2 class="sectionTitle">مركز أنشطة وخدمات الروضة</h2>
+       <p class="sm">إدارة الأنشطة، التطور، الوجبات، المخزون وشؤون الموظفات من مكان واحد.</p>
+       <div id="extraTabs" aria-label="أقسام إدارة الروضة"></div>
+       <div class="box"><div class="row"><h3 id="extraTitle" class="sectionTitle"></h3><span class="pill">إدارة</span></div><form id="extraForm" class="extra-form"></form></div>
+       <div id="extraList"></div>
+     </section>
     <section id="v6" hidden>
       <h2 class="sectionTitle">المصاريف</h2>
       <div class="box"><label>تاريخ المصروف</label><input id="exDate" type="date"><input id="exName" placeholder="بيان المصروف"><select id="exCat"><option>أجور</option><option>تغذية</option><option>نقل</option><option>صيانة</option><option>مستلزمات</option><option>كهرباء وماء</option><option>أخرى</option></select><input id="exAmount" type="number" min="1" step="1" placeholder="المبلغ د.ج"><button class="go" onclick="addExpense()">حفظ المصروف</button></div>
@@ -186,7 +357,8 @@ button.go{border-radius:13px;padding:13px;background:var(--navy)}
   </main>
   <dialog id="dlg"><div id="ef"></div><div class="two"><button class="go" onclick="saveEdit()">حفظ</button><button class="go" style="background:#8b8eb5" onclick="$('dlg').close()">إلغاء</button></div></dialog>
   <dialog id="profileDlg"><div id="profileBody"></div></dialog>
-  <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
+  <div id="ukUpdateNotice" hidden role="status" style="position:fixed;z-index:30;bottom:76px;left:12px;right:12px;max-width:560px;margin:auto;background:#253263;color:white;padding:12px 14px;border-radius:14px;box-shadow:0 8px 28px #15203b30"><div class="row"><span>يتوفر تحديث جديد لـ Universe Kids</span><button type="button" class="secondary" id="ukReload" style="width:auto;padding:7px 12px;border-radius:10px">تحديث الآن</button></div></div>
+   <nav aria-label="القائمة الرئيسية"><div class="navcaption">القائمة الرئيسية</div>
     <button id="n7" hidden onclick="extraNav()"><span class="navico">✦</span> إدارة الروضة</button>
     <button id="n5" hidden onclick="nav(5)"><span class="navico">▦</span> لوحة التحكم</button>
     <button id="n6" hidden onclick="nav(6)"><span class="navico">◈</span> المصاريف</button><button id="n4" hidden onclick="nav(4)"><span class="navico">▤</span>الأرشيف</button>
@@ -246,7 +418,16 @@ auth.onAuthStateChanged(u => {
 });
 
 function setMode(m) { mode = m; yf = ''; sf = ''; render(); }
-function nav(n) { view = n; render(); }
+function nav(n) {
+  const oldPage = document.querySelector('#app main > section:not([hidden])');
+  view = n; render();
+  const newPage = document.querySelector('#app main > section:not([hidden])');
+  if (newPage && newPage !== oldPage) {
+    newPage.classList.remove('uk-page-enter');
+    void newPage.offsetWidth;
+    newPage.classList.add('uk-page-enter');
+  }
+}
 
 /* ---------- البيانات ---------- */
 const gOf = k => k.g || 'tam';
@@ -558,7 +739,26 @@ async function saveProfile(e){
  status.textContent='جارٍ الحفظ…';try{await db.collection('meta').doc('childProfile_'+id).set(data,{merge:true});status.textContent='تم حفظ الملف.';}catch(err){status.textContent='تعذر الحفظ. تحقق من الاتصال وصلاحيات Firebase.';}
 }
 $('exDate').value=today();$('exMonth').value=today().slice(0,7);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    if (reg.waiting && navigator.serviceWorker.controller) $('ukUpdateNotice').hidden = false;
+    reg.addEventListener('updatefound', () => {
+      const worker = reg.installing;
+      if (!worker) return;
+      worker.addEventListener('statechange', () => {
+        if (worker.state === 'installed' && navigator.serviceWorker.controller) $('ukUpdateNotice').hidden = false;
+      });
+    });
+  }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'SW_UPDATED') {
+      const previous = localStorage.getItem('ukSwCacheVersion');
+      if (previous && previous !== e.data.cache) $('ukUpdateNotice').hidden = false;
+      localStorage.setItem('ukSwCacheVersion', e.data.cache || '');
+    }
+  });
+  $('ukReload')?.addEventListener('click', () => location.reload());
+}
 </script>
 <script src="extras.js"></script>
 <script src="pickup.js"></script>
