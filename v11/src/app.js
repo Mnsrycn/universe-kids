@@ -7,6 +7,8 @@ import { loadChildren, createChild } from "./services/children.js";
 import { loadAttendance, markAttendance } from "./services/attendance.js";
 import { childrenView } from "./views/children.js";
 import { attendanceView } from "./views/attendance.js";
+import { loadChildProfile, saveChildProfile } from "./services/childProfiles.js";
+import { childProfileView } from "./views/childProfile.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -72,6 +74,31 @@ function renderWorkspace(session, db, route = "dashboard") {
     } catch(error) { showError(pageContent.querySelector("#attendance-status"),error); }
   });
   pageContent.addEventListener("click", async event => {
+    const back=event.target.closest("[data-back-children]");
+    if(back){router?.navigate("children");return;}
+    const profileButton=event.target.closest("[data-profile]");
+    if(!profileButton||session.role!=="admin")return;
+    const child=currentChildren.find(item=>item.id===profileButton.dataset.profile);
+    if(!child)return;
+    profileButton.disabled=true;
+    try{
+      const profile=await loadChildProfile(db,child.id);
+      if(router?.current==="children"){pageContent.dataset.profileChildId=child.id;pageContent.innerHTML=childProfileView(child,profile);}
+    }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
+  });
+  pageContent.addEventListener("submit", async event => {
+    if(event.target.id!=="profile-form")return;
+    event.preventDefault();
+    if(session.role!=="admin")return;
+    const form=event.target, status=pageContent.querySelector("#profile-status"), button=form.querySelector('button[type="submit"]');
+    const child=currentChildren.find(item=>item.id===pageContent.dataset.profileChildId);
+    if(!child)return;
+    const values=Object.fromEntries(new FormData(form).entries());
+    button.disabled=true;status.textContent="جارٍ حفظ الملف…";
+    try{await saveChildProfile(db,child.id,values);status.textContent="تم حفظ ملف الطفل.";button.disabled=false;}
+    catch(error){showError(status,error);button.disabled=false;}
+  });
+  pageContent.addEventListener("click", async event => {
     const button=event.target.closest("[data-mark]");
     if(!button||!currentAttendance)return;
     const student=currentAttendance.students.find(item=>item.id===button.dataset.id);
@@ -105,7 +132,7 @@ function renderWorkspace(session, db, route = "dashboard") {
         currentChildren = await loadChildren(db, session);
         if (router.current !== "children") return;
         const canManage = session.role === "admin" || session.role === "secretary";
-        content.innerHTML = childrenView(currentChildren, canManage);
+        content.innerHTML = childrenView(currentChildren, canManage, session.role === "admin");
         const startInput = content.querySelector('input[name="start"]');
         if (startInput) startInput.value = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
         content.querySelector("#child-search")?.addEventListener("input", event => {
@@ -122,7 +149,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           try {
             await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on"});
             currentChildren=await loadChildren(db,session);
-            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td></tr>').join("");
+            content.querySelector("#children-rows").innerHTML=currentChildren.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td><td><button class="quiet-btn" type="button" data-profile="'+escapeHtml(row.id)+'">فتح الملف</button></td></tr>').join("");
             content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
             form.reset();
             const nextStart=form.querySelector('input[name="start"]');
