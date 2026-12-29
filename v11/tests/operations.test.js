@@ -54,3 +54,10 @@ test("reports aggregate monthly revenue expenses payroll and attendance",async()
  assert.equal(result.revenue,1000);assert.equal(result.expensesTotal,300);assert.equal(result.payrollTotal,500);
  assert.equal(result.present,1);assert.equal(result.absent,1);assert.equal(result.staffPresent,1);assert.equal(result.staffAbsent,1);assert.equal(result.staffAttendance,2);assert.equal(result.archives[0].recordCount,20);
 });
+
+test("admin can edit an existing operation without changing its identity",async()=>{
+ const db=fakeDb({meta:{op1:{type:"nurseryExtra",kind:"calendar",name:"موعد قديم",date:"2026-09-01"}}});
+ await saveOperation(db,{role:"admin"},"calendar",{name:"موعد جديد",date:"2026-09-02"},"op1");
+ assert.equal(db.stores.get("meta").size,1);
+ assert.equal(db.stores.get("meta").get("op1").name,"موعد جديد");
+});
