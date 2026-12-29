@@ -10,7 +10,7 @@ export async function loadFinance(db,session){
     (session.role==="admin"?db.collection("meta").where("type","==","expense").get():Promise.resolve({docs:[]})),
     db.collection("attendance").where("mode","==","s").get(),db.collection("attendance").where("mode","==","k").get(),db.collection("debtLedger").get()
   ]);
-  const rows=[...children.docs.map(d=>({id:d.id,kind:"children",...d.data()})),...tutoring.docs.map(d=>({id:d.id,kind:"tutoring",...d.data(),sessions:attendance.docs.filter(a=>{const x=a.data();return x.childId===d.id&&x.status==="p"&&x.date>=(d.data().start||"0000-00-00");}).length}))];
+  const rows=[...children.docs.map(d=>({id:d.id,kind:"children",...d.data()})).filter(x=>x.archived!==true),...tutoring.docs.map(d=>({id:d.id,kind:"tutoring",...d.data(),sessions:attendance.docs.filter(a=>{const x=a.data();return x.childId===d.id&&x.status==="p"&&x.date>=(d.data().start||"0000-00-00");}).length}))];
   const prices=priceDoc.exists?priceDoc.data():{};
   const debtReview=nurseryAttendance.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.debtReviewRequired===true&&x.status==="p"&&!x.debtEntryId).map(x=>{
     const child=rows.find(r=>r.id===x.childId&&r.kind==="children");
