@@ -130,3 +130,40 @@ body{background:#f4f6fb;color:var(--uk-ink);letter-spacing:0}
 @media print{.archive-json{max-height:none;overflow:visible;white-space:pre-wrap;background:#fff;color:#111}}
 
 .archived-row{opacity:.72;background:#f7f8fb}.compact-input{width:105px;max-width:100%;padding:8px;border:1px solid var(--uk-line);border-radius:9px;font:inherit}
+
+
+/* Premium branded invoice and parent QR */
+.premium-invoice{position:relative;max-width:900px;margin:10px auto;padding:34px;border:1px solid #e5eaf1;border-radius:24px;background:#fff;color:#1c2945;box-shadow:0 18px 48px #17264b12;overflow:hidden}
+.premium-invoice:before{content:"";position:absolute;inset:0 0 auto;height:7px;background:linear-gradient(90deg,#17264b,#1b8b86,#b89b63)}
+.invoice-head,.invoice-brand,.invoice-title-row,.invoice-child,.invoice-details,.invoice-total,.invoice-parent-access,.invoice-footer{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.invoice-head{padding-bottom:23px;border-bottom:1px solid #e9edf3}
+.invoice-brand{justify-content:flex-start}.invoice-logo-image{display:block;width:58px;height:58px;border-radius:16px;object-fit:cover;box-shadow:0 8px 20px #17264b24}
+.invoice-brand h2{margin:4px 0;color:#17264b;font-size:20px;font-weight:900}.invoice-brand p{margin:3px 0;color:#8390a3;font-size:11px}
+.invoice-kicker{color:#17847e;font-size:9px;font-weight:900;letter-spacing:1.2px}
+.invoice-status{display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;font-size:12px}
+.invoice-status span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;font-weight:900}
+.invoice-status.is-paid{background:#eaf7f1;color:#17764e}.invoice-status.is-paid span{background:#ccebdc}
+.invoice-status.is-unpaid{background:#fff5e5;color:#95651f}.invoice-status.is-unpaid span{background:#f8e4bd}
+.invoice-title-row{align-items:flex-end;padding:24px 0 18px}.invoice-title-row h1{margin:5px 0;color:#17264b;font-size:27px;font-weight:900}.invoice-title-row p{margin:0;color:#8a95a6;font-size:11px}
+.invoice-number{display:flex;flex-direction:column;gap:5px;align-items:flex-end}.invoice-number small{color:#8a95a6;font-size:10px}.invoice-number strong{color:#263957;font-size:12px}
+.invoice-child{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;padding:17px;border:1px solid #e6edf2;border-radius:16px;background:#f7fafb}
+.invoice-child>div,.invoice-details>div{display:flex;flex-direction:column;gap:6px}.invoice-child small,.invoice-details small{color:#8592a3;font-size:10px}.invoice-child strong{color:#17264b;font-size:14px}
+.invoice-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:20px 2px}
+.invoice-details>div{padding:11px 13px;border-bottom:1px solid #edf0f4}.invoice-details strong{color:#33435e;font-size:12px}
+.invoice-total{padding:17px 20px;border-radius:16px;background:linear-gradient(110deg,#17264b,#24456a);color:#fff}
+.invoice-total>div{display:flex;flex-direction:column;gap:5px}.invoice-total small{color:#c8d6e5;font-size:11px}.invoice-total strong{color:#fff;font-size:27px;font-weight:900}.invoice-total>span{color:#e4edf5;font-size:11px}
+.invoice-parent-access{align-items:center;margin-top:22px;padding:18px;border:1px solid #dcebe8;border-radius:18px;background:linear-gradient(120deg,#f3faf8,#fbfcfd)}
+.invoice-qr-copy{flex:1}.invoice-qr-copy h3{margin:5px 0 8px;color:#17264b;font-size:18px}.invoice-qr-copy p{max-width:450px;margin:0 0 10px;color:#64748b;font-size:11px;line-height:1.9}.invoice-qr-copy small{color:#168078;font-size:10px;font-weight:700}
+.invoice-qr-frame{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:160px;padding:10px;border:1px solid #e4eaf0;border-radius:15px;background:#fff}
+.invoice-qr-frame img{display:block;width:148px;height:148px;object-fit:contain}.invoice-qr-frame strong{color:#50617b;font-size:10px}.invoice-qr-pending{display:grid;place-items:center;width:148px;height:148px;background:#f4f6f8;color:#9aa5b4;font-size:11px}
+.invoice-footer{margin-top:23px;padding-top:15px;border-top:1px solid #e9edf3}.invoice-footer>div{display:flex;flex-direction:column;gap:5px}.invoice-footer strong{color:#17264b;font-size:12px}.invoice-footer span,.invoice-footer>small{color:#8995a5;font-size:10px}
+.invoice-actions{margin-top:20px}
+@media(max-width:620px){.premium-invoice{padding:22px 16px;border-radius:18px}.invoice-head{align-items:flex-start;flex-direction:column}.invoice-title-row{align-items:flex-start;flex-direction:column}.invoice-number{align-items:flex-start}.invoice-child{grid-template-columns:1fr 1fr}.invoice-parent-access{align-items:flex-start;flex-direction:column}.invoice-qr-frame{align-self:center}.invoice-total{align-items:flex-start;flex-direction:column}}
+@media print{
+ body.print-receipt #receipt-panel.premium-invoice{width:190mm;max-width:none;margin:0 auto;padding:12mm;border:0;border-radius:0;box-shadow:none;overflow:visible;font-family:"Cairo",Arial,sans-serif}
+ body.print-receipt #receipt-panel .invoice-actions{display:none!important}
+ body.print-receipt #receipt-panel .invoice-parent-access,body.print-receipt #receipt-panel .invoice-total,body.print-receipt #receipt-panel .invoice-child{break-inside:avoid}
+ body.print-receipt #receipt-panel .invoice-qr-frame img{width:36mm;height:36mm}
+ body.print-receipt #receipt-panel .invoice-brand h2{font-size:18px}
+ body.print-receipt #receipt-panel .invoice-title-row h1{font-size:24px}
+}

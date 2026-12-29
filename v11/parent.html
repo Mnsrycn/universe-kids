@@ -1,4 +1,61 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17264b"><title>فضاء ولي الأمر | Universe Kids</title><link rel="stylesheet" href="./styles/tokens.css"><link rel="stylesheet" href="./styles/app.css"><style>.parent-shell{max-width:760px;margin:7vh auto;padding:22px}.parent-card{padding:26px;border:1px solid var(--uk-line);border-radius:22px;background:#fff;box-shadow:var(--uk-shadow)}.parent-card h1{color:var(--uk-navy)}.parent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.parent-stat{padding:18px;border-radius:15px;background:#f5f8fc}.parent-stat small{display:block;color:var(--uk-muted)}.parent-stat strong{display:block;margin-top:6px;font-size:20px;color:var(--uk-navy)}@media(max-width:560px){.parent-grid{grid-template-columns:1fr}}</style><script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script defer src="./config.js"></script></head><body><main class="parent-shell"><section class="parent-card" id="parent-root" aria-live="polite"><div class="brand-mark">UK</div><h1>فضاء ولي الأمر</h1><p class="muted">جارٍ التحقق من رمز الوصول…</p></section></main><script>
-(async()=>{const root=document.getElementById("parent-root"),token=new URLSearchParams(location.search).get("token");const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));try{if(!token||!/^[a-f0-9]{64}$/.test(token))throw Error("رابط الوصول غير صالح.");for(let i=0;i<80&&!window.UK_FIREBASE_CONFIG;i++)await new Promise(r=>setTimeout(r,50));if(!window.UK_FIREBASE_CONFIG)throw Error("تعذر الاتصال بالخدمة.");if(!firebase.apps.length)firebase.initializeApp(window.UK_FIREBASE_CONFIG);const db=firebase.firestore(),access=await db.collection("parentAccessTokens").doc(token).get();if(!access.exists||access.data().revoked)throw Error("انتهت صلاحية الرابط أو تم إيقافه.");const snap=await db.collection("parentPortalViews").doc(token).get();if(!snap.exists)throw Error("لم يتم العثور على معلومات هذا الطفل.");const x=snap.data();root.innerHTML='<div class="brand-mark">UK</div><h1>معلومات الطفل</h1><p class="muted">Universe Kids · روضة النجاح</p><h2>'+esc(x.childName)+'</h2><p>القسم: '+esc(x.group)+'</p><p>فترة الاشتراك: '+esc(x.periodStart||"—")+' إلى '+esc(x.periodEnd||"—")+'</p><div class="parent-grid"><div class="parent-stat"><small>حالة الدفع لهذا الاشتراك</small><strong>'+esc(x.paymentStatus)+'</strong></div><div class="parent-stat"><small>الشهر</small><strong>'+esc(x.month)+'</strong></div><div class="parent-stat"><small>أيام الحضور المسجلة</small><strong>'+Number(x.present||0)+'</strong></div><div class="parent-stat"><small>أيام الغياب المسجلة</small><strong>'+Number(x.absent||0)+'</strong></div></div><p class="muted" style="margin-top:22px">آخر تحديث للبيانات: '+esc((x.generatedAt||"").slice(0,10))+'</p><p class="notice">هذا الرابط مخصص لعرض ملخص محدود ولا يتطلب إنشاء حساب. لا تشاركه مع غير ولي الأمر.</p>';}catch(e){root.innerHTML='<div class="brand-mark">UK</div><h1>تعذر عرض المعلومات</h1><p class="toast-error">'+esc(e.message||"رابط غير صالح.")+'</p><p class="muted">يرجى طلب رابط جديد من إدارة الروضة.</p>';}})();
-</script></body></html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#17264b"><meta name="robots" content="noindex,nofollow">
+<title>كشف الطفل الإلكتروني | روضة وأكاديمية النجاح</title>
+<link rel="stylesheet" href="./styles/tokens.css"><link rel="stylesheet" href="./styles/app.css">
+<style>
+.parent-shell{max-width:780px;margin:5vh auto;padding:20px}
+.parent-card{overflow:hidden;padding:0;border:1px solid #e6ebf2;border-radius:26px;background:#fff;box-shadow:0 22px 65px #17264b14}
+.parent-hero{padding:30px;background:linear-gradient(120deg,#17264b,#24466e 72%,#147f83);color:#fff}
+.parent-brand{display:flex;align-items:center;gap:12px}.parent-mark{display:grid;place-items:center;width:48px;height:48px;border:1px solid #ffffff55;border-radius:15px;background:#ffffff18;font-size:24px;font-weight:900}
+.parent-hero h1{margin:20px 0 5px;color:#fff;font-size:25px}.parent-hero p{margin:0;color:#d7e3f0;font-size:12px}
+.parent-body{padding:24px}.parent-child{display:flex;justify-content:space-between;align-items:center;gap:15px;padding:0 0 20px;border-bottom:1px solid #edf0f5}.parent-child h2{margin:0;color:#1b2947}.parent-child p{margin:6px 0 0;color:#7b8799;font-size:12px}
+.parent-period{padding:12px 15px;border-radius:13px;background:#f5f8fc;color:#4c5d76;font-size:12px;line-height:1.9}
+.parent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.parent-stat{padding:17px;border:1px solid #e9edf3;border-radius:16px;background:#fff}
+.parent-stat small{display:block;color:#8290a4;font-size:11px}.parent-stat strong{display:block;margin-top:8px;color:#1b2947;font-size:22px;font-weight:900}
+.parent-stat.balance{background:#f0f8f7;border-color:#d6ebe7}.parent-stat.balance strong{color:#11796e}
+.parent-attendance{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.parent-attendance div{padding:15px;border-radius:14px;background:#f7f9fc}.parent-attendance small{display:block;color:#8290a4}.parent-attendance strong{display:block;margin-top:5px;font-size:21px;color:#1b2947}
+.parent-foot{padding:17px 24px;border-top:1px solid #edf0f5;color:#8490a2;font-size:11px;line-height:1.8}
+@media(max-width:560px){.parent-shell{margin:0 auto;padding:12px}.parent-hero{padding:23px}.parent-body{padding:18px}.parent-grid{gap:9px}.parent-stat{padding:13px}.parent-stat strong{font-size:19px}.parent-child{align-items:flex-start;flex-direction:column}}
+</style>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script defer src="./config.js"></script>
+</head>
+<body>
+<main class="parent-shell"><section class="parent-card" id="parent-root" aria-live="polite">
+<header class="parent-hero"><div class="parent-brand"><img class="parent-mark" src="./icons/icon.svg" alt="شعار Universe Kids"><div><strong>روضة وأكاديمية النجاح</strong><p>UNIVERSE KIDS · PARENT STATEMENT</p></div></div><h1>كشف الطفل الإلكتروني</h1><p>ملخص خاص وآمن بمعلومات طفلك لهذا الشهر</p></header>
+<div class="parent-body"><p class="muted">جارٍ التحقق من رمز الوصول…</p></div></section></main>
+<script>
+(async()=>{
+ const root=document.getElementById("parent-root"),token=new URLSearchParams(location.search).get("token");
+ const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const money=v=>Math.round(Number(v)||0).toLocaleString("fr-FR")+" د.ج";
+ const fail=message=>{root.querySelector(".parent-body").innerHTML='<div class="parent-error"><h2>تعذر عرض الكشف</h2><p>'+esc(message)+'</p><p class="muted">يرجى طلب رابط جديد من إدارة الروضة.</p></div>';};
+ try{
+  if(!token||!/^[a-f0-9]{64}$/.test(token))throw Error("رابط الوصول غير صالح.");
+  for(let i=0;i<80&&!window.UK_FIREBASE_CONFIG;i++)await new Promise(r=>setTimeout(r,50));
+  if(!window.UK_FIREBASE_CONFIG)throw Error("تعذر الاتصال بالخدمة.");
+  if(!firebase.apps.length)firebase.initializeApp(window.UK_FIREBASE_CONFIG);
+  const db=firebase.firestore(),access=await db.collection("parentAccessTokens").doc(token).get();
+  if(!access.exists||access.data().revoked)throw Error("هذا الرابط ملغى أو غير موجود.");
+  const expiry=access.data().expiresAt?.toDate?.();
+  if(!expiry||expiry.getTime()<=Date.now())throw Error("انتهت صلاحية هذا الرابط. يرجى طلب رمز جديد من الروضة.");
+  const snap=await db.collection("parentPortalViews").doc(token).get();
+  if(!snap.exists)throw Error("لم يتم العثور على كشف الطفل.");
+  const x=snap.data();
+  root.querySelector(".parent-body").innerHTML=
+   '<div class="parent-child"><div><h2>'+esc(x.childName)+'</h2><p>القسم: '+esc(x.group)+' · الشهر: '+esc(x.month)+'</p></div><strong class="status-paid">كشف خاص</strong></div>'+
+   '<p class="parent-period">فترة الاشتراك: <strong>'+esc(x.periodStart||"—")+'</strong> إلى <strong>'+esc(x.periodEnd||"—")+'</strong><br>حالة الدفع: <strong>'+esc(x.paymentStatus||"غير مسجل")+'</strong></p>'+
+   '<div class="parent-grid"><div class="parent-stat"><small>قيمة الاشتراك والخدمات</small><strong>'+money(x.fee)+'</strong></div><div class="parent-stat"><small>المبلغ المدفوع</small><strong>'+money(x.paid)+'</strong></div><div class="parent-stat balance"><small>الرصيد المتبقي الإجمالي</small><strong>'+money(x.balance)+'</strong></div><div class="parent-stat"><small>ديون سابقة / حضور بعد الانتهاء</small><strong>'+money(x.debtBalance)+'</strong></div></div>'+
+   '<h3>ملخص الحضور</h3><div class="parent-attendance"><div><small>أيام الحضور</small><strong>'+Number(x.present||0)+'</strong></div><div><small>أيام الغياب</small><strong>'+Number(x.absent||0)+'</strong></div></div>'+
+   '<p class="muted" style="margin-top:20px;font-size:11px">تم إنشاء هذا الكشف بتاريخ '+esc((x.generatedAt||"").slice(0,10))+' · صالح حتى '+esc(expiry.toLocaleDateString("en-CA"))+'</p>'+
+   '<p class="notice">هذا الرابط مخصص لولي أمر الطفل فقط، ويعرض لقطة من البيانات وقت إصدار الفاتورة. عند تحديث البيانات، اطلب كشفاً جديداً من إدارة الروضة.</p>';
+ }catch(e){fail(e.message||"رابط غير صالح.");}
+})();
+</script>
+</body></html>
