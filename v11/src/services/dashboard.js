@@ -9,7 +9,7 @@ function nurseryEnd(row){
 }
 export async function loadDashboard(db, session) {
   const today=localDate();
-  const result={children:null,tutoring:null,present:null,absent:null,expired:null,date:today};
+  const result={children:null,tutoring:null,present:null,absent:null,expired:null,staffPresent:null,staffAbsent:null,revenue:null,expenses:null,debt:null,date:today};
   const tasks=[];
   if (session.role==="admin" || session.role==="secretary") {
     tasks.push(db.collection("children").get().then(s=>{
@@ -21,6 +21,23 @@ export async function loadDashboard(db, session) {
       result.present=s.docs.filter(d=>d.data().status==="p").length;
       result.absent=s.docs.filter(d=>d.data().status==="a").length;
     }));
+    tasks.push(db.collection("staffAttendance").where("date","==",today).get().then(s=>{
+      result.staffPresent=s.docs.filter(d=>d.data().status==="p").length;
+      result.staffAbsent=s.docs.filter(d=>d.data().status==="a").length;
+    }));
+    tasks.push(db.collection("payments").get().then(s=>{
+      const month=today.slice(0,7);
+      result.revenue=s.docs.filter(d=>(d.data().at||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
+    }));
+    tasks.push(db.collection("periodHistory").get().then(s=>{
+      result.debt=s.docs.filter(d=>d.data().paid!==true).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
+    }));
+    if(session.role==="admin"){
+      tasks.push(db.collection("meta").where("type","==","expense").get().then(s=>{
+        const month=today.slice(0,7);
+        result.expenses=s.docs.filter(d=>(d.data().date||"").slice(0,7)===month).reduce((n,d)=>n+(Number(d.data().amount)||0),0);
+      }));
+    }
   } else if (groupForRole[session.role]) {
     const group=groupForRole[session.role];
     tasks.push(db.collection("children").where("g","==",group).get().then(s=>{result.children=s.size;}));
