@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { savePrices, addExpense, deleteExpense, recordPayment, loadFinance } from "../src/services/finance.js";
+import { savePrices, addExpense, deleteExpense, recordPayment, loadFinance, createAttendanceDebt, settleAttendanceDebt } from "../src/services/finance.js";
 
 function fakeDb(seed={}){
  const stores=new Map(Object.entries(seed).map(([k,v])=>[k,new Map(Object.entries(v).map(([id,data])=>[id,{...data}]))]));
@@ -44,4 +44,35 @@ test("finance exposes attendance recorded after subscription expiry for review",
  const result=await loadFinance(db,{role:"admin"});
  assert.equal(result.debtReview.length,1);
  assert.equal(result.debtReview[0].childId,"kid1");
+});
+
+test("finance proposes prorated daily debt only for attended expired records",async()=>{
+ const db=fakeDb({children:{kid1:{name:"طفل",plan:"full",meal:true,g:"tam"}},settings:{prices:{full:12000,meal:1500}},attendance:{
+  "kid1_2026-12-02":{childId:"kid1",date:"2026-12-02",mode:"k",group:"tam",status:"p",debtReviewRequired:true},
+  "kid1_2026-12-03":{childId:"kid1",date:"2026-12-03",mode:"k",group:"tam",status:"a",debtReviewRequired:true}
+ }});
+ const result=await loadFinance(db,{role:"admin"});
+ assert.equal(result.debtReview.length,1);
+ assert.equal(result.debtReview[0].suggestedAmount,450);
+});
+test("administrator can approve one attendance debt and secretary can partially settle it",async()=>{
+ const db=fakeDb({children:{kid1:{name:"طفل",plan:"full",g:"tam"}},settings:{prices:{full:12000}},attendance:{
+  "kid1_2026-12-02":{childId:"kid1",date:"2026-12-02",mode:"k",group:"tam",status:"p",debtReviewRequired:true}
+ }});
+ await assert.rejects(createAttendanceDebt(db,{role:"secretary"},"kid1_2026-12-02",400),/المدير/);
+ const result=await createAttendanceDebt(db,{role:"admin",user:{uid:"admin1"}},"kid1_2026-12-02",400);
+ assert.equal(result.amount,400);
+ assert.equal(db.stores.get("attendance").get("kid1_2026-12-02").debtReviewRequired,false);
+ assert.equal(db.stores.get("debtLedger").get("kid1_2026-12-02").remaining,400);
+ await assert.rejects(createAttendanceDebt(db,{role:"admin"},"kid1_2026-12-02",400),/مؤهل/);
+ await settleAttendanceDebt(db,{role:"secretary",user:{uid:"sec1"}},"kid1_2026-12-02",150);
+ assert.equal(db.stores.get("debtLedger").get("kid1_2026-12-02").remaining,250);
+ assert.equal(db.stores.get("debtLedger").get("kid1_2026-12-02").status,"partial");
+ await settleAttendanceDebt(db,{role:"admin"},"kid1_2026-12-02",250);
+ assert.equal(db.stores.get("debtLedger").get("kid1_2026-12-02").remaining,0);
+ assert.equal(db.stores.get("debtLedger").get("kid1_2026-12-02").status,"paid");
+});
+test("settlement cannot exceed the outstanding attendance debt",async()=>{
+ const db=fakeDb({debtLedger:{d1:{amount:500,settled:200,remaining:300,status:"partial"}}});
+ await assert.rejects(settleAttendanceDebt(db,{role:"secretary"},"d1",301),/أكبر من المتبقي/);
 });
