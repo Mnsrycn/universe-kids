@@ -1,0 +1,101 @@
+import { initializeFirebase } from "./core/firebase.js";
+import { resolveSession, permissions } from "./core/session.js";
+import { Router } from "./core/router.js";
+import { dashboardView } from "./views/dashboard.js";
+
+const root = document.getElementById("uk-root");
+const navigation = [
+  ["dashboard","الرئيسية","⌂"],
+  ["children","الأطفال","♧"],
+  ["attendance","الحضور","✓"],
+  ["tutoring","الدعم الخصوصي","✎"],
+  ["finance","المالية","د"],
+  ["staff","الموظفون","♙"],
+  ["operations","الأنشطة","◇"],
+  ["reports","التقارير","▤"]
+];
+const pageNames = Object.fromEntries(navigation.map(([id,label]) => [id,label]));
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function renderLogin(message = "") {
+  root.innerHTML = `
+    <main class="login-wrap"><section class="login-card">
+      <div class="brand-mark">UK</div>
+      <h1>Universe Kids</h1><p>روضة وأكاديمية النجاح · نظام الإدارة</p>
+      <form id="login-form">
+        <label class="field">البريد الإلكتروني<input name="email" type="email" autocomplete="username" required></label>
+        <label class="field">كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary-btn full" type="submit">تسجيل الدخول</button>
+        <p class="status" id="login-status" role="status">${escapeHtml(message)}</p>
+      </form>
+    </section></main>`;
+}
+function renderWorkspace(session, route = "dashboard") {
+  const allowed = permissions[session.role] || [];
+  const visible = navigation.filter(([id]) => allowed.includes(id));
+  root.innerHTML = `
+    <div class="workspace">
+      <aside class="sidebar">
+        <div class="brand"><div class="brand-mark">UK</div><div><strong>Universe Kids</strong><small>روضة وأكاديمية النجاح</small></div></div>
+        <div class="nav-label">القائمة الرئيسية</div>
+        <nav class="nav-list" aria-label="التنقل الرئيسي">
+          ${visible.map(([id,label,icon]) => `<button class="nav-item" type="button" data-route="${id}"><span aria-hidden="true">${icon}</span><span>${label}</span></button>`).join("")}
+        </nav>
+        <div class="sidebar-foot">V11 · بيئة إعادة البناء</div>
+      </aside>
+      <div class="main-area">
+        <header class="topbar"><h2 id="page-title">الرئيسية</h2>
+          <div class="user-chip"><span class="avatar">${escapeHtml(session.label.slice(0,1))}</span><span>${escapeHtml(session.label)}</span><span class="user-email">${escapeHtml(session.user.email || "")}</span>
+          <button id="logout" class="quiet-btn" type="button">خروج</button></div>
+        </header>
+        <main class="page-content" id="page-content"></main>
+      </div>
+    </div>`;
+  const router = new Router(root, next => {
+    if (!allowed.includes(next)) return;
+    document.getElementById("page-title").textContent = pageNames[next] || "مساحة العمل";
+    document.getElementById("page-content").innerHTML = next === "dashboard"
+      ? dashboardView(session)
+      : `<div class="page-heading"><div><h1>${pageNames[next]}</h1><p>سيتم بناء هذه الوحدة وربطها ببياناتها في مراحل V11.</p></div></div><section class="panel"><p class="notice">لم يتم تفعيل عمليات القراءة أو الكتابة لهذه الوحدة بعد. بياناتك الحالية لم تتغير.</p></section>`;
+  });
+  root.querySelector("#logout").addEventListener("click", async () => {
+    await window.UK_AUTH.signOut();
+    renderLogin();
+  });
+  router.navigate(allowed.includes(route) ? route : (visible[0]?.[0] || "dashboard"));
+}
+async function start() {
+  try {
+    const { auth, db, adminEmail } = await initializeFirebase();
+    window.UK_AUTH = auth;
+    const user = await new Promise((resolve,reject) => {
+      const off = auth.onAuthStateChanged(value => { off(); resolve(value); },reject);
+    });
+    if (!user) {
+      renderLogin();
+      root.querySelector("#login-form").addEventListener("submit", async event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        const status = root.querySelector("#login-status");
+        const button = event.currentTarget.querySelector("button");
+        button.disabled = true; status.textContent = "جارٍ التحقق…";
+        try {
+          await auth.signInWithEmailAndPassword(String(form.get("email")).trim(),String(form.get("password")));
+          await start();
+        } catch (error) {
+          status.textContent = error.code === "auth/invalid-credential" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : "تعذر تسجيل الدخول. تحقق من الاتصال والحساب.";
+          button.disabled = false;
+        }
+      });
+      return;
+    }
+    const session = await resolveSession(auth,db,adminEmail);
+    if (!session) return renderLogin();
+    renderWorkspace(session);
+  } catch (error) {
+    root.innerHTML = `<main class="login-wrap"><section class="login-card"><div class="brand-mark">UK</div><h1>تعذر تشغيل النظام</h1><p class="status">${escapeHtml(error.message || "حدث خطأ غير متوقع.")}</p><button class="quiet-btn" onclick="location.reload()">إعادة المحاولة</button></section></main>`;
+  }
+}
+start();
