@@ -39,12 +39,17 @@ export async function createMonthlyArchive(db,session,month){
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error("الشهر المحدد غير صحيح.");
  const parent=db.collection("monthlyArchives").doc(month),existing=await parent.get();
  if(existing.exists&&existing.data().status==="closed")throw new Error("يوجد أرشيف مغلق لهذا الشهر بالفعل.");
- if(existing.exists)throw new Error("توجد عملية أرشفة سابقة غير مكتملة؛ راجع سجل الأرشيف قبل إعادة المحاولة.");
+ if(existing.exists&&existing.data().status==="building")throw new Error("توجد عملية أرشفة قيد التنفيذ؛ لا تبدأ نسخة مكررة.");
+ if(existing.exists&&existing.data().status==="error"){
+  const oldRows=await parent.collection("records").get();
+  for(let i=0;i<oldRows.docs.length;i+=350){const cleanup=db.batch();oldRows.docs.slice(i,i+350).forEach(doc=>cleanup.delete(doc.ref));await cleanup.commit();}
+  await parent.delete();
+ }
  await parent.set({period:month,status:"building",startedAt:new Date().toISOString(),createdBy:session.user?.uid||""});
  const names=["children","tutoring","attendance","payments","periodHistory","meta","settings","staffAttendance","staffPayrollSettings","staffAdvances","staffLeaves","staffSalaryPayments"];
  try{
   const snaps=await Promise.all(names.map(n=>db.collection(n).get()));
-  const [year,mo]=month.split("-").map(Number),lastDay=new Date(Date.UTC(year,mo,0)).toISOString().slice(0,10),firstDay=month+"-01";
+
   const selected=[];
   names.forEach((name,i)=>snaps[i].docs.forEach(doc=>{
    const value=doc.data()||{},date=value.date||value.at||value.paidAt||value.end||value.when||"";
@@ -54,7 +59,7 @@ export async function createMonthlyArchive(db,session,month){
     :String(date).slice(0,7)===month;
    if(include)selected.push({source:name,originalId:doc.id,data:JSON.parse(JSON.stringify(value))});
   }));
-  const batchSize=350;
+  const batchSize=20;
   for(let i=0;i<selected.length;i+=batchSize){
    const batch=db.batch();
    selected.slice(i,i+batchSize).forEach((item,index)=>{
