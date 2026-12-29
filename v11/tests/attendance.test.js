@@ -27,8 +27,9 @@ test("nursery attendance allows a date on the rolling period end",async()=>{
   assert.equal(db.writes[0].data.group,"tam");
 });
 test("tutoring attendance blocks a ninth present session",async()=>{
-  const initial=Array.from({length:8},(_,i)=>({id:"tut1_2026-12-"+String(i+1).padStart(2,"0"),data:{childId:"tut1",date:"2026-12-"+String(i+1).padStart(2,"0"),status:"p",mode:"s"}}));
+  const days=[1,2,3,6,7,8,9,10];
+  const initial=days.map(day=>({id:"tut1_2026-12-"+String(day).padStart(2,"0"),data:{childId:"tut1",date:"2026-12-"+String(day).padStart(2,"0"),status:"p",mode:"s"}}));
   const db=fakeDb(initial);
-  await assert.rejects(markAttendance(db,{role:"tutoring"},{id:"tut1",start:"2026-12-01",target:8},"p","2026-12-29","s","2026-12-29"),/اكتملت الحصص/);
+  await assert.rejects(markAttendance(db,{role:"tutoring"},{id:"tut1",start:"2026-12-01",target:8},"p","2026-12-05","s","2026-12-29"),/اكتملت الحصص/);
   assert.equal(db.writes.length,0);
 });
