@@ -11,7 +11,7 @@ import { loadChildProfile, loadChildProfileHistory, saveChildProfile } from "./s
 import { childProfileView } from "./views/childProfile.js";
 import { loadPickupContacts, savePickupContact, togglePickupContact, loadPickupLogs, recordPickupHandover } from "./services/pickup.js";
 import { pickupView } from "./views/pickup.js";
-import { loadTutoring, createTutoring, updateTutoring, archiveTutoring } from "./services/tutoring.js";
+import { loadTutoring, loadTutoringHistory, createTutoring, updateTutoring, archiveTutoring } from "./services/tutoring.js";
 import { tutoringView, tutoringEditView } from "./views/tutoring.js";
 import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } from "./services/finance.js";
 import { financeView } from "./views/finance.js";
@@ -83,6 +83,7 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentPickupRows = [];
   let currentPickupLogs = [];
   let currentTutoringRows = [];
+  let currentTutoringHistory = [];
   let currentFinance = null;
   let currentStaff = null;
   let currentOperations = null;
@@ -494,7 +495,8 @@ function renderWorkspace(session, db, route = "dashboard") {
         currentTutoringRows=await loadTutoring(db);
         if(router.current!==next)return;
         const canManage=session.role==="admin"||session.role==="secretary";
-        content.innerHTML=tutoringView(currentTutoringRows,canManage);
+        currentTutoringHistory=canManage?await loadTutoringHistory(db,session):[];
+        content.innerHTML=tutoringView(currentTutoringRows,canManage,currentTutoringHistory);
         const initialStart=content.querySelector('input[name="start"]');
         if(initialStart)initialStart.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
         content.querySelector("#tutoring-search")?.addEventListener("input",event=>{
@@ -508,7 +510,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           button.disabled=true;status.textContent="جارٍ حفظ التسجيل…";
           try{
             await createTutoring(db,{name:data.get("name"),subject:data.get("subject"),year:data.get("year"),start:data.get("start"),target:data.get("target"),phone:data.get("phone")});
-            currentTutoringRows=await loadTutoring(db);
+            currentTutoringRows=await loadTutoring(db);currentTutoringHistory=canManage?await loadTutoringHistory(db,session):[];
             content.querySelector("#tutoring-rows").innerHTML=currentTutoringRows.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+escapeHtml(row.subject)+'</td><td>'+escapeHtml(row.year)+'</td><td>'+row.sessions+' / '+Math.max(1,Number(row.target)||8)+'</td><td>'+escapeHtml(row.start||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td></tr>').join("");
             content.querySelector(".row-between h3").textContent="التلاميذ ("+currentTutoringRows.length+")";
             form.reset();
