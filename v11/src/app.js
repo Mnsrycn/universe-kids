@@ -17,6 +17,9 @@ import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } fro
 import { financeView } from "./views/finance.js";
 import { loadStaff, saveStaffMember, setStaffActive, recordStaffAttendance, savePayrollSettings, recordSalaryPayment, addStaffAdvance, settleStaffAdvance, addStaffLeave } from "./services/staff.js";
 import { staffView } from "./views/staff.js";
+import { loadOperations, saveOperation, archiveOperation, loadReports, createMonthlyArchive } from "./services/operations.js";
+import { operationsView } from "./views/operations.js";
+import { reportsView } from "./views/reports.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -74,6 +77,8 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentTutoringRows = [];
   let currentFinance = null;
   let currentStaff = null;
+  let currentOperations = null;
+  let currentReport = null;
   let router;
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
@@ -83,6 +88,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     list.innerHTML='<p><strong>الإجمالي: '+total.toLocaleString("fr-FR")+' د.ج</strong></p>'+rows.map(e=>'<article class="expense-row"><div><strong>'+escapeHtml(e.name)+'</strong><small>'+escapeHtml(e.date)+' · '+escapeHtml(e.cat||"أخرى")+'</small></div><strong>'+Number(e.amount||0).toLocaleString("fr-FR")+' د.ج</strong><button class="quiet-btn danger-btn" type="button" data-delete-expense="'+escapeHtml(e.id)+'">حذف</button></article>').join("")||'<p class="muted">لا توجد مصاريف لهذا الشهر.</p>';
   });
   pageContent.addEventListener("change", async event => {
+    if(event.target.id==="operation-kind"&&currentOperations){pageContent.innerHTML=operationsView(currentOperations,event.target.value);return;}
     if(event.target.id==="staff-date"){
       try{currentStaff=await loadStaff(db,session,event.target.value||undefined);if(router?.current==="staff")pageContent.innerHTML=staffView(currentStaff,session);}
       catch(error){showError(pageContent.querySelector("#staff-attendance-status"),error);}return;
@@ -108,6 +114,30 @@ function renderWorkspace(session, db, route = "dashboard") {
       catch(error){expenseButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر حذف المصروف.";}return;
     }
 
+    const archiveOperationButton=event.target.closest("[data-archive-operation]");
+    if(archiveOperationButton&&session.role==="admin"){
+      if(!window.confirm("أرشفة هذا السجل مع الاحتفاظ به في قاعدة البيانات؟"))return;archiveOperationButton.disabled=true;
+      try{await archiveOperation(db,session,archiveOperationButton.dataset.archiveOperation);currentOperations=await loadOperations(db,session);pageContent.innerHTML=operationsView(currentOperations,pageContent.querySelector("#operation-kind")?.value||"rewards");}
+      catch(error){showError(pageContent.querySelector("#operation-status"),error);archiveOperationButton.disabled=false;}return;
+    }
+    const reloadReport=event.target.closest("[data-reload-report]");
+    if(reloadReport&&session.role==="admin"){
+      const month=pageContent.querySelector("#report-month")?.value;
+      try{currentReport=await loadReports(db,session,month);pageContent.innerHTML=reportsView(currentReport);}
+      catch(error){showError(pageContent.querySelector("#archive-status"),error);}return;
+    }
+    const archiveButton=event.target.closest("[data-create-monthly-archive]");
+    if(archiveButton&&session.role==="admin"){
+      const month=pageContent.querySelector("#report-month")?.value||currentReport?.month;archiveButton.disabled=true;
+      const status=pageContent.querySelector("#archive-status");if(status)status.textContent="جارٍ جمع السجلات وإنشاء الأرشيف…";
+      try{const count=await createMonthlyArchive(db,session,month);if(status)status.textContent="تم حفظ الأرشيف. عدد السجلات: "+count;archiveButton.disabled=false;}
+      catch(error){if(status)status.textContent=error.message||"تعذر إنشاء الأرشيف.";archiveButton.disabled=false;}return;
+    }
+    const exportButton=event.target.closest("[data-export-report]");
+    if(exportButton&&currentReport&&session.role==="admin"){
+      const rows=[["النوع","التاريخ","الاسم","المبلغ"],...currentReport.payments.map(x=>["تحصيل",x.at,x.name||x.id,x.amount]),...currentReport.expenses.map(x=>["مصروف",x.date,x.name,-Number(x.amount||0)]),...currentReport.salary.map(x=>["راتب",x.paidAt,x.name,-Number(x.net||0)])];
+      const csv="\\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="Universe-Kids-"+currentReport.month+".csv";a.click();URL.revokeObjectURL(url);return;
+    }
     const staffAttendanceButton=event.target.closest("[data-staff-attendance]");
     if(staffAttendanceButton){
       const date=pageContent.querySelector("#staff-date")?.value||currentStaff?.today;
@@ -199,6 +229,14 @@ function renderWorkspace(session, db, route = "dashboard") {
   });
   pageContent.addEventListener("submit", async event => {
     const form=event.target;
+    if(form.id==="operation-form"&&session.role==="admin"){
+      event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#operation-status"),values=Object.fromEntries(new FormData(form).entries()),kind=form.dataset.kind;button.disabled=true;
+      try{
+        const file=form.querySelector('input[name="photo"]')?.files?.[0];
+        if(file){if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>8*1024*1024)throw new Error("اختر صورة JPG أو PNG أو WebP أقل من 8 MB.");values.photo=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onerror=reject;reader.onload=()=>{const image=new Image();image.onerror=reject;image.onload=()=>{const scale=Math.min(1,900/Math.max(image.width,image.height)),canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));canvas.getContext("2d").drawImage(image,0,0,canvas.width,canvas.height);const data=canvas.toDataURL("image/jpeg",.7);data.length>360000?reject(new Error("حجم الصورة بعد الضغط كبير جداً.")):resolve(data);};image.src=reader.result;};reader.readAsDataURL(file);});}
+        await saveOperation(db,session,kind,values);currentOperations=await loadOperations(db,session);pageContent.innerHTML=operationsView(currentOperations,kind);
+      }catch(error){showError(status,error);button.disabled=false;}return;
+    }
     if(form.id==="staff-form"&&session.role==="admin"){
       event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#staff-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
       try{await saveStaffMember(db,session,values);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);}
@@ -359,6 +397,18 @@ function renderWorkspace(session, db, route = "dashboard") {
           }catch(error){showError(status,error);button.disabled=false;}
         });
       }catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل تلاميذ الدعم.")+'</p></section>';}
+      return;
+    }
+    if(next==="operations"){
+      content.innerHTML='<section class="panel"><p class="muted">جارٍ تحميل الأدوات الإدارية…</p></section>';
+      try{currentOperations=await loadOperations(db,session);if(router.current===next)content.innerHTML=operationsView(currentOperations);}
+      catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل الأدوات.")+'</p></section>';}
+      return;
+    }
+    if(next==="reports"){
+      content.innerHTML='<section class="panel"><p class="muted">جارٍ إعداد التقرير الشهري…</p></section>';
+      try{const d=new Date(),month=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,7);currentReport=await loadReports(db,session,month);if(router.current===next)content.innerHTML=reportsView(currentReport);}
+      catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل التقارير.")+'</p></section>';}
       return;
     }
     if(next==="staff"){
