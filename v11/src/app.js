@@ -9,6 +9,8 @@ import { childrenView } from "./views/children.js";
 import { attendanceView } from "./views/attendance.js";
 import { loadChildProfile, saveChildProfile } from "./services/childProfiles.js";
 import { childProfileView } from "./views/childProfile.js";
+import { loadPickupContacts, savePickupContact, togglePickupContact } from "./services/pickup.js";
+import { pickupView } from "./views/pickup.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -62,6 +64,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     </div>`;
   let currentChildren = [];
   let currentAttendance = null;
+  let currentPickupRows = [];
   let router;
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
@@ -76,6 +79,34 @@ function renderWorkspace(session, db, route = "dashboard") {
   pageContent.addEventListener("click", async event => {
     const back=event.target.closest("[data-back-children]");
     if(back){router?.navigate("children");return;}
+    const pickupButton=event.target.closest("[data-pickup]");
+    if(pickupButton&&(session.role==="admin"||session.role==="secretary")){
+      const child=currentChildren.find(item=>item.id===pickupButton.dataset.pickup);
+      if(!child)return;
+      pickupButton.disabled=true;
+      try{
+        currentPickupRows=await loadPickupContacts(db,child.id);
+        if(router?.current==="children"){pageContent.dataset.pickupChildId=child.id;pageContent.dataset.pickupContactId="";pageContent.innerHTML=pickupView(child,currentPickupRows);}
+      }catch(error){pickupButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
+      return;
+    }
+    const editPickup=event.target.closest("[data-pickup-edit]");
+    if(editPickup){
+      const child=currentChildren.find(item=>item.id===pageContent.dataset.pickupChildId);
+      const row=currentPickupRows.find(item=>item.id===editPickup.dataset.pickupEdit);
+      if(child&&row){pageContent.dataset.pickupContactId=row.id;pageContent.innerHTML=pickupView(child,currentPickupRows,row);}
+      return;
+    }
+    const togglePickup=event.target.closest("[data-pickup-toggle]");
+    if(togglePickup){
+      const child=currentChildren.find(item=>item.id===pageContent.dataset.pickupChildId);
+      const row=currentPickupRows.find(item=>item.id===togglePickup.dataset.pickupToggle);
+      if(!child||!row)return;
+      togglePickup.disabled=true;
+      try{await togglePickupContact(db,row.id,row.active);currentPickupRows=await loadPickupContacts(db,child.id);pageContent.innerHTML=pickupView(child,currentPickupRows);}
+      catch(error){togglePickup.disabled=false;showError(pageContent.querySelector("#pickup-status"),error);}
+      return;
+    }
     const profileButton=event.target.closest("[data-profile]");
     if(!profileButton||session.role!=="admin")return;
     const child=currentChildren.find(item=>item.id===profileButton.dataset.profile);
@@ -87,16 +118,35 @@ function renderWorkspace(session, db, route = "dashboard") {
     }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
   });
   pageContent.addEventListener("submit", async event => {
-    if(event.target.id!=="profile-form")return;
-    event.preventDefault();
-    if(session.role!=="admin")return;
-    const form=event.target, status=pageContent.querySelector("#profile-status"), button=form.querySelector('button[type="submit"]');
-    const child=currentChildren.find(item=>item.id===pageContent.dataset.profileChildId);
-    if(!child)return;
-    const values=Object.fromEntries(new FormData(form).entries());
-    button.disabled=true;status.textContent="جارٍ حفظ الملف…";
-    try{await saveChildProfile(db,child.id,values);status.textContent="تم حفظ ملف الطفل.";button.disabled=false;}
-    catch(error){showError(status,error);button.disabled=false;}
+    if(event.target.id==="profile-form"){
+      event.preventDefault();
+      if(session.role!=="admin")return;
+      const form=event.target, status=pageContent.querySelector("#profile-status"), button=form.querySelector('button[type="submit"]');
+      const child=currentChildren.find(item=>item.id===pageContent.dataset.profileChildId);
+      if(!child)return;
+      const values=Object.fromEntries(new FormData(form).entries());
+      button.disabled=true;status.textContent="جارٍ حفظ الملف…";
+      try{await saveChildProfile(db,child.id,values);status.textContent="تم حفظ ملف الطفل.";button.disabled=false;}
+      catch(error){showError(status,error);button.disabled=false;}
+      return;
+    }
+    if(event.target.id==="pickup-form"){
+      event.preventDefault();
+      if(session.role!=="admin"&&session.role!=="secretary")return;
+      const form=event.target, status=pageContent.querySelector("#pickup-status"), button=form.querySelector('button[type="submit"]');
+      const child=currentChildren.find(item=>item.id===pageContent.dataset.pickupChildId);
+      if(!child)return;
+      const values=Object.fromEntries(new FormData(form).entries());
+      values.active=values.active==="on";
+      const id=pageContent.dataset.pickupContactId||"";
+      button.disabled=true;status.textContent="جارٍ حفظ التخويل…";
+      try{
+        await savePickupContact(db,child.id,values,id);
+        currentPickupRows=await loadPickupContacts(db,child.id);
+        pageContent.dataset.pickupContactId="";
+        pageContent.innerHTML=pickupView(child,currentPickupRows);
+      }catch(error){showError(status,error);button.disabled=false;}
+    }
   });
   pageContent.addEventListener("click", async event => {
     const button=event.target.closest("[data-mark]");
