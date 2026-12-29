@@ -484,7 +484,7 @@ async function renew(id) {
         start: oldStart, end: oldEnd, present: st.p, absent: st.a, target: it.target,
         amount: payment && typeof payment.amount === 'number' ? payment.amount : amount,
         paid: !!payment, archivedAt: firebase.firestore.FieldValue.serverTimestamp() });
-      tx.update(ref, { start: next, end: addDaysISO(next, 30) });
+      tx.update(ref, kind === 'children' ? { start: next, end: addDaysISO(next, 30) } : { start: next });
     });
     alert('تمت أرشفة الفترة وبدء فترة جديدة.');
   } catch(e) { fail(e); }
@@ -492,7 +492,7 @@ async function renew(id) {
 function mark(id, st) {
   const it = (mode === 'k' ? kids : tuts).find(x => x.id === id), date = $('day').value;
   if (!it || !date || date < it.start || date > today() || date > periodEnd(it)) {
-    alert('لا يمكن تسجيل الحضور خارج فترة الاشتراك (30 يوماً).'); return;
+    alert(mode === 'k' ? 'لا يمكن تسجيل الحضور خارج فترة اشتراك الروضة.' : 'اختر تاريخاً صحيحاً ضمن فترة حصص الدعم.'); return;
   }
   const key = id + '_' + date;
   if (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8) && att[key] !== 'p') {
