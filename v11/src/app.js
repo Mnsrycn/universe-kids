@@ -7,7 +7,7 @@ import { loadChildren, createChild, deleteChild, updateChild } from "./services/
 import { loadAttendance, markAttendance } from "./services/attendance.js";
 import { childrenView, childEditView } from "./views/children.js";
 import { attendanceView } from "./views/attendance.js";
-import { loadChildProfile, saveChildProfile } from "./services/childProfiles.js";
+import { loadChildProfile, loadChildProfileHistory, saveChildProfile } from "./services/childProfiles.js";
 import { childProfileView } from "./views/childProfile.js";
 import { loadPickupContacts, savePickupContact, togglePickupContact, loadPickupLogs, recordPickupHandover } from "./services/pickup.js";
 import { pickupView } from "./views/pickup.js";
@@ -307,8 +307,8 @@ function renderWorkspace(session, db, route = "dashboard") {
     if(!child)return;
     profileButton.disabled=true;
     try{
-      const profile=await loadChildProfile(db,child.id);
-      if(router?.current==="children"){pageContent.dataset.profileChildId=child.id;pageContent.innerHTML=childProfileView(child,profile);}
+      const [profile,history]=await Promise.all([loadChildProfile(db,child.id),loadChildProfileHistory(db,child.id)]);
+      if(router?.current==="children"){pageContent.dataset.profileChildId=child.id;pageContent.innerHTML=childProfileView(child,profile,history);}
     }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
   });
   pageContent.addEventListener("submit", async event => {
@@ -377,7 +377,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       if(!child)return;
       const values=Object.fromEntries(new FormData(form).entries());
       button.disabled=true;status.textContent="جارٍ حفظ الملف…";
-      try{await saveChildProfile(db,child.id,values);status.textContent="تم حفظ ملف الطفل.";button.disabled=false;}
+      try{await saveChildProfile(db,child.id,values,session);const [updated,history]=await Promise.all([loadChildProfile(db,child.id),loadChildProfileHistory(db,child.id)]);pageContent.innerHTML=childProfileView(child,updated,history);pageContent.querySelector("#profile-status").textContent="تم حفظ الملف وتحديث سجل النسخ.";}
       catch(error){showError(status,error);button.disabled=false;}
       return;
     }
