@@ -293,7 +293,7 @@ function renderWorkspace(session, db, route = "dashboard") {
         const heading=pageContent.querySelector(".row-between h3");
         if(heading)heading.textContent="الأطفال ("+currentChildren.length+")";
         const tbody=pageContent.querySelector("#children-rows");
-        if(tbody&&!currentChildren.length)tbody.innerHTML='<tr><td colspan="6">لا توجد سجلات ظاهرة لهذا الحساب.</td></tr>';
+        if(tbody&&!currentChildren.length)tbody.innerHTML='<tr><td colspan="7">لا توجد سجلات ظاهرة لهذا الحساب.</td></tr>';
       }catch(error){deleteButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
       return;
     }
