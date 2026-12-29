@@ -3,12 +3,12 @@
 ## Completed in the isolated rebuild branch
 - New Arabic RTL V11 application entry point, responsive premium admin layout, role-aware navigation and Firebase authentication.
 - Existing Firebase project and six role model retained; administrator email remains `mansouriy499@gmail.com`.
-- Children directory with group-scoped teacher visibility, search, registration, editing, deletion and compressed photo upload for administrator/secretary.
+- Children directory with group-scoped teacher visibility, search, registration, editing, deletion and compressed photo upload for administrator/secretary. On administrator sign-in, children with no recorded presence for 60 days and an enrolment older than 60 days are soft-archived; managers can restore them. No attendance, payment or child record is physically deleted by this automation.
 - Child profile form stored at the legacy `meta/childProfile_{childId}` path, with previous versions saved and viewable in a profile history.
 - Authorized pickup contacts with add/edit/activate/deactivate, plus a verified child handover log for administrator.
 - Tutoring directory with registration, editing and safe archiving; attendance counts are tied to the current cycle.
 - Nursery/tutoring attendance uses legacy IDs and statuses; rolling 30-day nursery expiry, 8-session tutoring target, role/group checks and future-date guards are applied.
-- Nursery attendance can still be recorded after expiry and is flagged for financial review instead of being blocked.
+- Nursery attendance can still be recorded after expiry and is flagged for financial review instead of being blocked. An administrator can approve a reviewed daily pro-rata debt (suggested current 30-day fee ÷ 30) and the ledger supports partial/full settlement; absent days are not charged.
 - Finance workspace for administrator/secretary: price settings, transport/meal fees, subscription payments, rolling renewals, duplicate-payment protection, period history, unpaid periods and expired-attendance review queue.
 - Printable subscription invoices and payment receipts; payment records retain the child/service details needed to reprint them.
 - Expenses, monthly cashflow indicators, CSV reports including staff advances/repayments, and dashboard indicators for staff attendance, revenue, expenses, payroll and net cashflow.
@@ -26,8 +26,9 @@
 - V11 Firestore rules are changed only on this development branch; they have not been deployed to the live Firebase project.
 
 ## Important limitations still open
+- Automatic inactivity archival runs when an administrator signs in; there is no scheduled server-side job while nobody opens the app. It is a reversible soft archive, not a hard delete.
 - No live browser/device acceptance testing against Firebase has been completed for all six roles.
-- Expired attendance is flagged and unpaid periods are tracked, but there is not yet a complete per-attendance debt valuation/settlement ledger. Do not interpret the review queue as a calculated amount.
+- The attendance debt ledger uses an explicitly administrator-approved daily pro-rata amount based on the current price at approval time. It is not a retroactive historic-price calculator; the suggested amount must be reviewed.
 - Monthly Firestore snapshots are automatic on opening reports after a month change; downloading a PDF remains a user-initiated browser print/save action, not a background PDF job.
 - Parent QR page shows a limited snapshot created when the QR is generated; it is not a continuously live parent portal. Parent accounts/portal remain a later phase.
 - Automatic inactive-child archival/deletion policy is not implemented; hard deletion remains a manual administrator/secretary action.
