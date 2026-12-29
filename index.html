@@ -767,16 +767,35 @@ async function addExpense(){
  try{await db.collection('meta').add({type:'expense',name,date,amount,cat});$('exName').value='';$('exAmount').value='';$('exMonth').value=date.slice(0,7);renderExpenses();}catch(e){fail(e);}
 }
 function removeExpense(id){if(isAdmin&&confirm('حذف هذا المصروف نهائيًا؟'))db.collection('meta').doc(id).delete().catch(fail);}
+function openPrintView(title, content) {
+  const oldArea = $('ukPrintArea'), oldControls = $('ukPrintControls');
+  if (oldArea) oldArea.remove();
+  if (oldControls) oldControls.remove();
+  const controls = document.createElement('div');
+  controls.id = 'ukPrintControls';
+  controls.dir = 'rtl';
+  controls.style.cssText = 'position:sticky;top:0;z-index:1000;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#253263;color:#fff;box-shadow:0 4px 18px #17233f22';
+  controls.innerHTML = `<b>${esc(title)}</b><span style="display:flex;gap:8px"><button type="button" id="ukDoPrint" style="border:0;border-radius:10px;padding:9px 15px;background:#f6c65b;color:#17233f;font-weight:700">طباعة</button><button type="button" id="ukBackToApp" style="border:1px solid #ffffff55;border-radius:10px;padding:9px 15px;background:#ffffff18;color:#fff">عودة للتطبيق</button></span>`;
+  const area = document.createElement('section');
+  area.id = 'ukPrintArea'; area.dir = 'rtl'; area.lang = 'ar';
+  area.style.cssText = 'max-width:900px;margin:20px auto;padding:24px;background:#fff;color:#17213a;box-sizing:border-box';
+  area.innerHTML = content;
+  document.body.append(controls, area);
+  $('ukDoPrint').onclick = () => window.print();
+  $('ukBackToApp').onclick = () => { controls.remove(); area.remove(); window.scrollTo(0,0); };
+  window.scrollTo(0,0);
+}
 function printDashboard(){
- if(!isAdmin)return; const d=dashboardData(); const w=window.open('','_blank'); if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>ملخص الإدارة</title><style>body{font-family:Tahoma,Arial;padding:30px;color:#17213a}td,th{padding:10px;border:1px solid #aaa}table{border-collapse:collapse;width:100%}@media print{body{padding:0}}
-</style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['اشتراكات غير مدفوعة',fmt(d.owed)]].map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>غير المدفوع</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')}</html>`);w.document.close();w.focus();w.print();
+ if(!isAdmin)return;
+ const d=dashboardData();
+ const rows=[['أطفال الروضة',kids.length],['تسجيلات الدعم',tuts.length],['حاضر اليوم',d.present],['غائب اليوم',d.absent],['اشتراكات منتهية',d.expired],['مداخيل الشهر',fmt(d.received)],['مصاريف الشهر',fmt(d.spent)],['صافي التدفق',fmt(d.received-d.spent)],['إجمالي الديون',fmt(d.owed)]];
+ openPrintView('ملخص الإدارة', `<style>#ukPrintArea{font-family:Tahoma,Arial,sans-serif;line-height:1.8}#ukPrintArea h1{color:#253263}#ukPrintArea table{width:100%;border-collapse:collapse}#ukPrintArea td,#ukPrintArea th{padding:10px;border:1px solid #ccd3df;text-align:right}@media print{#ukPrintArea{margin:0;padding:0;max-width:none}}</style><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>ملخص الإدارة — ${esc(d.month)}</h2><p>التاريخ: ${today()}</p><table>${rows.map(r=>`<tr><th>${esc(r[0])}</th><td>${esc(r[1])}</td></tr>`).join('')}</table><h3>اشتراكات الفترة الحالية غير المدفوعة</h3>${d.due.map(it=>`<p>${esc(it.name)} — ${fmt(feeFor(it))}</p>`).join('')||'<p>لا توجد.</p>'}<h3>ديون الفترات السابقة</h3>${d.oldDebts.map(r=>`<p>${esc(r.name)} — ${esc(r.start)} — ${fmt(r.amount)}</p>`).join('')||'<p>لا توجد.</p>'}`);
 }
 function receipt(id){
- if(!isAdmin)return;const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;const p=pays[pkey(it)];if(!p)return;
- const w=window.open('','_blank');if(!w){alert('اسمح بالنوافذ المنبثقة للطباعة.');return;}
- w.document.write(`<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>وصل دفع</title><style>body{font-family:Tahoma,Arial;padding:35px;color:#17213a}article{border:2px solid #253263;padding:25px;border-radius:12px}p{line-height:2}@media print{body{padding:0}}
-</style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article></html>`);w.document.close();w.focus();w.print();
+ if(!isAdmin)return;
+ const it=(mode==='k'?kids:tuts).find(x=>x.id===id);if(!it)return;
+ const p=pays[pkey(it)];if(!p)return;
+ openPrintView('وصل الدفع', `<style>#ukPrintArea{font-family:Tahoma,Arial,sans-serif;line-height:2}#ukPrintArea article{border:2px solid #253263;border-radius:14px;padding:26px}#ukPrintArea h1{color:#253263}@media print{#ukPrintArea{margin:0;padding:0;max-width:none}}</style><article><h1>Universe Kids</h1><p>روضة وأكاديمية النجاح</p><h2>وصل دفع</h2><p>الاسم: ${esc(it.name)}</p><p>الخدمة: ${esc(mode==='k'?tt(it):it.subject+' — '+it.year)}</p><p>بداية الفترة: ${esc(it.start)}</p><p>نهاية الفترة: ${esc(mode==='k'?periodEnd(it):'بعد اكتمال الحصص')}</p><p>تاريخ الدفع: ${esc(p.at||'')}</p><p>المبلغ: ${fmt(p.amount||0)}</p><p>توقيع الإدارة: ................</p></article>`);
 }
 // ملف الطفل: معلومات إضافية مستقلة عن سجل التسجيل والحضور.
 let profileId = '', profileTab = 'info';
