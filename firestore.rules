@@ -128,7 +128,7 @@ service cloud.firestore {
     }
 
     match /childProfiles/{id} {
-      allow read, create, update, delete: if isAdmin() || isSecretary();
+      allow read, create, update, delete: if isAdmin();
     }
 
     function canAccessChildDailyLog(group) {
@@ -191,17 +191,13 @@ service cloud.firestore {
 
     match /meta/{id} {
       allow read: if isAdmin()
-        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember', 'childProfile', 'childProfileHistory']);
+        || (isSecretary() && resource.data.get('type', '') in ['pickupContact', 'staffMember']);
       allow create: if isAdmin()
-        || (isSecretary() && request.resource.data.get('type', '') in ['pickupContact', 'childProfile', 'childProfileHistory']);
+        || (isSecretary() && request.resource.data.get('type', '') == 'pickupContact');
       allow update: if isAdmin()
         || (isSecretary()
           && resource.data.get('type', '') == 'pickupContact'
           && request.resource.data.get('type', '') == 'pickupContact'
-          && request.resource.data.get('childId', '') == resource.data.get('childId', ''))
-        || (isSecretary()
-          && resource.data.get('type', '') == 'childProfile'
-          && request.resource.data.get('type', '') == 'childProfile'
           && request.resource.data.get('childId', '') == resource.data.get('childId', ''));
       allow delete: if isAdmin()
         || (isSecretary() && resource.data.get('type', '') == 'pickupContact');
