@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {loadOperations,saveOperation,archiveOperation,loadReports} from "../src/services/operations.js";
+import {loadOperations,saveOperation,archiveOperation,loadReports,loadMonthlyArchive} from "../src/services/operations.js";
 
 function fakeDb(seed={}){
   const stores=new Map();
@@ -60,4 +60,12 @@ test("admin can edit an existing operation without changing its identity",async(
  await saveOperation(db,{role:"admin"},"calendar",{name:"موعد جديد",date:"2026-09-02"},"op1");
  assert.equal(db.stores.get("meta").size,1);
  assert.equal(db.stores.get("meta").get("op1").name,"موعد جديد");
+});
+
+test("admin can open a completed monthly archive snapshot",async()=>{
+ const db={collection(name){assert.equal(name,"monthlyArchives");return {doc(month){return {async get(){return {exists:true,data:()=>({period:month,status:"closed",recordCount:1})};},collection(sub){assert.equal(sub,"records");return {async get(){return {docs:[{id:"children_k1",data:()=>({source:"children",originalId:"k1",data:{name:"طفل"}})}]};}};}};}};}};
+ const archive=await loadMonthlyArchive(db,{role:"admin"},"2026-12");
+ assert.equal(archive.records.length,1);assert.equal(archive.records[0].data.name,"طفل");
+ await assert.rejects(loadMonthlyArchive(db,{role:"admin"},"2026-13"),/الشهر/);
+ await assert.rejects(loadMonthlyArchive(db,{role:"secretary"},"2026-12"),/المدير/);
 });
