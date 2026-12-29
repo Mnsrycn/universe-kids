@@ -20,7 +20,7 @@ import { staffView } from "./views/staff.js";
 import { loadOperations, saveOperation, archiveOperation, loadReports, createMonthlyArchive } from "./services/operations.js";
 import { operationsView } from "./views/operations.js";
 import { reportsView } from "./views/reports.js";
-import { createParentAccess } from "./services/parentAccess.js";
+import { createParentAccess, revokeParentAccess } from "./services/parentAccess.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -138,13 +138,20 @@ function renderWorkspace(session, db, route = "dashboard") {
       try{
         const result=await createParentAccess(db,session,child);
         let panel=pageContent.querySelector("#parent-qr-panel");if(panel)panel.remove();
-        pageContent.insertAdjacentHTML("afterbegin",'<section class="panel" id="parent-qr-panel"><div class="row-between"><div><h3>رمز دخول ولي الأمر</h3><p class="muted" id="parent-qr-expiry"></p></div><button type="button" class="quiet-btn" id="close-parent-qr">إغلاق</button></div><div id="parent-qr-code" style="display:grid;place-items:center;padding:18px"></div><p dir="ltr" style="overflow-wrap:anywhere" id="parent-qr-url"></p><button type="button" class="quiet-btn" id="copy-parent-qr">نسخ الرابط</button></section>');
+        pageContent.insertAdjacentHTML("afterbegin",'<section class="panel" id="parent-qr-panel"><div class="row-between"><div><h3>رمز دخول ولي الأمر</h3><p class="muted" id="parent-qr-expiry"></p></div><button type="button" class="quiet-btn" id="close-parent-qr">إغلاق</button></div><div id="parent-qr-code" style="display:grid;place-items:center;padding:18px"></div><p dir="ltr" style="overflow-wrap:anywhere" id="parent-qr-url"></p><button type="button" class="quiet-btn" id="copy-parent-qr">نسخ الرابط</button> <button type="button" class="quiet-btn danger-btn" id="revoke-parent-qr" data-token="">إلغاء الرابط</button></section>');
         pageContent.querySelector("#parent-qr-expiry").textContent="الرابط صالح حتى "+result.expires;
+        pageContent.querySelector("#revoke-parent-qr").dataset.token=result.token;
         pageContent.querySelector("#parent-qr-url").textContent=result.url;
         const qrHost=pageContent.querySelector("#parent-qr-code");if(window.QRCode) new window.QRCode(qrHost,{text:result.url,width:220,height:220,correctLevel:window.QRCode.CorrectLevel.M});else qrHost.textContent="تعذر تحميل مولد QR؛ استخدم الرابط أدناه.";
         pageContent.querySelector("#close-parent-qr").onclick=()=>pageContent.querySelector("#parent-qr-panel")?.remove();
         pageContent.querySelector("#copy-parent-qr").onclick=()=>navigator.clipboard?.writeText(result.url);
       }catch(error){showError(pageContent.querySelector("#child-status"),error);}finally{parentQrButton.disabled=false;}return;
+    }
+    const revokeQr=event.target.closest("#revoke-parent-qr");
+    if(revokeQr){
+      if(!window.confirm("إلغاء هذا الرابط؟ لن يتمكن ولي الأمر من فتحه بعد الآن."))return;revokeQr.disabled=true;
+      try{await revokeParentAccess(db,session,revokeQr.dataset.token);revokeQr.textContent="تم إلغاء الرابط";pageContent.querySelector("#parent-qr-code").textContent="هذا الرابط ملغى.";}
+      catch(error){showError(pageContent.querySelector("#child-status"),error);revokeQr.disabled=false;}return;
     }
     const archiveOperationButton=event.target.closest("[data-archive-operation]");
     if(archiveOperationButton&&session.role==="admin"){
