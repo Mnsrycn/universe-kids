@@ -1,6 +1,6 @@
 export function financeView(data,session){
  const admin=session.role==="admin",today=new Date().toISOString().slice(0,10),month=today.slice(0,7);
- const current=data.rows.map(r=>{const key=r.id+"_"+(r.start||"");const payment=data.payments.find(p=>p.docId===key);const amount=r.kind==="tutoring"?(Number(data.prices.tut)||0):(Number(data.prices[r.plan==="half"?"half":"full"])||0)+(r.meal?(Number(data.prices.meal)||0):0);const expired=r.kind==="children"&&today>(r.end||addDays(r.start,30));const cycleComplete=r.kind==="tutoring"&&r.sessions>=Math.max(1,Number(r.target)||8);return {...r,payment,amount,key,expired,renewRequired:expired||cycleComplete};});
+ const current=data.rows.map(r=>{const key=r.id+"_"+(r.start||"");const payment=data.payments.find(p=>p.docId===key);const amount=r.kind==="tutoring"?(Number(data.prices.tut)||0):(Number(data.prices[r.plan==="half"?"half":"full"])||0)+(r.meal?(Number(data.prices.meal)||0):0)+(r.transport?(Number(data.prices.transport)||0):0);const expired=r.kind==="children"&&today>(r.end||addDays(r.start,30));const cycleComplete=r.kind==="tutoring"&&r.sessions>=Math.max(1,Number(r.target)||8);return {...r,payment,amount,key,expired,renewRequired:expired||cycleComplete};});
  const paidMonth=data.payments.filter(p=>(p.at||"").slice(0,7)===month).reduce((n,p)=>n+(Number(p.amount)||0),0);
  const unpaid=current.filter(r=>!r.payment&&r.amount>0);
  const debts=data.history.filter(r=>!r.paid&&Number(r.amount)>0);
@@ -26,7 +26,7 @@ function adminSections(data,expenses,month){
  const p=data.prices||{};
  return `
  <section class="panel"><h3>إعدادات الأسعار</h3><form id="prices-form" class="form-grid">
- ${priceField("full","دوام كامل",p.full)}${priceField("half","نصف يوم",p.half)}${priceField("meal","وجبة الفطور",p.meal)}${priceField("tut","الدعم الخصوصي",p.tut)}
+ ${priceField("full","دوام كامل",p.full)}${priceField("half","نصف يوم",p.half)}${priceField("meal","وجبة الفطور",p.meal)}${priceField("transport","النقل",p.transport)}${priceField("tut","الدعم الخصوصي",p.tut)}
  <button class="primary-btn" type="submit">حفظ الأسعار</button><p class="status" id="prices-status" role="status"></p></form></section>
  <section class="panel"><h3>تسجيل مصروف</h3><form id="expense-form" class="form-grid">
  <label class="field">بيان المصروف<input name="name" required maxlength="120"></label><label class="field">التاريخ<input name="date" type="date" value="${today()}" required></label>
