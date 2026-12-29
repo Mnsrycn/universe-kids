@@ -2,7 +2,7 @@ const groupForRole = { infant:"inf", preschool:"tam", preparatory:"tah" };
 const localDate = () => { const d=new Date(); return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
 function nurseryEnd(row){
   if(typeof row.end==="string"&&row.end.length===10)return row.end;
-  const start=row.start||today();
+  const start=row.start||localDate();
   const [y,m,d]=start.split("-").map(Number);
   const end=new Date(Date.UTC(y,m-1,d+30));
   return [end.getUTCFullYear(),String(end.getUTCMonth()+1).padStart(2,"0"),String(end.getUTCDate()).padStart(2,"0")].join("-");
