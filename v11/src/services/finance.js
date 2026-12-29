@@ -1,7 +1,7 @@
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 const addDays=(value,n)=>{const [y,m,d]=value.split("-").map(Number);const x=new Date(Date.UTC(y,m-1,d+n));return [x.getUTCFullYear(),String(x.getUTCMonth()+1).padStart(2,"0"),String(x.getUTCDate()).padStart(2,"0")].join("-");};
 const pkey=(id,start)=>id+"_"+start;
-function childFee(row,prices){return Math.max(0,Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?Math.max(0,Number(prices.meal)||0):0);}
+function childFee(row,prices){return Math.max(0,Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?Math.max(0,Number(prices.meal)||0):0)+(row.transport?Math.max(0,Number(prices.transport)||0):0);}
 function amountFor(row,kind,prices){return kind==="tutoring"?Math.max(0,Number(prices.tut)||0):childFee(row,prices);}
 export async function loadFinance(db,session){
   const [children,tutoring,payments,history,priceDoc,expenses,attendance]=await Promise.all([
@@ -15,7 +15,7 @@ export async function loadFinance(db,session){
 }
 export async function savePrices(db,session,values){
   if(session.role!=="admin")throw new Error("تعديل الأسعار متاح للمدير فقط.");
-  const keys=["full","half","meal","tut"];
+  const keys=["full","half","meal","transport","tut"];
   const prices={};
   for(const key of keys){const value=Number(values[key]??0);if(!Number.isFinite(value)||value<0)throw new Error("تحقق من قيم الأسعار.");prices[key]=Math.round(value);}
   await db.collection("settings").doc("prices").set(prices,{merge:true});
