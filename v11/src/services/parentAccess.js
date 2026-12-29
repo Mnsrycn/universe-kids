@@ -15,6 +15,11 @@ export async function createParentAccess(db,session,child){
   db.collection("debtLedger").where("childId","==",child.id).get(),
   db.collection("parentAccessTokens").where("childId","==",child.id).get()
  ]);
+ const previousMonthTokens=await Promise.all(oldTokens.docs.map(async doc=>{
+  const old=doc.data();if(old.month===month)return doc;if(old.month)return null;
+  const legacy=await db.collection("parentPortalViews").doc(doc.id).get();
+  return legacy.exists&&legacy.data().month===month?doc:null;
+ }));
  const records=attendance.docs.map(d=>d.data()).filter(x=>(x.date||"").slice(0,7)===month&&x.mode==="k");
  const prices=priceDoc.exists?priceDoc.data():{},fee=childFee(child,prices),paid=payment.exists?Math.max(0,Number(payment.data().amount)||0):0;
  const debtBalance=debts.docs.reduce((sum,d)=>{const x=d.data();return sum+(x.status==="paid"?0:Math.max(0,Number(x.remaining??(Number(x.amount||0)-Number(x.settled||0)))||0));},0);
@@ -22,7 +27,7 @@ export async function createParentAccess(db,session,child){
  const expiry=window.firebase.firestore.Timestamp.fromDate(expires);
  const view={token,childName:String(child.name||""),group:groupName(child.g),month,periodStart:child.start||"",periodEnd:child.end||"",paymentStatus:payment.exists?"مدفوع":"غير مدفوع",fee,paid,balance,debtBalance,present:records.filter(x=>x.status==="p").length,absent:records.filter(x=>x.status==="a").length,generatedAt:now.toISOString(),expiresAt:expiry};
  const batch=db.batch();
- oldTokens.docs.forEach(doc=>{const old=doc.data();if(old.month===month&&old.revoked!==true)batch.update(doc.ref,{revoked:true,revokedAt:now.toISOString(),revokedBy:session.user?.uid||""});});
+ previousMonthTokens.filter(Boolean).forEach(doc=>{if(doc.data().revoked!==true)batch.update(doc.ref,{revoked:true,revokedAt:now.toISOString(),revokedBy:session.user?.uid||""});});
  batch.set(db.collection("parentAccessTokens").doc(token),{childId:child.id,month,revoked:false,expiresAt:expiry,createdAt:window.firebase.firestore.FieldValue.serverTimestamp(),createdBy:session.user?.uid||""});
  batch.set(db.collection("parentPortalViews").doc(token),view);
  await batch.commit();
