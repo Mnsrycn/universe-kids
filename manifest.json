@@ -1,14 +1,14 @@
 {
-  "name": "Universe Kids V8 Pro",
+  "name": "Universe Kids | روضة وأكاديمية النجاح",
   "short_name": "Universe Kids",
-  "description": "منصة متكاملة لإدارة الروضة والدعم الخصوصي",
+  "description": "منصة متكاملة وعصرية لإدارة الروضة والدعم الخصوصي",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6fb",
-  "theme_color": "#253263",
+  "background_color": "#f5f7fc",
+  "theme_color": "#222b5b",
   "icons": [
     {
       "src": "icon-192.png",
