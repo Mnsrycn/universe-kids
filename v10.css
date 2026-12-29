@@ -135,3 +135,92 @@ body{font-family:'Cairo',Tahoma,sans-serif!important}
 @media(prefers-reduced-motion:reduce){
   #app *,#app *:before,#app *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* V10 complete component layer: records, attendance, forms, archives and admin tools */
+#app main>section{min-width:0}
+#app main>section>h2:first-child{margin:4px 0 18px;padding-bottom:12px;border-bottom:1px solid var(--v10-line)}
+#app #flt{position:relative}
+#app #v1>input[type=date],#app #v1>input[type=search]{width:calc(50% - 5px);display:inline-block;vertical-align:top}
+#app #v1>input[type=date]{margin-left:6px}
+#app #sum{padding:9px 12px;border-radius:11px;background:#edf3f8;color:#50617c!important}
+#app #l1,#app #l2,#app #l3,#app #l4,#app #expenseList,#app #extraList{display:grid;gap:10px}
+#app #l1>.box,#app #l2>.box,#app #l3>.box,#app #l4>.box,#app #expenseList>.box,#app #extraList>.box{
+  margin:0;border-radius:16px;padding:15px 17px;box-shadow:0 5px 18px rgba(25,42,75,.045)
+}
+#app .who{gap:12px}
+#app .no{width:39px;height:39px;border-radius:13px;font-size:14px;box-shadow:0 4px 10px #14213d12}
+#app .name{font-weight:800;color:#243454}
+#app .sm{line-height:1.75;color:#75829a}
+#app .pa button{min-width:66px;border-radius:10px;border-width:1px;font-size:12px;transition:.18s}
+#app .pa .p.on{box-shadow:0 4px 10px #16835f25}
+#app .pa .a.on{box-shadow:0 4px 10px #c74e6525}
+#app h3.yr{margin:22px 0 8px;padding:9px 13px;border:0;border-right:4px solid var(--v10-teal);border-radius:0 10px 10px 0;background:#edf3f8;color:#263b61}
+#app h4.sb{font-weight:800;color:#536582;margin:12px 0 8px}
+#app .bar{height:9px;background:#edf1f6;border-radius:20px}
+#app .bar i{border-radius:20px;background:linear-gradient(90deg,#1a9d91,#6ccfc0)}
+#app .done{background:#fff3d8;color:#87611a;border:1px solid #f3dfae}
+#app .pill{background:#edf2f8;color:#536581;border:1px solid #e3eaf2;padding:4px 10px;font-weight:700}
+#app .rem{background:#fff8e9;border-color:#f1d99e;color:#75551d}
+#app .empty{background:#f8fafd;border:1px dashed #d9e2ed;border-radius:15px;padding:30px 12px}
+#app .two{gap:12px}
+#app label{font-size:12px;font-weight:800;color:#52627d}
+#app form{gap:10px}
+#app form button[type=submit]{min-height:45px}
+#app #taskForm{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.45fr) auto;align-items:start;gap:9px}
+#app #taskForm input{min-width:0}
+#app #taskForm button{width:auto;padding-inline:20px}
+#app #extraTabs button{box-shadow:0 3px 10px rgba(25,42,75,.04)}
+#app #extraForm{gap:12px}
+#app #profileDlg .profile-head{background:linear-gradient(110deg,#edf8f6,#f1f4fc);border:1px solid #e1eeec}
+#app #profileDlg .profile-stat{border:1px solid #e5ebf3;background:#f8fafd}
+#app #profileDlg .profile-tabs button{font:inherit;font-size:12px;font-weight:800}
+#app #profileDlg .profile-tabs button.active{background:#233965;box-shadow:0 4px 12px #23396520}
+#app #dlg{max-height:88vh;overflow:auto}
+#app dialog .two{margin-top:12px}
+#app #ukUpdateNotice{background:#17264b!important;border-color:#ffffff30}
+#app #ukUpdateNotice button{background:#fff!important;color:#17264b!important;border:0!important}
+#app #v5 .box,#app #v6 .box,#app #v7 .box{margin-top:14px}
+#app #v5 .sectionTitle,#app #v7 .sectionTitle{margin:0 0 8px}
+#app #v6 .box input,#app #v6 .box select{margin-top:6px}
+#app #v3 .box{margin-bottom:14px}
+#app #formK,#app #formS{position:relative;overflow:hidden}
+#app #formK:before,#app #formS:before{content:"بيانات التسجيل";display:block;color:#243c68;font-weight:800;font-size:15px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e8edf4}
+#app #priceBox{background:linear-gradient(130deg,#fff,#f5f8fc)}
+#app #priceBox>b{display:block;color:#263b61;margin-bottom:12px}
+#app #v4>.box{background:#f8fafd}
+#app #v2>.go{margin-bottom:12px}
+#app .actions{display:flex;gap:9px}
+#app .actions button{min-height:44px}
+#app button:focus-visible,#app a:focus-visible{outline:3px solid #20a995;outline-offset:3px}
+#app button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+@media(min-width:900px){
+  #app #l1,#app #l2,#app #l3,#app #l4,#app #expenseList,#app #extraList{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #app #v5 #dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  #app #v5 #dashDetail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  #app #v5 #dashDetail>.box{margin:0}
+  #app #v5 #groupOverview,#app #v5 #trend,#app #v5 #taskList{min-width:0}
+  #app #v3 #l3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:899px){
+  #app #taskForm{grid-template-columns:1fr 1fr}
+  #app #taskForm input:first-child{grid-column:1/-1}
+  #app #taskForm button{grid-column:1/-1;width:100%}
+}
+@media(max-width:560px){
+  #app #v1>input[type=date],#app #v1>input[type=search]{width:100%;display:block;margin:0 0 8px}
+  #app #l1>.box,#app #l2>.box,#app #l3>.box,#app #l4>.box{padding:12px}
+  #app .pa{gap:4px}
+  #app .pa button{min-width:51px;padding:6px 7px}
+  #app #taskForm{grid-template-columns:1fr}
+  #app #taskForm input:first-child,#app #taskForm button{grid-column:auto}
+  #app .two{flex-wrap:wrap}
+  #app .two>div{min-width:calc(50% - 8px)}
+  #app .actions{flex-direction:column}
+  #app .actions button{width:100%}
+  #app #extraTabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media print{
+  #app>header,#app nav,#app .uk-welcome,#app .actions,#app .seg,#app #flt{display:none!important}
+  #app>main{margin:0!important;padding:0!important}
+  #app .box,#app .kpi{box-shadow:none!important;border:1px solid #ddd!important}
+}
