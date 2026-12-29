@@ -2,6 +2,7 @@ import { initializeFirebase } from "./core/firebase.js";
 import { resolveSession, permissions } from "./core/session.js";
 import { Router } from "./core/router.js";
 import { dashboardView } from "./views/dashboard.js";
+import { loadDashboard } from "./services/dashboard.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -32,7 +33,7 @@ function renderLogin(message = "") {
       </form>
     </section></main>`;
 }
-function renderWorkspace(session, route = "dashboard") {
+function renderWorkspace(session, db, route = "dashboard") {
   const allowed = permissions[session.role] || [];
   const visible = navigation.filter(([id]) => allowed.includes(id));
   root.innerHTML = `
@@ -56,9 +57,18 @@ function renderWorkspace(session, route = "dashboard") {
   const router = new Router(root, next => {
     if (!allowed.includes(next)) return;
     document.getElementById("page-title").textContent = pageNames[next] || "مساحة العمل";
-    document.getElementById("page-content").innerHTML = next === "dashboard"
-      ? dashboardView(session)
-      : `<div class="page-heading"><div><h1>${pageNames[next]}</h1><p>سيتم بناء هذه الوحدة وربطها ببياناتها في مراحل V11.</p></div></div><section class="panel"><p class="notice">لم يتم تفعيل عمليات القراءة أو الكتابة لهذه الوحدة بعد. بياناتك الحالية لم تتغير.</p></section>`;
+    const content = document.getElementById("page-content");
+    if (next === "dashboard") {
+      content.innerHTML = dashboardView(session);
+      loadDashboard(db, session).then(data => {
+        if (router.current === "dashboard") content.innerHTML = dashboardView(session, data);
+      }).catch(() => {
+        if (router.current === "dashboard") content.innerHTML = dashboardView(session) +
+          '<p class="toast-error">تعذر تحميل بعض المؤشرات. تحقق من اتصال Firebase وصلاحيات الحساب.</p>';
+      });
+    } else {
+      content.innerHTML = `<div class="page-heading"><div><h1>${pageNames[next]}</h1><p>يجري بناء هذه الوحدة وربطها ببياناتها ضمن مراحل V11.</p></div></div><section class="panel"><p class="notice">هذه الوحدة لم تُفعّل للقراءة أو الكتابة بعد. بياناتك الحالية لم تتغير.</p></section>`;
+    }
   });
   root.querySelector("#logout").addEventListener("click", async () => {
     await window.UK_AUTH.signOut();
@@ -93,7 +103,7 @@ async function start() {
     }
     const session = await resolveSession(auth,db,adminEmail);
     if (!session) return renderLogin();
-    renderWorkspace(session);
+    renderWorkspace(session, db);
   } catch (error) {
     root.innerHTML = `<main class="login-wrap"><section class="login-card"><div class="brand-mark">UK</div><h1>تعذر تشغيل النظام</h1><p class="status">${escapeHtml(error.message || "حدث خطأ غير متوقع.")}</p><button class="quiet-btn" onclick="location.reload()">إعادة المحاولة</button></section></main>`;
   }
