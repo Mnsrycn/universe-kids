@@ -26,6 +26,8 @@ jobs:
           java-version: "21"
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |\n            platform-tools\n            platforms;android-35\n            build-tools;35.0.0
       - name: Install dependencies
         run: npm install
       - name: Validate V11
