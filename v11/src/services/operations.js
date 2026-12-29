@@ -75,3 +75,12 @@ export async function createMonthlyArchive(db,session,month){
   throw error;
  }
 }
+
+export async function loadMonthlyArchive(db,session,month){
+ if(!admin(session))throw new Error("عرض الأرشيف الشهري متاح للمدير فقط.");
+ if(!/^\\d{4}-(0[1-9]|1[0-2])$/.test(month))throw new Error("الشهر المحدد غير صحيح.");
+ const parent=db.collection("monthlyArchives").doc(month),snap=await parent.get();
+ if(!snap.exists||snap.data().status!=="closed")throw new Error("الأرشيف غير موجود أو لم يكتمل إنشاؤه.");
+ const records=await parent.collection("records").get();
+ return {month,summary:snap.data(),records:records.docs.map(d=>({id:d.id,...d.data()}))};
+}
