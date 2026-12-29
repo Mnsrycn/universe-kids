@@ -17,9 +17,9 @@ import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } fro
 import { financeView } from "./views/finance.js";
 import { loadStaff, saveStaffMember, setStaffActive, recordStaffAttendance, savePayrollSettings, recordSalaryPayment, addStaffAdvance, settleStaffAdvance, addStaffLeave } from "./services/staff.js";
 import { staffView, staffEditView } from "./views/staff.js";
-import { loadOperations, saveOperation, archiveOperation, loadReports, createMonthlyArchive } from "./services/operations.js";
+import { loadOperations, saveOperation, archiveOperation, loadReports, createMonthlyArchive, loadMonthlyArchive } from "./services/operations.js";
 import { operationsView } from "./views/operations.js";
-import { reportsView } from "./views/reports.js";
+import { reportsView, monthlyArchiveView } from "./views/reports.js";
 import { createParentAccess, revokeParentAccess } from "./services/parentAccess.js";
 
 const root = document.getElementById("uk-root");
@@ -201,6 +201,16 @@ function renderWorkspace(session, db, route = "dashboard") {
       try{currentReport=await loadReports(db,session,month);pageContent.innerHTML=reportsView(currentReport);}
       catch(error){showError(pageContent.querySelector("#archive-status"),error);}return;
     }
+    const openArchive=event.target.closest("[data-open-archive]");
+    if(openArchive&&session.role==="admin"){
+      openArchive.disabled=true;
+      try{const archive=await loadMonthlyArchive(db,session,openArchive.dataset.openArchive);pageContent.innerHTML=monthlyArchiveView(archive);}
+      catch(error){showError(pageContent.querySelector("#archive-status"),error);openArchive.disabled=false;}return;
+    }
+    const backReports=event.target.closest("[data-back-reports]");
+    if(backReports){router?.navigate("reports");return;}
+    const printArchive=event.target.closest("[data-print-archive]");
+    if(printArchive){pageContent.querySelectorAll("details").forEach(item=>item.open=true);window.print();return;}
     const archiveButton=event.target.closest("[data-create-monthly-archive]");
     if(archiveButton&&session.role==="admin"){
       const month=pageContent.querySelector("#report-month")?.value||currentReport?.month;archiveButton.disabled=true;
