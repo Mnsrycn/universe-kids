@@ -442,10 +442,12 @@ function addDaysISO(date, days) {
   const x = new Date(Date.UTC(y, m - 1, d + days));
   return `${x.getUTCFullYear()}-${String(x.getUTCMonth()+1).padStart(2,'0')}-${String(x.getUTCDate()).padStart(2,'0')}`;
 }
+function isTutoringRecord(it) { return !!(it && (it.subject || it.year)); }
 function periodEnd(it) {
+  if (isTutoringRecord(it)) return '9999-12-31';
   return /^\d{4}-\d{2}-\d{2}$/.test(it.end || '') ? it.end : addDaysISO(it.start || today(), 30);
 }
-function periodExpired(it, date = today()) { return date > periodEnd(it); }
+function periodExpired(it, date = today()) { return !isTutoringRecord(it) && date > periodEnd(it); }
 function stats(it) {
   let p = 0, a = 0;
   const end = periodEnd(it);
@@ -478,7 +480,7 @@ function addTut() {
   const list = tuts.filter(t => t.year === year && t.subject === subject);
   const num = Math.max(list.length, ...list.map(t => t.num || 0)) + 1;
   const start = $('sd').value || today();
-  db.collection('tutoring').add({ name, year, subject, num, target: Math.max(1, Math.floor(+$('st').value || 8)), start, end: addDaysISO(start, 30), phone: $('sp').value.trim() }).catch(fail);
+  db.collection('tutoring').add({ name, year, subject, num, target: Math.max(1, Math.floor(+$('st').value || 8)), start, phone: $('sp').value.trim() }).catch(fail);
   $('sn').value = ''; $('sp').value = '';
 }
 const coll = () => mode === 'k' ? 'children' : 'tutoring';
@@ -487,7 +489,7 @@ async function renew(id) {
   if (!isAdmin) return;
   const kind = coll(), it = (mode === 'k' ? kids : tuts).find(x => x.id === id);
   if (!it) return;
-  const oldStart = it.start || today(), oldEnd = periodEnd(it), st = stats(it);
+  const oldStart = it.start || today(), oldEnd = mode === 'k' ? periodEnd(it) : today(), st = stats(it);
   const completed = mode === 's' && st.p >= Math.max(1, Number(it.target) || 8);
   if (!periodExpired(it) && !completed) { alert('لا يمكن بدء فترة جديدة قبل انتهاء الاشتراك أو اكتمال حصص الدعم.'); return; }
   const next = today();
@@ -553,7 +555,7 @@ async function pay(id) {
       if (!snap.exists) throw new Error('لم يعد سجل الطفل موجوداً.');
       const current = snap.data(), start = current.start || today(), end = periodEnd(current);
       if (start !== it.start) throw new Error('تغيرت فترة الاشتراك. أعد تحميل القائمة.');
-      const expired = today() > end, nextStart = expired ? today() : start, nextEnd = expired ? addDaysISO(today(), 30) : end;
+      const expired = kind === 'children' && today() > end, nextStart = expired ? today() : start, nextEnd = kind === 'children' ? (expired ? addDaysISO(today(), 30) : end) : null;
       const oldPaymentRef = db.collection('payments').doc(pkey({id, start}));
       const paymentRef = db.collection('payments').doc(pkey({id, start:nextStart}));
       const oldPaymentSnap = await tx.get(oldPaymentRef);
@@ -570,7 +572,7 @@ async function pay(id) {
           present:s.p, absent:s.a, target:it.target, amount, paid:false, archivedAt:firebase.firestore.FieldValue.serverTimestamp() });
       }
       tx.set(paymentRef, { id, kind, start:nextStart, periodEnd:nextEnd, amount, at:today(), createdAt:firebase.firestore.FieldValue.serverTimestamp() });
-      if (expired || !current.end) tx.update(ref, { start:nextStart, end:nextEnd });
+      if (kind === 'children' && (expired || !current.end)) tx.update(ref, { start:nextStart, end:nextEnd });
     });
     alert('تم تسجيل الدفع وتفعيل فترة الاشتراك.');
   } catch(e) { fail(e); }
@@ -643,18 +645,23 @@ function attRow(it, i) {
     <button class="a ${s === 'a' ? 'on' : ''}" onclick="mark('${it.id}','a')">غائب</button></span></div>`;
 }
 function monthCard(it, i) {
-  const s = stats(it), pct = Math.min(100, Math.round(s.p / it.target * 100)), full = s.p >= it.target;
+  const s = stats(it), child = mode === 'k', end = child ? periodEnd(it) : '';
+  const full = child ? periodExpired(it) : s.p >= Math.max(1, Number(it.target) || 8);
+  const totalDays = child ? Math.max(1, (Date.parse(end+'T00:00:00Z') - Date.parse(it.start+'T00:00:00Z')) / 86400000) : 1;
+  const elapsed = child ? Math.max(0, (Date.parse(today()+'T00:00:00Z') - Date.parse(it.start+'T00:00:00Z')) / 86400000) : 0;
+  const pct = child ? Math.min(100, Math.round(elapsed / totalDays * 100)) : Math.min(100, Math.round(s.p / Math.max(1, Number(it.target) || 8) * 100));
+  const remaining = child ? Math.max(0, Math.ceil((Date.parse(end+'T00:00:00Z') - Date.parse(today()+'T00:00:00Z')) / 86400000)) : 0;
   return `<div class="box"><div class="row"><span class="who">${num(it, i)}<span style="min-width:0"><span class="name">${esc(it.name)}</span>${tag(it)}</span></span>
-    ${full ? '<span class="done">اكتمل الشهر</span>' : ''}</div>
+    ${full ? `<span class="done">${child?'انتهى الاشتراك':'اكتملت الحصص'}</span>` : ''}</div>
     <div class="bar"><i style="width:${pct}%"></i></div>
-    <div class="row sm"><span>${mode === 'k' ? 'حضور' : 'حصص'} ${s.p} من ${it.target} · غياب ${s.a}</span><span>منذ ${it.start}</span></div>
+    <div class="row sm"><span>${child ? `الاشتراك: ${full?'منتهٍ':remaining===0?'ينتهي اليوم':`باقي ${remaining} يوم`} · الغياب ${s.a}` : `الحصص ${s.p} من ${it.target || 8} · الغياب ${s.a}`}</span><span>${child ? `${it.start} — ${end}` : `بداية الحصص: ${it.start}`}</span></div>
     ${s.a ? `<div class="sm">أيام الغياب: ${absDates(it)}</div>` : ''}
     ${isAdmin ? payRow(it) : ''}
-    ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
+    ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء فترة جديدة</button>` : ''}</div>`;
 }
 function manageRow(it, i) {
-  const canRenew = periodExpired(it) || (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8));
-  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الفترة: ${it.start} — ${periodEnd(it)}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
+  const canRenew = mode === 'k' ? periodExpired(it) : stats(it).p >= Math.max(1, Number(it.target) || 8);
+  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">${mode === 'k' ? 'بداية الفترة: ' + it.start + ' — ' + periodEnd(it) : 'الحصص: ' + stats(it).p + ' / ' + (it.target || 8)}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
     <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}<button class="lnk b" onclick="edit('${it.id}')">تعديل</button>${canRenew ? `<button class="lnk b" onclick="renew('${it.id}')">بدء فترة جديدة</button>` : ''}<button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
 }
 function renderList(fn) {
@@ -711,7 +718,7 @@ function render() {
 function dashboardData() {
   const all = [...kids,...tuts], day = today();
   const present = all.filter(it => att[it.id+'_'+day] === 'p').length;
-  const expired = all.filter(it => periodExpired(it)).length;
+  const expired = kids.filter(it => periodExpired(it)).length;
   const oldDebts = historyRows.filter(r => !r.paid && Number(r.amount) > 0);
   const oldDebt = oldDebts.reduce((sum,r)=>sum+(Number(r.amount)||0),0);
   const absent = all.filter(it => att[it.id+'_'+day] === 'a').length;
