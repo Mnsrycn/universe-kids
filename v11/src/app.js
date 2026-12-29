@@ -3,6 +3,10 @@ import { resolveSession, permissions } from "./core/session.js";
 import { Router } from "./core/router.js";
 import { dashboardView } from "./views/dashboard.js";
 import { loadDashboard } from "./services/dashboard.js";
+import { loadChildren, createChild } from "./services/children.js";
+import { loadAttendance, markAttendance } from "./services/attendance.js";
+import { childrenView } from "./views/children.js";
+import { attendanceView } from "./views/attendance.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -54,7 +58,10 @@ function renderWorkspace(session, db, route = "dashboard") {
         <main class="page-content" id="page-content"></main>
       </div>
     </div>`;
-  const router = new Router(root, next => {
+  let currentChildren = [];
+  let currentAttendance = null;
+  const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
+  const router = new Router(root, async next => {
     if (!allowed.includes(next)) return;
     document.getElementById("page-title").textContent = pageNames[next] || "مساحة العمل";
     const content = document.getElementById("page-content");
@@ -66,9 +73,71 @@ function renderWorkspace(session, db, route = "dashboard") {
         if (router.current === "dashboard") content.innerHTML = dashboardView(session) +
           '<p class="toast-error">تعذر تحميل بعض المؤشرات. تحقق من اتصال Firebase وصلاحيات الحساب.</p>';
       });
-    } else {
-      content.innerHTML = `<div class="page-heading"><div><h1>${pageNames[next]}</h1><p>يجري بناء هذه الوحدة وربطها ببياناتها ضمن مراحل V11.</p></div></div><section class="panel"><p class="notice">هذه الوحدة لم تُفعّل للقراءة أو الكتابة بعد. بياناتك الحالية لم تتغير.</p></section>`;
+      return;
     }
+    if (next === "children") {
+      content.innerHTML = '<section class="panel"><p class="muted">جارٍ تحميل ملفات الأطفال…</p></section>';
+      try {
+        currentChildren = await loadChildren(db, session);
+        if (router.current !== "children") return;
+        const canManage = session.role === "admin" || session.role === "secretary";
+        content.innerHTML = childrenView(currentChildren, canManage);
+        const startInput = content.querySelector('input[name="start"]');
+        if (startInput) startInput.value = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+        content.querySelector("#child-search")?.addEventListener("input", event => {
+          const q=event.target.value.trim().toLocaleLowerCase("ar");
+          const filtered=currentChildren.filter(row=>String(row.name||"").toLocaleLowerCase("ar").includes(q));
+          const body=content.querySelector("#children-rows");
+          body.innerHTML=filtered.map(row=>'<tr><td>'+escapeHtml(row.name)+'</td><td>'+({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"غير محدد")+'</td><td>'+escapeHtml(row.start||"—")+'</td><td>'+escapeHtml(row.end||"—")+'</td><td dir="ltr">'+escapeHtml(row.phone||"—")+'</td></tr>').join("")||'<tr><td colspan="5">لا توجد نتائج.</td></tr>';
+        });
+        content.querySelector("#child-form")?.addEventListener("submit", async event => {
+          event.preventDefault();
+          const form=event.currentTarget, button=form.querySelector("button"), status=content.querySelector("#child-status");
+          const data=new FormData(form);
+          button.disabled=true;status.textContent="جارٍ حفظ التسجيل…";
+          try {
+            await createChild(db,{name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on"});
+            currentChildren=await loadChildren(db,session);
+            content.innerHTML=childrenView(currentChildren,true);
+            const nextStart=content.querySelector('input[name="start"]');
+            if(nextStart)nextStart.value=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+          } catch(error){showError(status,error);button.disabled=false;}
+        });
+      } catch(error) {
+        if(router.current==="children")content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل الملفات.")+'</p></section>';
+      }
+      return;
+    }
+    if (next === "attendance" || next === "tutoring") {
+      content.innerHTML = '<section class="panel"><p class="muted">جارٍ تحميل سجل الحضور…</p></section>';
+      try {
+        currentAttendance=await loadAttendance(db,session);
+        if(router.current!==next)return;
+        content.innerHTML=attendanceView(currentAttendance);
+        content.querySelector("#attendance-date")?.addEventListener("change",async event=>{
+          const date=event.target.value;
+          try{currentAttendance=await loadAttendance(db,session,date);if(router.current===next)content.innerHTML=attendanceView(currentAttendance);}
+          catch(error){showError(content.querySelector("#attendance-status"),error);}
+        });
+        content.addEventListener("click",async event=>{
+          const button=event.target.closest("[data-mark]");
+          if(!button||!currentAttendance)return;
+          const student=currentAttendance.students.find(item=>item.id===button.dataset.id);
+          if(!student)return;
+          const status=content.querySelector("#attendance-status");
+          button.disabled=true;status.textContent="جارٍ حفظ الحضور…";
+          try{
+            await markAttendance(db,session,student,button.dataset.mark,currentAttendance.date);
+            currentAttendance=await loadAttendance(db,session,currentAttendance.date);
+            if(router.current===next)content.innerHTML=attendanceView(currentAttendance);
+          }catch(error){showError(status,error);button.disabled=false;}
+        });
+      } catch(error) {
+        if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل سجل الحضور.")+'</p></section>';
+      }
+      return;
+    }
+    content.innerHTML = '<div class="page-heading"><div><h1>'+escapeHtml(pageNames[next]||"مساحة العمل")+'</h1><p>يجري بناء هذه الوحدة وربطها ببياناتها ضمن مراحل V11.</p></div></div><section class="panel"><p class="notice">هذه الوحدة لم تُفعّل للقراءة أو الكتابة بعد. بياناتك الحالية لم تتغير.</p></section>';
   });
   root.querySelector("#logout").addEventListener("click", async () => {
     await window.UK_AUTH.signOut();
