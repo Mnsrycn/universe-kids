@@ -121,7 +121,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       if(!row)return;
       const key=row.id+"_"+(row.start||""),payment=currentFinance.payments.find(x=>x.docId===key);
       const prices=currentFinance.prices||{},amount=row.kind==="tutoring"?(Number(prices.tut)||0):(Number(prices[row.plan==="half"?"half":"full"])||0)+(row.meal?(Number(prices.meal)||0):0)+(row.transport?(Number(prices.transport)||0):0);
-      const receipt={id:payment?.docId||key,name:row.name,kind:row.kind,subject:row.subject||"",start:payment?.start||row.start||"",periodEnd:payment?.periodEnd||row.end||"",amount:Number(payment?.amount??amount),at:payment?.at||"",status:payment?"مدفوع":"غير مدفوع"};
+      const receipt={id:payment?.docId||key,name:row.name,kind:row.kind,subject:row.subject||"",plan:row.plan||"",meal:!!row.meal,transport:!!row.transport,start:payment?.start||row.start||"",periodEnd:payment?.periodEnd||row.end||"",amount:Number(payment?.amount??amount),at:payment?.at||"",status:payment?"مدفوع":"غير مدفوع"};
       pageContent.innerHTML=financeView(currentFinance,session,receipt);return;
     }
     const printReceipt=event.target.closest("[data-print-receipt]");
