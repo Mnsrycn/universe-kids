@@ -20,6 +20,7 @@ import { staffView } from "./views/staff.js";
 import { loadOperations, saveOperation, archiveOperation, loadReports, createMonthlyArchive } from "./services/operations.js";
 import { operationsView } from "./views/operations.js";
 import { reportsView } from "./views/reports.js";
+import { createParentAccess } from "./services/parentAccess.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -114,6 +115,20 @@ function renderWorkspace(session, db, route = "dashboard") {
       catch(error){expenseButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر حذف المصروف.";}return;
     }
 
+    const parentQrButton=event.target.closest("[data-parent-qr]");
+    if(parentQrButton&&(session.role==="admin"||session.role==="secretary")){
+      const child=currentChildren.find(item=>item.id===parentQrButton.dataset.parentQr);if(!child)return;parentQrButton.disabled=true;
+      try{
+        const result=await createParentAccess(db,session,child);
+        let panel=pageContent.querySelector("#parent-qr-panel");if(panel)panel.remove();
+        pageContent.insertAdjacentHTML("afterbegin",'<section class="panel" id="parent-qr-panel"><div class="row-between"><div><h3>رمز دخول ولي الأمر</h3><p class="muted" id="parent-qr-expiry"></p></div><button type="button" class="quiet-btn" id="close-parent-qr">إغلاق</button></div><div id="parent-qr-code" style="display:grid;place-items:center;padding:18px"></div><p dir="ltr" style="overflow-wrap:anywhere" id="parent-qr-url"></p><button type="button" class="quiet-btn" id="copy-parent-qr">نسخ الرابط</button></section>');
+        pageContent.querySelector("#parent-qr-expiry").textContent="الرابط صالح حتى "+result.expires;
+        pageContent.querySelector("#parent-qr-url").textContent=result.url;
+        const qrHost=pageContent.querySelector("#parent-qr-code");if(window.QRCode) new window.QRCode(qrHost,{text:result.url,width:220,height:220,correctLevel:window.QRCode.CorrectLevel.M});else qrHost.textContent="تعذر تحميل مولد QR؛ استخدم الرابط أدناه.";
+        pageContent.querySelector("#close-parent-qr").onclick=()=>pageContent.querySelector("#parent-qr-panel")?.remove();
+        pageContent.querySelector("#copy-parent-qr").onclick=()=>navigator.clipboard?.writeText(result.url);
+      }catch(error){showError(pageContent.querySelector("#child-status"),error);}finally{parentQrButton.disabled=false;}return;
+    }
     const archiveOperationButton=event.target.closest("[data-archive-operation]");
     if(archiveOperationButton&&session.role==="admin"){
       if(!window.confirm("أرشفة هذا السجل مع الاحتفاظ به في قاعدة البيانات؟"))return;archiveOperationButton.disabled=true;
