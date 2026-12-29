@@ -59,9 +59,9 @@ export async function recordSalaryPayment(db,session,staffId,today=localToday())
  if(!configSnap.exists)throw new Error("يجب ضبط أجر الموظف أولاً.");
  const config=configSnap.data(),period=periodFor(config,today);
  if(today<period.end)throw new Error("لم تنتهِ دورة الأجر بعد؛ راجع تاريخ نهاية الفترة قبل الصرف.");
- const [person,attSnap]=await Promise.all([db.collection("meta").doc(staffId).get(),db.collection("staffAttendance").where("staffId","==",staffId).get()]);
+ const [person,attSnap,leaveSnap]=await Promise.all([db.collection("meta").doc(staffId).get(),db.collection("staffAttendance").where("staffId","==",staffId).get(),db.collection("staffLeaves").where("staffId","==",staffId).get()]);
  if(!person.exists||person.data().type!=="staffMember")throw new Error("الموظف غير موجود.");
- const absences=attSnap.docs.filter(d=>{const x=d.data();return x.status==="a"&&x.date>=period.start&&x.date<=period.end;}).length;
+ const leaves=leaveSnap.docs.map(d=>d.data());const absences=attSnap.docs.filter(d=>{const x=d.data();const onLeave=leaves.some(l=>l.start<=x.date&&l.end>=x.date);return x.status==="a"&&!onLeave&&x.date>=period.start&&x.date<=period.end;}).length;
  const gross=Math.max(0,Number(config.amount)||0),deduction=Math.min(gross,absences*(Number(config.deductionPerAbsence)||0)),net=gross-deduction;
  const paymentId=staffId+"_"+period.start,paymentRef=db.collection("staffSalaryPayments").doc(paymentId);
  await db.runTransaction(async tx=>{const [fresh,existing]=await Promise.all([tx.get(configRef),tx.get(paymentRef)]);if(!fresh.exists)throw new Error("إعداد الأجر غير موجود.");if(existing.exists)throw new Error("تم صرف أجر هذه الفترة سابقاً.");if((fresh.data().lastPaidAt||"")!==(config.lastPaidAt||""))throw new Error("تغيرت دورة الأجر؛ أعد تحميل الصفحة.");tx.set(paymentRef,{staffId,name:person.data().name||"",start:period.start,end:period.end,paidAt:today,gross,absences,deduction,net,recordedBy:session.user?.uid||"",createdAt:new Date().toISOString()});tx.update(configRef,{lastPaidAt:period.end,updatedAt:new Date().toISOString()});});
