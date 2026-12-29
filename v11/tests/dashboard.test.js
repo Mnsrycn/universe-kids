@@ -4,7 +4,7 @@ import { loadDashboard } from "../src/services/dashboard.js";
 import { permissions } from "../src/core/session.js";
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
 function mockDb(){
- const rows={children:[{end:"2020-01-01"},{end:"2099-12-31"},{}],tutoring:[{},{}],attendance:[{date:today(),status:"p"},{date:today(),status:"p"},{date:today(),status:"a"}]};
+ const rows={children:[{end:"2020-01-01"},{end:"2099-12-31"},{start:"2020-01-01"},{}],tutoring:[{},{}],attendance:[{date:today(),status:"p"},{date:today(),status:"p"},{date:today(),status:"a"}]};
  const query=(name,filters=[])=>({
   where(field,operator,value){return query(name,[...filters,[field,operator,value]]);},
   async get(){const docs=rows[name].filter(row=>filters.every(([field,op,value])=>op==="=="?row[field]===value:true)).map(data=>({data:()=>data}));return {size:docs.length,docs};}
@@ -20,8 +20,8 @@ test("role matrix keeps staff inside assigned work areas",()=>{
 });
 test("admin dashboard returns actual counts from scoped reads",async()=>{
  const result=await loadDashboard(mockDb(),{role:"admin"});
- assert.equal(result.children,3);assert.equal(result.tutoring,2);
- assert.equal(result.present,2);assert.equal(result.absent,1);assert.equal(result.expired,1);
+ assert.equal(result.children,4);assert.equal(result.tutoring,2);
+ assert.equal(result.present,2);assert.equal(result.absent,1);assert.equal(result.expired,2);
 });
 test("tutoring teacher reads tutoring and tutoring attendance only",async()=>{
  const calls=[];
