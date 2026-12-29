@@ -453,9 +453,19 @@ function renderWorkspace(session, db, route = "dashboard") {
       return;
     }
     if(next==="reports"){
-      content.innerHTML='<section class="panel"><p class="muted">جارٍ إعداد التقرير الشهري…</p></section>';
-      try{const d=new Date(),month=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,7);currentReport=await loadReports(db,session,month);if(router.current===next)content.innerHTML=reportsView(currentReport);}
-      catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل التقارير.")+'</p></section>';}
+      content.innerHTML='<section class="panel"><p class="muted">جارٍ إعداد التقرير الشهري والأرشيف…</p></section>';
+      try{
+        const d=new Date(),month=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,7);
+        currentReport=await loadReports(db,session,month);
+        if(session.role==="admin"){
+          const previous=new Date(d.getFullYear(),d.getMonth()-1,1),previousMonth=previous.getFullYear()+"-"+String(previous.getMonth()+1).padStart(2,"0");
+          if(!(currentReport.archives||[]).some(x=>x.period===previousMonth&&x.status==="closed")){
+            try{await createMonthlyArchive(db,session,previousMonth);currentReport=await loadReports(db,session,month);}
+            catch(archiveError){console.warn("Monthly archive",archiveError);}
+          }
+        }
+        if(router.current===next)content.innerHTML=reportsView(currentReport);
+      }catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل التقارير.")+'</p></section>';}
       return;
     }
     if(next==="staff"){
