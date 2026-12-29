@@ -32,7 +32,7 @@
 - Monthly Firestore snapshots are automatic on opening reports after a month change; downloading a PDF remains a user-initiated browser print/save action, not a background PDF job.
 - Parent QR page shows a limited snapshot created when the QR is generated; it is not a continuously live parent portal. Parent accounts/portal remain a later phase.
 - Automatic inactive-child archival/deletion policy is not implemented; hard deletion remains a manual administrator/secretary action.
-- GitHub Actions successfully built and uploaded `universe-kids-v11-debug-apk` in run `52619120613` (about 3.8 MB). It is an unsigned debug APK artifact, not a signed production/Play Store release. Native WebView printing and hardware-back handling require real-device testing; invoice/receipt views include an explicit in-app return button. External push notifications remain unconfigured and need an FCM VAPID key plus a trusted server-side sender.
+- GitHub Actions successfully built and uploaded `universe-kids-v11-debug-apk` in run `52619813380` (about 3.8 MB). It is an unsigned debug APK artifact, not a signed production/Play Store release. Native WebView printing and hardware-back handling require real-device testing; invoice/receipt views include an explicit in-app return button. External push notifications remain unconfigured and need an FCM VAPID key plus a trusted server-side sender.
 - Detailed child-profile version history and a full historical tutoring-cycle ledger remain incomplete.
 - V11 is not the production root page and must not be used by real staff until the rules and acceptance gates are completed.
 
