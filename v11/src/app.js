@@ -15,6 +15,8 @@ import { loadTutoring, createTutoring } from "./services/tutoring.js";
 import { tutoringView } from "./views/tutoring.js";
 import { loadFinance, savePrices, recordPayment, addExpense, deleteExpense } from "./services/finance.js";
 import { financeView } from "./views/finance.js";
+import { loadStaff, saveStaffMember, setStaffActive, recordStaffAttendance, savePayrollSettings, recordSalaryPayment, addStaffAdvance, settleStaffAdvance, addStaffLeave } from "./services/staff.js";
+import { staffView } from "./views/staff.js";
 
 const root = document.getElementById("uk-root");
 const navigation = [
@@ -71,6 +73,7 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentPickupRows = [];
   let currentTutoringRows = [];
   let currentFinance = null;
+  let currentStaff = null;
   let router;
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
@@ -80,6 +83,10 @@ function renderWorkspace(session, db, route = "dashboard") {
     list.innerHTML='<p><strong>الإجمالي: '+total.toLocaleString("fr-FR")+' د.ج</strong></p>'+rows.map(e=>'<article class="expense-row"><div><strong>'+escapeHtml(e.name)+'</strong><small>'+escapeHtml(e.date)+' · '+escapeHtml(e.cat||"أخرى")+'</small></div><strong>'+Number(e.amount||0).toLocaleString("fr-FR")+' د.ج</strong><button class="quiet-btn danger-btn" type="button" data-delete-expense="'+escapeHtml(e.id)+'">حذف</button></article>').join("")||'<p class="muted">لا توجد مصاريف لهذا الشهر.</p>';
   });
   pageContent.addEventListener("change", async event => {
+    if(event.target.id==="staff-date"){
+      try{currentStaff=await loadStaff(db,session,event.target.value||undefined);if(router?.current==="staff")pageContent.innerHTML=staffView(currentStaff,session);}
+      catch(error){showError(pageContent.querySelector("#staff-attendance-status"),error);}return;
+    }
     if (event.target.id !== "attendance-date" || !currentAttendance) return;
     const date=event.target.value;
     try {
@@ -101,6 +108,32 @@ function renderWorkspace(session, db, route = "dashboard") {
       catch(error){expenseButton.disabled=false;const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر حذف المصروف.";}return;
     }
 
+    const staffAttendanceButton=event.target.closest("[data-staff-attendance]");
+    if(staffAttendanceButton){
+      const date=pageContent.querySelector("#staff-date")?.value||currentStaff?.today;
+      staffAttendanceButton.disabled=true;
+      try{await recordStaffAttendance(db,session,staffAttendanceButton.dataset.staffId,date,staffAttendanceButton.dataset.staffAttendance);currentStaff=await loadStaff(db,session,date);pageContent.innerHTML=staffView(currentStaff,session);}
+      catch(error){showError(pageContent.querySelector("#staff-attendance-status"),error);staffAttendanceButton.disabled=false;}return;
+    }
+    const staffToggle=event.target.closest("[data-staff-toggle]");
+    if(staffToggle&&session.role==="admin"){
+      staffToggle.disabled=true;
+      try{await setStaffActive(db,session,staffToggle.dataset.staffToggle,staffToggle.dataset.active!=="0");currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);}
+      catch(error){showError(pageContent.querySelector("#staff-status"),error);staffToggle.disabled=false;}return;
+    }
+    const salaryButton=event.target.closest("[data-staff-pay]");
+    if(salaryButton&&session.role==="admin"){
+      salaryButton.disabled=true;const status=pageContent.querySelector("#salary-status");
+      try{const result=await recordSalaryPayment(db,session,salaryButton.dataset.staffPay);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);const target=pageContent.querySelector("#salary-status");if(target)target.textContent="تم توثيق الصرف: "+result.net.toLocaleString("fr-FR")+" د.ج، بعد خصم "+result.absences+" غياب.";}
+      catch(error){showError(status,error);salaryButton.disabled=false;}return;
+    }
+    const settleButton=event.target.closest("[data-advance-settle]");
+    if(settleButton&&session.role==="admin"){
+      const value=window.prompt("أدخل مبلغ التسوية بالدينار الجزائري:");if(value===null)return;
+      settleButton.disabled=true;
+      try{await settleStaffAdvance(db,session,settleButton.dataset.advanceSettle,value);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);}
+      catch(error){showError(pageContent.querySelector("#advance-status"),error);settleButton.disabled=false;}return;
+    }
     const deleteButton=event.target.closest("[data-delete-child]");
     if(deleteButton&&(session.role==="admin"||session.role==="secretary")){
       const child=currentChildren.find(item=>item.id===deleteButton.dataset.deleteChild);
@@ -165,7 +198,28 @@ function renderWorkspace(session, db, route = "dashboard") {
     }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
   });
   pageContent.addEventListener("submit", async event => {
-    const form=event.target;if(!["prices-form","expense-form"].includes(form.id))return;event.preventDefault();
+    const form=event.target;
+    if(form.id==="staff-form"&&session.role==="admin"){
+      event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#staff-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
+      try{await saveStaffMember(db,session,values);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);}
+      catch(error){showError(status,error);button.disabled=false;}return;
+    }
+    if(form.classList.contains("payroll-form")&&session.role==="admin"){
+      event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#payroll-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
+      try{await savePayrollSettings(db,session,form.dataset.staffId,values);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);const target=pageContent.querySelector("#payroll-status");if(target)target.textContent="تم حفظ إعدادات الأجر.";}
+      catch(error){showError(status,error);button.disabled=false;}return;
+    }
+    if(form.id==="advance-form"&&session.role==="admin"){
+      event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#advance-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
+      try{await addStaffAdvance(db,session,values.staffId,values);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);const target=pageContent.querySelector("#advance-status");if(target)target.textContent="تم تسجيل السلفة.";}
+      catch(error){showError(status,error);button.disabled=false;}return;
+    }
+    if(form.id==="leave-form"&&session.role==="admin"){
+      event.preventDefault();const button=form.querySelector('button[type="submit"]'),status=pageContent.querySelector("#leave-status"),values=Object.fromEntries(new FormData(form).entries());button.disabled=true;
+      try{await addStaffLeave(db,session,values.staffId,values);currentStaff=await loadStaff(db,session);pageContent.innerHTML=staffView(currentStaff,session);const target=pageContent.querySelector("#leave-status");if(target)target.textContent="تم تسجيل الإجازة.";}
+      catch(error){showError(status,error);button.disabled=false;}return;
+    }
+    if(!["prices-form","expense-form"].includes(form.id))return;event.preventDefault();
     const button=form.querySelector('button[type="submit"]'),status=form.querySelector(".status"),values=Object.fromEntries(new FormData(form).entries());
     button.disabled=true;if(status)status.textContent="جارٍ الحفظ…";
     try{if(form.id==="prices-form")await savePrices(db,session,values);else await addExpense(db,session,values);currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم حفظ العملية."));}
@@ -305,6 +359,12 @@ function renderWorkspace(session, db, route = "dashboard") {
           }catch(error){showError(status,error);button.disabled=false;}
         });
       }catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل تلاميذ الدعم.")+'</p></section>';}
+      return;
+    }
+    if(next==="staff"){
+      content.innerHTML='<section class="panel"><p class="muted">جارٍ تحميل ملف الموظفين والدوام…</p></section>';
+      try{currentStaff=await loadStaff(db,session);if(router.current===next)content.innerHTML=staffView(currentStaff,session);}
+      catch(error){if(router.current===next)content.innerHTML='<section class="panel"><p class="toast-error">'+escapeHtml(error.message||"تعذر تحميل الموظفين.")+'</p></section>';}
       return;
     }
     if(next==="finance"){
