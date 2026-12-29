@@ -7,7 +7,8 @@ export async function loadFinance(db,session){
   const [children,tutoring,payments,history,priceDoc,expenses,attendance]=await Promise.all([
     db.collection("children").get(),db.collection("tutoring").get(),db.collection("payments").get(),
     db.collection("periodHistory").get(),db.collection("settings").doc("prices").get(),
-    (session.role==="admin"?db.collection("meta").where("type","==","expense").get():Promise.resolve({docs:[]}))
+    (session.role==="admin"?db.collection("meta").where("type","==","expense").get():Promise.resolve({docs:[]})),
+    db.collection("attendance").where("mode","==","s").get()
   ]);
   const rows=[...children.docs.map(d=>({id:d.id,kind:"children",...d.data()})),...tutoring.docs.map(d=>({id:d.id,kind:"tutoring",...d.data(),sessions:attendance.docs.filter(a=>{const x=a.data();return x.childId===d.id&&x.status==="p"&&x.date>=(d.data().start||"0000-00-00");}).length}))];
   return {rows,payments:payments.docs.map(d=>({docId:d.id,...d.data()})),history:history.docs.map(d=>({id:d.id,...d.data()})),prices:priceDoc.exists?priceDoc.data():{},expenses:expenses.docs.map(d=>({id:d.id,...d.data()}))};
