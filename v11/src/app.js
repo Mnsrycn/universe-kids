@@ -210,7 +210,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     }
     const exportButton=event.target.closest("[data-export-report]");
     if(exportButton&&currentReport&&session.role==="admin"){
-      const rows=[["النوع","التاريخ","الاسم","المبلغ"],...currentReport.payments.map(x=>["تحصيل",x.at,x.name||x.id,x.amount]),...currentReport.expenses.map(x=>["مصروف",x.date,x.name,-Number(x.amount||0)]),...currentReport.salary.map(x=>["راتب",x.paidAt,x.name,-Number(x.net||0)])];
+      const rows=[["النوع","التاريخ","الاسم","المبلغ"],...currentReport.payments.map(x=>["تحصيل",x.at,x.name||x.id,x.amount]),...currentReport.expenses.map(x=>["مصروف",x.date,x.name,-Number(x.amount||0)]),...currentReport.salary.map(x=>["راتب",x.paidAt,x.name,-Number(x.net||0)]),...currentReport.advances.map(x=>["سلفة",x.date,x.name,-Number(x.amount||0)]),...currentReport.advanceRepayments.map(x=>["استرداد سلفة",x.date,x.name,Number(x.amount||0)])];
       const csv="\uFEFF"+rows.map(row=>row.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="Universe-Kids-"+currentReport.month+".csv";a.click();URL.revokeObjectURL(url);return;
     }
     const staffAttendanceButton=event.target.closest("[data-staff-attendance]");
