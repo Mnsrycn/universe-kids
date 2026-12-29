@@ -489,7 +489,8 @@ async function renew(id) {
   if (!it) return;
   const oldStart = it.start || today(), oldEnd = periodEnd(it), st = stats(it);
   const completed = mode === 's' && st.p >= Math.max(1, Number(it.target) || 8);
-  const next = periodExpired(it) || completed ? today() : addDaysISO(oldEnd, 1);
+  if (!periodExpired(it) && !completed) { alert('لا يمكن بدء فترة جديدة قبل انتهاء الاشتراك أو اكتمال حصص الدعم.'); return; }
+  const next = today();
   if (!confirm(`أرشفة الفترة ${oldStart} إلى ${oldEnd} وبدء فترة جديدة من ${next}؟`)) return;
   const amount = fee(it), payment = pays[pkey(it)] || null;
   const ref = db.collection(kind).doc(id), archive = db.collection('periodHistory').doc(id + '_' + oldStart);
@@ -652,8 +653,9 @@ function monthCard(it, i) {
     ${full && isAdmin ? `<button class="lnk b" onclick="renew('${it.id}')">بدء شهر جديد</button>` : ''}</div>`;
 }
 function manageRow(it, i) {
-  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الشهر: ${it.start}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
-    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}<button class="lnk b" onclick="edit('${it.id}')">تعديل</button><button class="lnk b" onclick="renew('${it.id}')">شهر جديد</button><button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
+  const canRenew = periodExpired(it) || (mode === 's' && stats(it).p >= Math.max(1, Number(it.target) || 8));
+  return `<div class="box row"><span class="who">${num(it, i)}<span><span class="name">${esc(it.name)}</span><br><span class="sm">بداية الفترة: ${it.start} — ${periodEnd(it)}${mode === 'k' ? ' · ' + tt(it) : ''}${isAdmin && fee(it) ? ' · ' + fmt(fee(it)) : ''}</span></span></span>
+    <span>${mode === 'k' && isAdmin ? `<button class="lnk b" onclick="openProfile('${it.id}')">ملف الطفل</button>` : ''}<button class="lnk b" onclick="edit('${it.id}')">تعديل</button>${canRenew ? `<button class="lnk b" onclick="renew('${it.id}')">بدء فترة جديدة</button>` : ''}<button class="lnk" onclick="del('${it.id}')">حذف</button></span></div>`;
 }
 function renderList(fn) {
   const list = listNow();
