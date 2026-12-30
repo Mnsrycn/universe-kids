@@ -54,6 +54,7 @@ function renderLogin(message = "") {
         <label class="field">كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary-btn full" type="submit">تسجيل الدخول</button>
         <button class="quiet-btn full" id="reset-password" type="button">نسيت كلمة المرور؟</button>
+        <button class="quiet-btn full" id="resend-verification" type="button">إعادة إرسال رسالة التوثيق</button>
         <p class="status" id="login-status" role="status">${escapeHtml(message)}</p>
       </form>
     </section></main>`;
@@ -639,6 +640,43 @@ async function start() {
           button.disabled = false;
         }
       });
+      root.querySelector("#resend-verification").addEventListener("click", async event => {
+        const emailInput = root.querySelector('input[name="email"]');
+        const passwordInput = root.querySelector('input[name="password"]');
+        const status = root.querySelector("#login-status");
+        const email = String(emailInput.value || "").trim();
+        const password = String(passwordInput.value || "");
+        if (!email || !password) {
+          status.textContent = "أدخل بريد المدير وكلمة المرور أولاً.";
+          emailInput.focus();
+          return;
+        }
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          const credential = await auth.signInWithEmailAndPassword(email, password);
+          await credential.user.reload();
+          if (String(credential.user.email || "").toLowerCase() !== String(adminEmail).toLowerCase()) {
+            await auth.signOut();
+            status.textContent = "تعذر إرسال رسالة التوثيق لهذا الحساب.";
+            return;
+          }
+          if (credential.user.emailVerified === true) {
+            await auth.signOut();
+            status.textContent = "بريد المدير موثق بالفعل. سجّل الدخول مرة أخرى.";
+            return;
+          }
+          await credential.user.sendEmailVerification();
+          await auth.signOut();
+          status.textContent = "أرسلنا رسالة توثيق جديدة. افتح بريد المدير واضغط رابط التوثيق ثم سجّل الدخول.";
+        } catch (error) {
+          status.textContent = error.code === "auth/invalid-credential"
+            ? "البريد الإلكتروني أو كلمة المرور غير صحيحة."
+            : "تعذر إرسال رسالة التوثيق الآن. حاول مرة أخرى لاحقاً.";
+        } finally {
+          button.disabled = false;
+        }
+      });
       root.querySelector("#login-form").addEventListener("submit", async event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -646,7 +684,14 @@ async function start() {
         const button = event.currentTarget.querySelector("button");
         button.disabled = true; status.textContent = "جارٍ التحقق…";
         try {
-          await auth.signInWithEmailAndPassword(String(form.get("email")).trim(),String(form.get("password")));
+          const credential = await auth.signInWithEmailAndPassword(String(form.get("email")).trim(),String(form.get("password")));
+          await credential.user.reload();
+          if (String(credential.user.email || "").toLowerCase() === String(adminEmail).toLowerCase() && credential.user.emailVerified !== true) {
+            await auth.signOut();
+            status.textContent = "بريد المدير غير موثق بعد. اضغط «إعادة إرسال رسالة التوثيق» لإرسال رابط جديد.";
+            button.disabled = false;
+            return;
+          }
           await start();
         } catch (error) {
           status.textContent = error.code === "auth/invalid-credential" ? "البريد الإلكتروني أو كلمة المرور غير صحيحة." : "تعذر تسجيل الدخول. تحقق من الاتصال والحساب.";
