@@ -21,7 +21,7 @@ test("role matrix keeps staff inside assigned work areas",()=>{
 test("admin dashboard returns actual counts from scoped reads",async()=>{
  const result=await loadDashboard(mockDb(),{role:"admin"});
  assert.equal(result.children,4);assert.equal(result.tutoring,2);
- assert.equal(result.present,2);assert.equal(result.absent,1);assert.equal(result.expired,2);assert.equal(result.staffPresent,1);assert.equal(result.staffAbsent,1);assert.equal(result.revenue,1200);assert.equal(result.expenses,300);assert.equal(result.payroll,200);assert.equal(result.net,700);assert.equal(result.debt,700);
+ assert.equal(result.present,2);assert.equal(result.absent,1);assert.equal(result.expired,2);assert.equal(result.staffPresent,1);assert.equal(result.staffAbsent,1);assert.equal(result.revenue,1200);assert.equal(result.expenses,300);assert.equal(result.payroll,200);assert.equal(result.net,700);assert.equal(result.debt,700);assert.equal(result.months.length,12);const current=result.months[result.months.length-1];assert.equal(current.in,1200);assert.equal(current.out,500);
 });
 test("tutoring teacher reads tutoring and tutoring attendance only",async()=>{
  const calls=[];
