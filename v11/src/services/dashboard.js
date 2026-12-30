@@ -13,7 +13,7 @@ export async function loadDashboard(db, session) {
   const tasks=[];
   // Read-only monthly aggregates: no writes and no new Firestore collections.
   const flow={};
-  const addFlow=(date,key,amount)=>{const month=String(date||"").slice(0,7);if(!/^\\d{4}-\\d{2}$/.test(month))return;const row=flow[month]||(flow[month]={in:0,out:0});row[key]+=Number(amount)||0;};
+  const addFlow=(date,key,amount)=>{const month=String(date||"").slice(0,7);if(!/^\d{4}-\d{2}$/.test(month))return;const row=flow[month]||(flow[month]={in:0,out:0});row[key]+=Number(amount)||0;};
   if (session.role==="admin" || session.role==="secretary") {
     tasks.push(db.collection("children").get().then(s=>{
       const active=s.docs.filter(d=>d.data().archived!==true);
