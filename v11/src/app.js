@@ -53,6 +53,7 @@ function renderLogin(message = "") {
         <label class="field">البريد الإلكتروني<input name="email" type="email" autocomplete="username" required></label>
         <label class="field">كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
         <button class="primary-btn full" type="submit">تسجيل الدخول</button>
+        <button class="quiet-btn full" id="reset-password" type="button">نسيت كلمة المرور؟</button>
         <p class="status" id="login-status" role="status">${escapeHtml(message)}</p>
       </form>
     </section></main>`;
@@ -616,6 +617,28 @@ async function start() {
     });
     if (!user) {
       renderLogin();
+      root.querySelector("#reset-password").addEventListener("click", async event => {
+        const emailInput = root.querySelector('input[name="email"]');
+        const status = root.querySelector("#login-status");
+        const email = String(emailInput.value || "").trim();
+        if (!email) {
+          status.textContent = "أدخل بريدك الإلكتروني أولاً.";
+          emailInput.focus();
+          return;
+        }
+        const button = event.currentTarget;
+        button.disabled = true;
+        try {
+          await auth.sendPasswordResetEmail(email);
+          status.textContent = "إذا كان البريد مرتبطاً بحساب، ستصلك رسالة إعادة تعيين كلمة المرور.";
+        } catch (error) {
+          status.textContent = error.code === "auth/invalid-email"
+            ? "تحقق من صيغة البريد الإلكتروني."
+            : "تعذر إرسال الرسالة الآن. حاول مرة أخرى لاحقاً.";
+        } finally {
+          button.disabled = false;
+        }
+      });
       root.querySelector("#login-form").addEventListener("submit", async event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);

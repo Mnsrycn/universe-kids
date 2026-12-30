@@ -5,6 +5,10 @@ export async function resolveSession(auth, db, adminEmail) {
       if (!user) return resolve(null);
       const email = String(user.email || "").toLowerCase();
       if (email === String(adminEmail).toLowerCase()) {
+        if (user.emailVerified !== true) {
+          await auth.signOut();
+          return reject(new Error("يلزم توثيق بريد المدير قبل الدخول."));
+        }
         return resolve({ user, role: "admin", active: true, label: "المدير" });
       }
       try {

@@ -12,6 +12,7 @@ before(async()=>{
   const db=context.firestore();
   await setDoc(doc(db,"users","sec"),{active:true,role:"secretary"});
   await setDoc(doc(db,"users","inf"),{active:true,role:"infant"});
+  await setDoc(doc(db,"settings","auth-guard"),{enabled:true});
   await setDoc(doc(db,"children","kid"),{name:"طفل",g:"inf"});
   await setDoc(doc(db,"meta","childProfile_kid"),{type:"childProfile",childId:"kid",notes:"old"});
   await setDoc(doc(db,"periodHistory","kid_period"),{childId:"kid",amount:100,paid:false});
@@ -24,6 +25,15 @@ before(async()=>{
  });
 });
 after(async()=>{await env?.cleanup();});
+
+test("admin access requires a verified email claim", async () => {
+ const verified=env.authenticatedContext("admin-verified",{email:"mansouriy499@gmail.com",email_verified:true}).firestore();
+ await assertSucceeds(getDoc(doc(verified,"settings","auth-guard")));
+ const unverified=env.authenticatedContext("admin-unverified",{email:"mansouriy499@gmail.com",email_verified:false}).firestore();
+ await assertFails(getDoc(doc(unverified,"settings","auth-guard")));
+ const missingClaim=env.authenticatedContext("admin-no-claim",{email:"mansouriy499@gmail.com"}).firestore();
+ await assertFails(getDoc(doc(missingClaim,"settings","auth-guard")));
+});
 
 test("secretary can read, create, update child profiles and read/create their history",async()=>{
  const db=env.authenticatedContext("sec",{email:"secretary@example.test"}).firestore();
