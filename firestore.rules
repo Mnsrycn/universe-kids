@@ -216,6 +216,35 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    function validSecretaryDebtSettlement() {
+      let previousSettlements = resource.data.get('settlements', []);
+      let nextSettlements = request.resource.data.get('settlements', []);
+      let lastSettlement = nextSettlements[nextSettlements.size() - 1];
+      let nextSettled = request.resource.data.get('settled', -1);
+      let nextRemaining = request.resource.data.get('remaining', -1);
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['settled', 'remaining', 'status', 'settlements', 'updatedAt'])
+        && request.resource.data.get('amount', -1) == resource.data.get('amount', -2)
+        && request.resource.data.get('amount', 0) is number
+        && request.resource.data.amount > 0
+        && resource.data.get('settled', 0) is number
+        && nextSettled is number
+        && nextSettled > resource.data.get('settled', 0)
+        && nextSettled <= request.resource.data.amount
+        && nextRemaining is number
+        && nextRemaining == request.resource.data.amount - nextSettled
+        && request.resource.data.get('status', '') == (nextRemaining == 0 ? 'paid' : 'partial')
+        && previousSettlements is list
+        && nextSettlements is list
+        && nextSettlements.size() == previousSettlements.size() + 1
+        && nextSettlements.hasAll(previousSettlements)
+        && lastSettlement is map
+        && lastSettlement.get('amount', 0) is number
+        && lastSettlement.get('amount', 0) > 0
+        && lastSettlement.get('date', '') is string
+        && nextSettled == resource.data.get('settled', 0) + lastSettlement.amount;
+    }
+
     match /debtLedger/{id} {
       allow read: if isAdmin() || isSecretary();
       allow create: if isAdmin()
@@ -224,12 +253,7 @@ service cloud.firestore {
         && request.resource.data.get('remaining', 0) == request.resource.data.amount
         && request.resource.data.get('status', '') == 'open';
       allow update: if isAdmin()
-        || (isSecretary()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settled', 'remaining', 'status', 'settlements', 'updatedAt'])
-          && request.resource.data.get('amount', -1) == resource.data.get('amount', -2)
-          && request.resource.data.get('remaining', -1) >= 0
-          && request.resource.data.get('settled', -1) >= 0
-          && request.resource.data.get('status', '') in ['open', 'partial', 'paid']);
+        || (isSecretary() && validSecretaryDebtSettlement());
       allow delete: if isAdmin();
     }
 
