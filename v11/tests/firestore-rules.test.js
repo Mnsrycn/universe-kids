@@ -52,6 +52,7 @@ test("secretary may settle an approved debt but cannot create a debt",async()=>{
  const db=env.authenticatedContext("sec",{email:"secretary@example.test"}).firestore();
  await assertSucceeds(getDoc(doc(db,"debtLedger","debt1")));
  await assertSucceeds(updateDoc(doc(db,"debtLedger","debt1"),{settled:40,remaining:60,status:"partial",settlements:[{amount:40,date:"2026-12-29"}],updatedAt:new Date().toISOString()}));
+ await assertFails(updateDoc(doc(db,"debtLedger","debt1"),{settled:10,remaining:90,status:"partial",settlements:[{amount:40,date:"2026-12-29"},{amount:-30,date:"2026-12-30"}],updatedAt:new Date().toISOString()}));
  await assertFails(setDoc(doc(db,"debtLedger","debt2"),{amount:50,remaining:50,status:"open"}));
 });
 
