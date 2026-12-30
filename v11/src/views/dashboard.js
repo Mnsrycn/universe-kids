@@ -1,3 +1,45 @@
+
+function money(value) {
+  return Math.round(Number(value)||0).toLocaleString("fr-FR")+" د.ج";
+}
+function smartAnalysis(data) {
+  const months=Array.isArray(data?.months)?data.months:[];
+  if(!months.length)return "";
+  const current=months[months.length-1];
+  const latestCompleted=months.length>1?months[months.length-2]:null;
+  const priorCompleted=months.length>2?months[months.length-3]:null;
+  const currentNet=(Number(current.in)||0)-(Number(current.out)||0);
+  const latestCompletedNet=latestCompleted?(Number(latestCompleted.in)||0)-(Number(latestCompleted.out)||0):null;
+  const priorCompletedNet=priorCompleted?(Number(priorCompleted.in)||0)-(Number(priorCompleted.out)||0):null;
+  const delta=latestCompleted&&priorCompleted?latestCompletedNet-priorCompletedNet:null;
+  const attendance=Number(data.present)||0, absence=Number(data.absent)||0;
+  const attendanceTotal=attendance+absence;
+  const attendanceRate=attendanceTotal?Math.round(attendance/attendanceTotal*100):null;
+  const advice=[];
+  if(currentNet<0)advice.push("المصاريف والرواتب المسجلة تجاوزت التحصيل هذا الشهر؛ راجع تفاصيل المصاريف قبل اتخاذ قرار.");
+  if(delta!==null&&delta<0)advice.push("صافي آخر شهر مكتمل أقل من الشهر المكتمل الذي قبله؛ راجع التحصيل والمصاريف المسجلة.");
+  else if(delta!==null&&delta>0)advice.push("صافي آخر شهر مكتمل أعلى من الشهر المكتمل الذي قبله؛ تحقق من استمرار التحسن.");
+  if(attendanceRate!==null&&attendanceRate<80)advice.push("نسبة الحضور من سجلات اليوم "+attendanceRate+"%؛ راجع الغيابات وأسبابها.");
+  if(!advice.length)advice.push("لا تظهر إشارة استثنائية من المؤشرات المتاحة حالياً. استمر في تسجيل كل التحصيلات والمصاريف بانتظام.");
+  const rows=[...months].reverse().map(m=>{
+    const net=(Number(m.in)||0)-(Number(m.out)||0);
+    return "<tr><td>"+escapeHtml(m.key)+"</td><td>"+money(m.in)+"</td><td>"+money(m.out)+"</td><td>"+money(net)+"</td></tr>";
+  }).join("");
+  return `
+    <section class="dashboard-card smart-analysis">
+      <div class="dashboard-card-head"><div><h3>مركز التحليل الذكي</h3><span>قراءة تلقائية للبيانات المالية والتشغيلية</span></div><span class="smart-analysis-badge">تحليل محلي</span></div>
+      <div class="dashboard-metrics">
+        <article class="dashboard-metric"><div class="dashboard-metric-top"><span class="dashboard-metric-label">صافي آخر شهر مكتمل</span></div><strong>${latestCompleted?money(latestCompletedNet):"غير متاح"}</strong><small>${latestCompleted?escapeHtml(latestCompleted.key):"لا توجد بيانات مكتملة"}</small></article>
+        <article class="dashboard-metric"><div class="dashboard-metric-top"><span class="dashboard-metric-label">التغير عن الشهر المكتمل السابق</span></div><strong>${delta===null?"غير متاح":(delta>0?"+":"")+money(delta)}</strong><small>${delta===null?"تحتاج بيانات شهرين مكتملين":escapeHtml(priorCompleted.key)+" → "+escapeHtml(latestCompleted.key)}</small></article>
+        <article class="dashboard-metric"><div class="dashboard-metric-top"><span class="dashboard-metric-label">نسبة حضور اليوم</span></div><strong>${attendanceRate===null?"—":attendanceRate+"%"}</strong><small>${attendanceTotal?attendance+" حاضر · "+absence+" غائب":"لا توجد سجلات حضور اليوم"}</small></article>
+      </div>
+      <div class="dashboard-card-head"><h3>استنتاجات وتوصيات</h3></div>
+      <ul class="smart-advice">${advice.map(item=>"<li>"+escapeHtml(item)+"</li>").join("")}</ul>
+      <details><summary>تفاصيل التحليل المالي لآخر 12 شهراً</summary><div class="table-wrap"><table><thead><tr><th>الشهر</th><th>التحصيل</th><th>المصاريف والرواتب</th><th>الصافي</th></tr></thead><tbody>${rows}</tbody></table></div></details>
+      <p class="dashboard-footnote">الشهر الحالي حتى تاريخه؛ المقارنة الشهرية بين آخر شهرين مكتملين. هذه مؤشرات إرشادية مبنية على السجلات المتاحة فقط، وليست توقعاً مضموناً أو حكماً محاسبياً. لا تُرسل بيانات الروضة إلى أي خدمة خارجية.</p>
+    </section>`;
+}
+
 export function dashboardView(session, data = null) {
   const title = session.role === "admin" ? "مركز مراقبة الروضة" : "مساحة العمل";
   const items = [
@@ -45,6 +87,7 @@ export function dashboardView(session, data = null) {
           </article>`).join("")}
         ${!data ? '<article class="dashboard-metric"><div class="dashboard-metric-top"><span class="dashboard-metric-label">حالة الاتصال</span><span class="dashboard-metric-icon">…</span></div><strong>—</strong><small>جارٍ جلب البيانات من Firebase</small></article>' : ""}
       </section>
+      ${session.role === "admin" && data?.months ? smartAnalysis(data) : ""}
       <section class="dashboard-lower">
         <article class="dashboard-card">
           <div class="dashboard-card-head"><h3>ملخص الحضور اليومي</h3><span>${total ? total.toLocaleString("ar-DZ")+" سجل" : "لا توجد سجلات بعد"}</span></div>
