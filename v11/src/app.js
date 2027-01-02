@@ -1,4 +1,5 @@
 import { initializeFirebase } from "./core/firebase.js";
+import { enablePushNotifications } from "./services/pushNotifications.js";
 import { resolveSession, permissions } from "./core/session.js";
 import { Router } from "./core/router.js";
 import { dashboardView } from "./views/dashboard.js";
@@ -75,6 +76,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       <div class="main-area">
         <header class="topbar"><h2 id="page-title">الرئيسية</h2>
           <div class="user-chip"><span class="avatar">${escapeHtml(session.label.slice(0,1))}</span><span>${escapeHtml(session.label)}</span><span class="user-email">${escapeHtml(session.user.email || "")}</span>
+          <button id="enable-push" class="quiet-btn" type="button">تفعيل الإشعارات</button>
           <button id="logout" class="quiet-btn" type="button">خروج</button></div>
         </header>
         <main class="page-content" id="page-content"></main>
@@ -658,6 +660,20 @@ function renderWorkspace(session, db, route = "dashboard") {
       return;
     }
     content.innerHTML = '<div class="page-heading"><div><h1>'+escapeHtml(pageNames[next]||"مساحة العمل")+'</h1><p>يجري بناء هذه الوحدة وربطها ببياناتها ضمن مراحل V11.</p></div></div><section class="panel"><p class="notice">هذه الوحدة لم تُفعّل للقراءة أو الكتابة بعد. بياناتك الحالية لم تتغير.</p></section>';
+  });
+  root.querySelector("#enable-push").addEventListener("click", async event => {
+    const button=event.currentTarget;
+    button.disabled=true;
+    button.textContent="جارٍ التفعيل…";
+    try {
+      await enablePushNotifications(db,session);
+      button.textContent="الإشعارات مفعّلة";
+      button.title="هذا الجهاز مسجل لاستقبال إشعارات Universe Kids.";
+    } catch(error) {
+      button.disabled=false;
+      button.textContent="تفعيل الإشعارات";
+      window.alert(error.message||"تعذر تفعيل الإشعارات.");
+    }
   });
   root.querySelector("#logout").addEventListener("click", async () => {
     await window.UK_AUTH.signOut();
