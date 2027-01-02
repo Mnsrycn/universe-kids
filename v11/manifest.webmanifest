@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Universe Kids - روضة النجاح",
+  "name": "Universe Kids",
   "short_name": "Universe Kids",
-  "description": "إدارة روضة النجاح والدعم الخصوصي",
+  "description": "نظام إدارة مؤسسة Universe Kids",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
@@ -12,6 +12,12 @@
   "background_color": "#f4f6fb",
   "theme_color": "#17264b",
   "icons": [
+    {
+      "src": "./icons/universe-kids-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "./icons/icon-192.png",
       "sizes": "192x192",

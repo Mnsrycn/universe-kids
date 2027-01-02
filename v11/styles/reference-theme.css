@@ -118,3 +118,17 @@ button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Official Universe Kids identity and subtle animated atmosphere */
+#uk-root{position:relative;isolation:isolate;min-height:100vh}
+#uk-root::before{content:"";position:fixed;inset:-28%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 18% 22%,rgba(18,150,142,.11),transparent 34%),radial-gradient(ellipse at 82% 68%,rgba(226,179,76,.12),transparent 31%),radial-gradient(ellipse at 54% 8%,rgba(34,45,94,.06),transparent 34%);animation:uk-ambient-drift 34s ease-in-out infinite alternate}
+#uk-root::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url("../icons/universe-kids-logo.svg") no-repeat center 54%/min(66vw,520px);opacity:.035;animation:uk-logo-breathe 18s ease-in-out infinite}
+.brand-logo{display:block;width:66px;height:66px;object-fit:contain;flex:0 0 auto;border-radius:16px}
+.login-card>.brand-logo{width:150px;height:150px;margin:0 auto 12px}
+.boot-logo{width:180px;height:180px;margin:0 auto 12px}
+.invoice-logo-image{width:76px;height:76px;object-fit:contain;padding:0;background:transparent}
+.workspace{background:radial-gradient(circle at 85% 0%,rgba(229,242,241,.72) 0,transparent 28%),rgba(242,244,251,.88)}
+@keyframes uk-ambient-drift{0%{transform:translate3d(-1.5%,0,0) rotate(-2deg)}100%{transform:translate3d(1.5%,1%,0) rotate(2deg)}}
+@keyframes uk-logo-breathe{0%,100%{opacity:.025;transform:scale(.98)}50%{opacity:.05;transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){#uk-root::before,#uk-root::after{animation:none!important}}
+@media print{#uk-root::before,#uk-root::after{display:none!important}}

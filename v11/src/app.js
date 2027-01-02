@@ -47,8 +47,8 @@ async function imageFileData(file){
 function renderLogin(message = "") {
   root.innerHTML = `
     <main class="login-wrap"><section class="login-card">
-      <div class="brand-mark">UK</div>
-      <h1>Universe Kids</h1><p>روضة وأكاديمية النجاح · نظام الإدارة</p>
+      <img class="brand-logo" src="./icons/universe-kids-logo.svg" alt="Universe Kids">
+      <h1>Universe Kids</h1><p>نظام إدارة مؤسسة Universe Kids</p>
       <form id="login-form">
         <label class="field">البريد الإلكتروني<input name="email" type="email" autocomplete="username" required></label>
         <label class="field">كلمة المرور<input name="password" type="password" autocomplete="current-password" required></label>
@@ -65,7 +65,7 @@ function renderWorkspace(session, db, route = "dashboard") {
   root.innerHTML = `
     <div class="workspace">
       <aside class="sidebar">
-        <div class="brand"><div class="brand-mark">UK</div><div><strong>Universe Kids</strong><small>روضة وأكاديمية النجاح</small></div></div>
+        <div class="brand"><img class="brand-logo" src="./icons/universe-kids-logo.svg" alt="Universe Kids"><div><strong>Universe Kids</strong><small>نظام إدارة المؤسسة</small></div></div>
         <div class="nav-label">القائمة الرئيسية</div>
         <nav class="nav-list" aria-label="التنقل الرئيسي">
           ${visible.map(([id,label,icon]) => `<button class="nav-item" type="button" data-route="${id}"><span aria-hidden="true">${icon}</span><span>${label}</span></button>`).join("")}
@@ -156,7 +156,19 @@ function renderWorkspace(session, db, route = "dashboard") {
     const printReceipt=event.target.closest("[data-print-receipt]");
     if(printReceipt){
       const cleanup=()=>document.body.classList.remove("print-receipt");
-      document.body.classList.add("print-receipt");window.addEventListener("afterprint",cleanup,{once:true});window.print();return;
+      document.body.classList.add("print-receipt");
+      try{
+        const native=window.Capacitor?.isNativePlatform?.()===true;
+        try{
+          const {Printer}=await import("@capgo/capacitor-printer");
+          await Printer.printWebView({name:"Universe Kids - Invoice"});
+        }catch(pluginError){
+          if(native)throw pluginError;
+          if(typeof window.print==="function"){window.addEventListener("afterprint",cleanup,{once:true});window.print();}
+          else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
+        }
+      }catch(error){cleanup();const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error?.message||"تعذرت الطباعة. جرّب فتح التطبيق في المتصفح.";return;}
+      cleanup();return;
     }
     const expenseButton=event.target.closest("[data-delete-expense]");
     if(expenseButton&&session.role==="admin"){

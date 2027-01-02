@@ -33,6 +33,11 @@ jobs:
           packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - name: Install dependencies
         run: npm install
+      - name: Prepare native printer modules
+        run: |
+          mkdir -p v11/vendor/capacitor-core v11/vendor/capacitor-printer
+          cp -R node_modules/@capacitor/core/dist/esm/. v11/vendor/capacitor-core/
+          cp -R node_modules/@capgo/capacitor-printer/dist/esm/. v11/vendor/capacitor-printer/
       - name: Validate V11
         run: npm run check:v11 && npm run test:v11
       - name: Generate Android project
