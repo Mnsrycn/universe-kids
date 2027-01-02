@@ -155,20 +155,27 @@ function renderWorkspace(session, db, route = "dashboard") {
     if(backFinance){pageContent.innerHTML=financeView(currentFinance,session);return;}
     const printReceipt=event.target.closest("[data-print-receipt]");
     if(printReceipt){
-      const cleanup=()=>document.body.classList.remove("print-receipt");
+      if(printReceipt.disabled)return;
+      printReceipt.disabled=true;
+      const cleanup=()=>{document.body.classList.remove("print-receipt");printReceipt.disabled=false;};
+      const status=pageContent.querySelector("#finance-status");
       document.body.classList.add("print-receipt");
       try{
         const native=window.Capacitor?.isNativePlatform?.()===true;
-        try{
+        if(native){
           const {Printer}=await import("@capgo/capacitor-printer");
           await Printer.printWebView({name:"Universe Kids - Invoice"});
-        }catch(pluginError){
-          if(native)throw pluginError;
-          if(typeof window.print==="function"){window.addEventListener("afterprint",cleanup,{once:true});window.print();}
-          else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
-        }
-      }catch(error){cleanup();const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error?.message||"تعذرت الطباعة. جرّب فتح التطبيق في المتصفح.";return;}
-      cleanup();return;
+          cleanup();
+        }else if(typeof window.print==="function"){
+          window.addEventListener("afterprint",cleanup,{once:true});
+          window.print();
+          cleanup();
+        }else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
+      }catch(error){
+        cleanup();
+        if(status)status.textContent="تعذرت الطباعة: "+(error?.message||"يرجى إعادة المحاولة.");
+      }
+      return;
     }
     const expenseButton=event.target.closest("[data-delete-expense]");
     if(expenseButton&&session.role==="admin"){
