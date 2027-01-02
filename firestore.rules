@@ -74,6 +74,14 @@ service cloud.firestore {
       allow get: if isAdmin() || (signedIn() && request.auth.uid == uid);
       allow list: if isAdmin();
       allow create, update, delete: if isAdmin();
+
+      match /pushTokens/{tokenId} {
+        allow read, delete: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.get('token', '') is string
+          && request.resource.data.get('role', '') in ['admin', 'secretary', 'infant', 'preschool', 'preparatory', 'tutoring'];
+      }
     }
 
     match /children/{id} {
