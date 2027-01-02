@@ -69,6 +69,14 @@ export function dashboardView(session, data = null) {
     ["staff","إدارة الموظفين","♙"],
     ["reports","التقارير والأرشيف","▤"]
   ].filter(([route]) => (permissionsFor(session.role)).includes(route));
+  const notices = [];
+  if (data) {
+    if ((session.role==="admin"||session.role==="secretary") && Number(data.expired)>0) notices.push({text:"هناك "+Number(data.expired)+" اشتراك منتهٍ يحتاج إلى متابعة.",route:"finance"});
+    if ((session.role==="admin"||session.role==="secretary") && Number(data.debt)>0) notices.push({text:"توجد ديون فترات مؤرشفة غير مسددة بقيمة "+money(data.debt)+".",route:"finance"});
+    const expiring=(data.expiringChildren||[]).filter(row=>row.daysRemaining>=0);
+    if ((session.role==="admin"||session.role==="secretary") && expiring.length) notices.push({text:"هناك "+expiring.length+" اشتراكاً سينتهي خلال الأيام السبعة القادمة.",route:"finance"});
+    if (Number(data.present||0)+Number(data.absent||0)===0) notices.push({text:"لم تُسجل حالات حضور أو غياب لهذا اليوم بعد.",route:"attendance"});
+  }
   return `
     <div class="dashboard-shell">
       <section class="dashboard-hero">
@@ -79,6 +87,11 @@ export function dashboardView(session, data = null) {
         </div>
         <div class="dashboard-date"><b>◷</b><span>${escapeHtml(data?.date || "جارٍ تحميل التاريخ…")}</span></div>
       </section>
+      ${data ? `
+      <section class="dashboard-card" aria-label="التنبيهات">
+        <div class="dashboard-card-head"><h3>🔔 التنبيهات</h3><span>${notices.length ? notices.length+" تنبيه" : "الحالة مستقرة"}</span></div>
+        ${notices.length ? '<ul class="smart-advice">'+notices.map(item=>'<li>'+escapeHtml(item.text)+' <button class="quiet-btn" type="button" data-route="'+item.route+'">متابعة</button></li>').join("")+'</ul>' : '<p class="dashboard-footnote">لا توجد تنبيهات تتطلب إجراءً حالياً.</p>'}
+      </section>` : ""}
       <section class="dashboard-metrics" aria-label="المؤشرات الرئيسية">
         ${items.map(([label,value,icon,note]) => `
           <article class="dashboard-metric">

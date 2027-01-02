@@ -1,4 +1,5 @@
 import { initializeFirebase } from "./core/firebase.js";
+import { enablePushNotifications } from "./services/pushNotifications.js";
 import { resolveSession, permissions } from "./core/session.js";
 import { Router } from "./core/router.js";
 import { dashboardView } from "./views/dashboard.js";
@@ -75,6 +76,7 @@ function renderWorkspace(session, db, route = "dashboard") {
       <div class="main-area">
         <header class="topbar"><h2 id="page-title">الرئيسية</h2>
           <div class="user-chip"><span class="avatar">${escapeHtml(session.label.slice(0,1))}</span><span>${escapeHtml(session.label)}</span><span class="user-email">${escapeHtml(session.user.email || "")}</span>
+          <button id="enable-push" class="quiet-btn" type="button">تفعيل الإشعارات</button>
           <button id="logout" class="quiet-btn" type="button">خروج</button></div>
         </header>
         <main class="page-content" id="page-content"></main>
@@ -91,6 +93,18 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentOperations = null;
   let currentReport = null;
   let router;
+  let receiptOpen = false;
+  const restoreFinanceFromHistory = () => {
+    if (!receiptOpen) return;
+    receiptOpen = false;
+    if (currentFinance) pageContent.innerHTML = financeView(currentFinance,session);
+  };
+  const openReceipt = receipt => {
+    if (!receiptOpen) history.pushState({ universeKidsReceipt:true }, "", location.href);
+    receiptOpen = true;
+    pageContent.innerHTML = financeView(currentFinance,session,receipt);
+  };
+  window.addEventListener("popstate", restoreFinanceFromHistory);
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
   pageContent.addEventListener("change", event => {
@@ -115,7 +129,30 @@ function renderWorkspace(session, db, route = "dashboard") {
     const payButton=event.target.closest("[data-pay-kind]");
     if(payButton){
       payButton.disabled=true;const status=pageContent.querySelector("#finance-status");if(status)status.textContent="جارٍ تسجيل الدفع…";
-      try{const result=await recordPayment(db,session,payButton.dataset.payKind,payButton.dataset.payId,currentFinance?.prices||{});currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session,result.receipt);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع وتحديث حالة الاشتراك. يمكنك طباعة الوصل الآن."));}
+      try{
+        const kind=payButton.dataset.payKind,id=payButton.dataset.payId;
+        const result=await recordPayment(db,session,kind,id,currentFinance?.prices||{});
+        const receipt=result.receipt;
+        let qrWarning="";
+        try{
+          currentFinance=await loadFinance(db,session);
+          const row=currentFinance.rows.find(x=>x.id===id&&x.kind===kind);
+          if(row){
+            receipt.groupName=({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"—");
+            receipt.meal=!!row.meal;receipt.transport=!!row.transport;
+            if(kind==="children"){
+              if(!window.QRCode)throw new Error("تعذر تحميل مولد QR.");
+              const access=await createParentAccess(db,session,row),host=document.createElement("div");
+              new window.QRCode(host,{text:access.url,width:180,height:180,correctLevel:window.QRCode.CorrectLevel.M});
+              receipt.qrImage=host.querySelector("canvas")?.toDataURL("image/png")||host.querySelector("img")?.src;
+              if(!receipt.qrImage)throw new Error("تعذر إنشاء رمز الولي.");
+              receipt.qrExpires=access.expires;receipt.month=access.month;
+            }
+          }
+        }catch(error){qrWarning=" تم الدفع، لكن تعذر تحديث البيانات أو إنشاء رمز الولي: "+(error.message||"أعد فتح الحسابات.");}
+        pageContent.innerHTML=financeView(currentFinance,session,receipt);
+        pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع."+qrWarning));
+      }
       catch(error){if(status)status.textContent=error.message||"تعذر تسجيل الدفع.";payButton.disabled=false;}return;
     }
     const createDebtButton=event.target.closest("[data-create-attendance-debt]");
@@ -149,26 +186,33 @@ function renderWorkspace(session, db, route = "dashboard") {
           receipt.qrImage=qrImage;receipt.qrExpires=access.expires;receipt.month=access.month;
         }catch(error){const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر إنشاء رمز ولي الأمر.";return;}
       }
-      pageContent.innerHTML=financeView(currentFinance,session,receipt);return;
+      openReceipt(receipt);return;
     }
     const backFinance=event.target.closest("[data-back-finance]");
-    if(backFinance){pageContent.innerHTML=financeView(currentFinance,session);return;}
+    if(backFinance){if(receiptOpen)history.back();else if(currentFinance)pageContent.innerHTML=financeView(currentFinance,session);return;}
     const printReceipt=event.target.closest("[data-print-receipt]");
     if(printReceipt){
-      const cleanup=()=>document.body.classList.remove("print-receipt");
+      if(printReceipt.disabled)return;
+      printReceipt.disabled=true;
+      const cleanup=()=>{document.body.classList.remove("print-receipt");printReceipt.disabled=false;};
+      const status=pageContent.querySelector("#finance-status");
       document.body.classList.add("print-receipt");
       try{
         const native=window.Capacitor?.isNativePlatform?.()===true;
-        try{
+        if(native){
           const {Printer}=await import("@capgo/capacitor-printer");
           await Printer.printWebView({name:"Universe Kids - Invoice"});
-        }catch(pluginError){
-          if(native)throw pluginError;
-          if(typeof window.print==="function"){window.addEventListener("afterprint",cleanup,{once:true});window.print();}
-          else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
-        }
-      }catch(error){cleanup();const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error?.message||"تعذرت الطباعة. جرّب فتح التطبيق في المتصفح.";return;}
-      cleanup();return;
+          cleanup();
+        }else if(typeof window.print==="function"){
+          window.addEventListener("afterprint",cleanup,{once:true});
+          window.print();
+          cleanup();
+        }else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
+      }catch(error){
+        cleanup();
+        if(status)status.textContent="تعذرت الطباعة: "+(error?.message||"يرجى إعادة المحاولة.");
+      }
+      return;
     }
     const expenseButton=event.target.closest("[data-delete-expense]");
     if(expenseButton&&session.role==="admin"){
@@ -616,6 +660,20 @@ function renderWorkspace(session, db, route = "dashboard") {
       return;
     }
     content.innerHTML = '<div class="page-heading"><div><h1>'+escapeHtml(pageNames[next]||"مساحة العمل")+'</h1><p>يجري بناء هذه الوحدة وربطها ببياناتها ضمن مراحل V11.</p></div></div><section class="panel"><p class="notice">هذه الوحدة لم تُفعّل للقراءة أو الكتابة بعد. بياناتك الحالية لم تتغير.</p></section>';
+  });
+  root.querySelector("#enable-push").addEventListener("click", async event => {
+    const button=event.currentTarget;
+    button.disabled=true;
+    button.textContent="جارٍ التفعيل…";
+    try {
+      await enablePushNotifications(db,session);
+      button.textContent="الإشعارات مفعّلة";
+      button.title="هذا الجهاز مسجل لاستقبال إشعارات Universe Kids.";
+    } catch(error) {
+      button.disabled=false;
+      button.textContent="تفعيل الإشعارات";
+      window.alert(error.message||"تعذر تفعيل الإشعارات.");
+    }
   });
   root.querySelector("#logout").addEventListener("click", async () => {
     await window.UK_AUTH.signOut();
