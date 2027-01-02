@@ -91,6 +91,18 @@ function renderWorkspace(session, db, route = "dashboard") {
   let currentOperations = null;
   let currentReport = null;
   let router;
+  let receiptOpen = false;
+  const restoreFinanceFromHistory = () => {
+    if (!receiptOpen) return;
+    receiptOpen = false;
+    if (currentFinance) pageContent.innerHTML = financeView(currentFinance,session);
+  };
+  const openReceipt = receipt => {
+    if (!receiptOpen) history.pushState({ universeKidsReceipt:true }, "", location.href);
+    receiptOpen = true;
+    pageContent.innerHTML = financeView(currentFinance,session,receipt);
+  };
+  window.addEventListener("popstate", restoreFinanceFromHistory);
   const pageContent = root.querySelector("#page-content");
   const showError = (element, error) => { if (element) element.textContent = error?.message || "تعذر تنفيذ العملية."; };
   pageContent.addEventListener("change", event => {
@@ -172,10 +184,10 @@ function renderWorkspace(session, db, route = "dashboard") {
           receipt.qrImage=qrImage;receipt.qrExpires=access.expires;receipt.month=access.month;
         }catch(error){const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error.message||"تعذر إنشاء رمز ولي الأمر.";return;}
       }
-      pageContent.innerHTML=financeView(currentFinance,session,receipt);return;
+      openReceipt(receipt);return;
     }
     const backFinance=event.target.closest("[data-back-finance]");
-    if(backFinance){pageContent.innerHTML=financeView(currentFinance,session);return;}
+    if(backFinance){if(receiptOpen)history.back();else if(currentFinance)pageContent.innerHTML=financeView(currentFinance,session);return;}
     const printReceipt=event.target.closest("[data-print-receipt]");
     if(printReceipt){
       if(printReceipt.disabled)return;
