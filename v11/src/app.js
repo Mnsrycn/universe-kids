@@ -158,10 +158,15 @@ function renderWorkspace(session, db, route = "dashboard") {
       const cleanup=()=>document.body.classList.remove("print-receipt");
       document.body.classList.add("print-receipt");
       try{
-        const nativePrinter=window.Capacitor?.Plugins?.Printer;
-        if(nativePrinter?.printWebView){await nativePrinter.printWebView({name:"Universe Kids - Invoice"});}
-        else if(typeof window.print==="function"){window.addEventListener("afterprint",cleanup,{once:true});window.print();}
-        else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
+        const native=window.Capacitor?.isNativePlatform?.()===true;
+        try{
+          const {Printer}=await import("@capgo/capacitor-printer");
+          await Printer.printWebView({name:"Universe Kids - Invoice"});
+        }catch(pluginError){
+          if(native)throw pluginError;
+          if(typeof window.print==="function"){window.addEventListener("afterprint",cleanup,{once:true});window.print();}
+          else throw new Error("خدمة الطباعة غير متاحة على هذا الجهاز.");
+        }
       }catch(error){cleanup();const status=pageContent.querySelector("#finance-status");if(status)status.textContent=error?.message||"تعذرت الطباعة. جرّب فتح التطبيق في المتصفح.";return;}
       cleanup();return;
     }
