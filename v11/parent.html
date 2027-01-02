@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#17264b"><meta name="robots" content="noindex,nofollow">
-<title>كشف الطفل الإلكتروني | روضة وأكاديمية النجاح</title>
+<title>كشف الطفل الإلكتروني | Universe Kids</title>
 <link rel="stylesheet" href="./styles/tokens.css"><link rel="stylesheet" href="./styles/app.css">
 <style>
 .parent-shell{max-width:780px;margin:5vh auto;padding:20px}
@@ -28,7 +28,7 @@
 </head>
 <body>
 <main class="parent-shell"><section class="parent-card" id="parent-root" aria-live="polite">
-<header class="parent-hero"><div class="parent-brand"><img class="parent-mark" src="./icons/icon.svg" alt="شعار Universe Kids"><div><strong>روضة وأكاديمية النجاح</strong><p>UNIVERSE KIDS · PARENT STATEMENT</p></div></div><h1>كشف الطفل الإلكتروني</h1><p>ملخص خاص وآمن بمعلومات طفلك لهذا الشهر</p></header>
+<header class="parent-hero"><div class="parent-brand"><img class="parent-mark" src="./icons/icon.svg" alt="شعار Universe Kids"><div><strong>Universe Kids</strong><p>UNIVERSE KIDS · PARENT STATEMENT</p></div></div><h1>كشف الطفل الإلكتروني</h1><p>ملخص خاص وآمن بمعلومات طفلك لهذا الشهر</p></header>
 <div class="parent-body"><p class="muted">جارٍ التحقق من رمز الوصول…</p></div></section></main>
 <script>
 (async()=>{
@@ -54,7 +54,7 @@
    '<div class="parent-grid"><div class="parent-stat"><small>قيمة الاشتراك والخدمات</small><strong>'+money(x.fee)+'</strong></div><div class="parent-stat"><small>المبلغ المدفوع</small><strong>'+money(x.paid)+'</strong></div><div class="parent-stat balance"><small>الرصيد المتبقي الإجمالي</small><strong>'+money(x.balance)+'</strong></div><div class="parent-stat"><small>ديون سابقة / حضور بعد الانتهاء</small><strong>'+money(x.debtBalance)+'</strong></div></div>'+
    '<h3>ملخص الحضور</h3><div class="parent-attendance"><div><small>أيام الحضور</small><strong>'+Number(x.present||0)+'</strong></div><div><small>أيام الغياب</small><strong>'+Number(x.absent||0)+'</strong></div></div>'+
    '<p class="muted" style="margin-top:20px;font-size:11px">تم إنشاء هذا الكشف بتاريخ '+esc((x.generatedAt||"").slice(0,10))+' · صالح حتى '+esc(expiry.toLocaleDateString("en-CA"))+'</p>'+
-   '<p class="notice">هذا الرابط مخصص لولي أمر الطفل فقط، ويعرض لقطة من البيانات وقت إصدار الفاتورة. عند تحديث البيانات، اطلب كشفاً جديداً من إدارة الروضة.</p>';
+   '<p class="notice">هذا الرابط مخصص لولي أمر الطفل فقط، ويعرض كشفاً محفوظاً وقت إصدار الرمز. للحصول على حضور أو مدفوعات أضيفت لاحقاً، اطلب رمزاً محدثاً من إدارة Universe Kids.</p>';
  }catch(e){fail(e.message||"رابط غير صالح.");}
 })();
 </script>
