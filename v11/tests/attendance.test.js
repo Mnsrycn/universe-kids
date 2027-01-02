@@ -3,14 +3,19 @@ import assert from "node:assert/strict";
 import { markAttendance } from "../src/services/attendance.js";
 
 function fakeDb(initial=[]){
-  const docs=initial.map(row=>({id:row.id,data:()=>row.data}));
+  const docs=new Map(initial.map(row=>[row.id,{...row.data}]));
   const writes=[];
+  const snapshots=()=>[...docs.entries()].map(([id,data])=>({id,data:()=>data}));
   const db={writes,collection(name){
     return {where(field,op,value){
-      const selected=docs.filter(doc=>op==="=="&&doc.data()[field]===value);
+      const selected=snapshots().filter(doc=>op==="=="&&doc.data()[field]===value);
       return {where(){return this;},async get(){return {docs:selected,size:selected.length};}};
-    },async get(){return {docs,size:docs.length};},
-    doc(id){return {async set(data){writes.push({name,id,data});}};}};
+    },async get(){const all=snapshots();return {docs:all,size:all.length};},
+    doc(id){return {
+      async get(){const data=docs.get(id);return {exists:!!data,data:()=>data||{}};},
+      async set(data){writes.push({name,id,data,operation:"set"});docs.set(id,{...data});},
+      async update(data){writes.push({name,id,data,operation:"update"});docs.set(id,{...docs.get(id),...data});}
+    };}};
   }};
   return db;
 }
@@ -21,6 +26,13 @@ test("nursery attendance is accepted after subscription expiry and flagged for d
   assert.equal(db.writes[0].data.status,"p");
   assert.equal(db.writes[0].data.subscriptionExpired,true);
   assert.equal(db.writes[0].data.debtReviewRequired,true);
+});
+test("updating an existing attendance record changes status only and preserves debt-review flags",async()=>{
+  const db=fakeDb([{id:"kid1_2026-02-01",data:{childId:"kid1",date:"2026-02-01",mode:"k",group:"tam",status:"a",subscriptionExpired:true,debtReviewRequired:true}}]);
+  await markAttendance(db,{role:"admin"},{id:"kid1",g:"tam",start:"2026-01-01"},"p","2026-02-01","k","2026-12-29");
+  assert.deepEqual(db.writes[0].data,{status:"p"});
+  assert.equal(db.writes[0].operation,"update");
+  assert.equal(db.writes[0].data.debtReviewRequired,undefined);
 });
 test("nursery attendance allows a date on the rolling period end without debt flag",async()=>{
   const db=fakeDb();
