@@ -23,9 +23,10 @@ export async function enablePushNotifications(db, session) {
   if (!window.__UK_PUSH_FOREGROUND_LISTENER__) {
     messaging.onMessage(payload => {
       const notice = payload.notification || {};
-      if (Notification.permission === "granted") new Notification(notice.title || "Universe Kids", {
+      if (Notification.permission === "granted") registration.showNotification(notice.title || "Universe Kids", {
         body: notice.body || "لديك إشعار جديد من المؤسسة.",
-        icon: "./icons/icon-192.png"
+        icon: "./icons/icon-192.png",
+        data: { url: payload.data?.url || "./index.html" }
       });
     });
     window.__UK_PUSH_FOREGROUND_LISTENER__ = true;
