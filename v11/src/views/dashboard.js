@@ -79,6 +79,17 @@ export function dashboardView(session, data = null) {
         </div>
         <div class="dashboard-date"><b>◷</b><span>${escapeHtml(data?.date || "جارٍ تحميل التاريخ…")}</span></div>
       </section>
+      ${data ? `
+      <section class="dashboard-card" aria-label="التنبيهات">
+        <div class="dashboard-card-head"><h3>🔔 التنبيهات</h3><span>حسب صلاحيات الحساب</span></div>
+        <ul class="smart-advice">
+          ${(session.role==="admin"||session.role==="secretary") && Number(data.expired)>0 ? "<li>اشتراكات منتهية تحتاج إلى متابعة: "+Number(data.expired)+"</li>" : ""}
+          ${(session.role==="admin"||session.role==="secretary") && Number(data.debt)>0 ? "<li>توجد ديون فترات مؤرشفة تحتاج إلى متابعة.</li>" : ""}
+          <li>راجع تسجيل الحضور والغياب اليومي.</li>
+        </ul>
+        ${(session.role==="admin"||session.role==="secretary") ? '<button class="quiet-btn" type="button" data-route="finance">متابعة الحسابات</button>' : ''}
+        <button class="quiet-btn" type="button" data-route="attendance">فتح الحضور</button>
+      </section>` : ""}
       <section class="dashboard-metrics" aria-label="المؤشرات الرئيسية">
         ${items.map(([label,value,icon,note]) => `
           <article class="dashboard-metric">
