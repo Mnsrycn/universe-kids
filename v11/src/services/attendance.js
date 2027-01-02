@@ -27,5 +27,16 @@ export async function markAttendance(db,session,student,status,date,modeOverride
   }
   const mode=tutoring?"s":"k",groupValue=tutoring?"":(group||student.g||"tam"),id=student.id+"_"+date;
   const expired=!tutoring&&date>periodEnd(student);
-  await db.collection("attendance").doc(id).set({childId:student.id,date,status,mode,group:groupValue,...(expired?{subscriptionExpired:true,debtReviewRequired:true}:{subscriptionExpired:false,debtReviewRequired:false})});
+  const ref=db.collection("attendance").doc(id),existing=await ref.get();
+  if(existing.exists){
+    const previous=existing.data()||{};
+    if(previous.childId!==student.id||previous.date!==date
+      ||(previous.mode&&previous.mode!==mode)
+      ||(previous.group&&previous.group!==groupValue)){
+      throw new Error("سجل الحضور الموجود لا يطابق الطفل أو القسم المحدد.");
+    }
+    await ref.update({status});
+  }else{
+    await ref.set({childId:student.id,date,status,mode,group:groupValue,...(expired?{subscriptionExpired:true,debtReviewRequired:true}:{subscriptionExpired:false,debtReviewRequired:false})});
+  }
 }
