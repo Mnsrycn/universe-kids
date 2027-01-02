@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - rebuild/v11-full-rebuild
+      - fix/android-printer-vendor-paths
     paths:
       - "v11/**"
       - "package.json"
