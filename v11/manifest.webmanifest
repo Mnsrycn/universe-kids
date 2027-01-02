@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Universe Kids - روضة النجاح",
+  "name": "Universe Kids",
   "short_name": "Universe Kids",
-  "description": "إدارة روضة النجاح والدعم الخصوصي",
+  "description": "نظام إدارة مؤسسة Universe Kids",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./index.html",
