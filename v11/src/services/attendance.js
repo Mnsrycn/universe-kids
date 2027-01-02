@@ -35,7 +35,7 @@ export async function markAttendance(db,session,student,status,date,modeOverride
       ||(previous.group&&previous.group!==groupValue)){
       throw new Error("سجل الحضور الموجود لا يطابق الطفل أو القسم المحدد.");
     }
-    await ref.update({status});
+    await ref.update({status,...(expired&&status==="p"&&!previous.debtEntryId?{subscriptionExpired:true,debtReviewRequired:true}:{}),...(status==="a"&&!previous.debtEntryId?{debtReviewRequired:false}:{})});
   }else{
     await ref.set({childId:student.id,date,status,mode,group:groupValue,...(expired?{subscriptionExpired:true,debtReviewRequired:true}:{subscriptionExpired:false,debtReviewRequired:false})});
   }
