@@ -14,6 +14,10 @@ before(async()=>{
   await setDoc(doc(db,"users","inf"),{active:true,role:"infant"});
   await setDoc(doc(db,"settings","auth-guard"),{enabled:true});
   await setDoc(doc(db,"children","kid"),{name:"طفل",g:"inf"});
+  await setDoc(doc(db,"attendance","kid_2026-12-28"),{
+   childId:"kid",date:"2026-12-28",mode:"k",group:"inf",status:"p",
+   subscriptionExpired:true,debtReviewRequired:true
+  });
   await setDoc(doc(db,"meta","childProfile_kid"),{type:"childProfile",childId:"kid",notes:"old"});
   await setDoc(doc(db,"periodHistory","kid_period"),{childId:"kid",amount:100,paid:false});
   await setDoc(doc(db,"debtLedger","debt1"),{childId:"kid",amount:100,settled:0,remaining:100,status:"open",settlements:[]});
@@ -79,6 +83,20 @@ test("parent can read only an active token and its matching limited view",async(
  await assertFails(getDoc(doc(db,"parentPortalViews","expired-token")));
 });
 
+test("nursery teacher can change attendance status but cannot alter debt-review fields",async()=>{
+ const db=env.authenticatedContext("inf",{email:"teacher@example.test"}).firestore();
+ await assertSucceeds(updateDoc(doc(db,"attendance","kid_2026-12-28"),{status:"a"}));
+ await assertFails(updateDoc(doc(db,"attendance","kid_2026-12-28"),{debtReviewRequired:false}));
+ await assertFails(updateDoc(doc(db,"attendance","kid_2026-12-28"),{debtEntryId:"fake"}));
+});
+test("administrator can reconcile attendance debt-review fields",async()=>{
+ const db=env.authenticatedContext("admin",{
+  email:"mansouriy499@gmail.com",email_verified:true
+ }).firestore();
+ await assertSucceeds(updateDoc(doc(db,"attendance","kid_2026-12-28"),{
+  debtEntryId:"kid_2026-12-28",debtReviewRequired:false,debtReviewedAt:"2026-12-29",debtReviewedBy:"admin"
+ }));
+});
 test("nursery teacher can record attendance without subscription-expiry fields blocking the write",async()=>{
  const db=env.authenticatedContext("inf",{email:"teacher@example.test"}).firestore();
  await assertSucceeds(setDoc(doc(db,"attendance","kid_2026-12-29"),{
