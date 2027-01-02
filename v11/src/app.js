@@ -115,7 +115,30 @@ function renderWorkspace(session, db, route = "dashboard") {
     const payButton=event.target.closest("[data-pay-kind]");
     if(payButton){
       payButton.disabled=true;const status=pageContent.querySelector("#finance-status");if(status)status.textContent="جارٍ تسجيل الدفع…";
-      try{const result=await recordPayment(db,session,payButton.dataset.payKind,payButton.dataset.payId,currentFinance?.prices||{});currentFinance=await loadFinance(db,session);pageContent.innerHTML=financeView(currentFinance,session,result.receipt);pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع وتحديث حالة الاشتراك. يمكنك طباعة الوصل الآن."));}
+      try{
+        const kind=payButton.dataset.payKind,id=payButton.dataset.payId;
+        const result=await recordPayment(db,session,kind,id,currentFinance?.prices||{});
+        const receipt=result.receipt;
+        let qrWarning="";
+        try{
+          currentFinance=await loadFinance(db,session);
+          const row=currentFinance.rows.find(x=>x.id===id&&x.kind===kind);
+          if(row){
+            receipt.groupName=({inf:"الرضّع",tam:"التمهيدي",tah:"التحضيري"}[row.g]||"—");
+            receipt.meal=!!row.meal;receipt.transport=!!row.transport;
+            if(kind==="children"){
+              if(!window.QRCode)throw new Error("تعذر تحميل مولد QR.");
+              const access=await createParentAccess(db,session,row),host=document.createElement("div");
+              new window.QRCode(host,{text:access.url,width:180,height:180,correctLevel:window.QRCode.CorrectLevel.M});
+              receipt.qrImage=host.querySelector("canvas")?.toDataURL("image/png")||host.querySelector("img")?.src;
+              if(!receipt.qrImage)throw new Error("تعذر إنشاء رمز الولي.");
+              receipt.qrExpires=access.expires;receipt.month=access.month;
+            }
+          }
+        }catch(error){qrWarning=" تم الدفع، لكن تعذر تحديث البيانات أو إنشاء رمز الولي: "+(error.message||"أعد فتح الحسابات.");}
+        pageContent.innerHTML=financeView(currentFinance,session,receipt);
+        pageContent.querySelector("#finance-status")?.replaceChildren(document.createTextNode("تم تسجيل الدفع."+qrWarning));
+      }
       catch(error){if(status)status.textContent=error.message||"تعذر تسجيل الدفع.";payButton.disabled=false;}return;
     }
     const createDebtButton=event.target.closest("[data-create-attendance-debt]");
