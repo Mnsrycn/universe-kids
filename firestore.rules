@@ -119,7 +119,11 @@ service cloud.firestore {
         && (!resource.data.keys().hasAny(['mode'])
           || request.resource.data.mode == resource.data.mode)
         && (!resource.data.keys().hasAny(['group'])
-          || request.resource.data.get('group', '') == resource.data.group);
+          || request.resource.data.get('group', '') == resource.data.group)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'debtEntryId', 'debtReviewRequired', 'debtReviewedAt', 'debtReviewedBy'])
+        && (isAdmin()
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
 
       allow delete: if isAdmin() || isSecretary()
         || (resource.data.get('mode', '') == 'k' && isNurseryTeacher()

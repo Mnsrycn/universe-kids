@@ -301,7 +301,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     const restoreButton=event.target.closest("[data-restore-child]");
     if(restoreButton&&(session.role==="admin"||session.role==="secretary")){
       restoreButton.disabled=true;
-      try{await restoreArchivedChild(db,session,restoreButton.dataset.restoreChild);currentChildren=await loadChildren(db,session);pageContent.innerHTML=childrenView(currentChildren,true,session.role==="admin");}
+      try{await restoreArchivedChild(db,session,restoreButton.dataset.restoreChild);currentChildren=await loadChildren(db,session);pageContent.innerHTML=childrenView(currentChildren,true,session.role==="admin"||session.role==="secretary");}
       catch(error){restoreButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}return;
     }
     const deleteButton=event.target.closest("[data-delete-child]");
@@ -359,14 +359,17 @@ function renderWorkspace(session, db, route = "dashboard") {
       return;
     }
     const profileButton=event.target.closest("[data-profile]");
-    if(!profileButton||session.role!=="admin")return;
-    const child=currentChildren.find(item=>item.id===profileButton.dataset.profile);
-    if(!child)return;
-    profileButton.disabled=true;
-    try{
-      const [profile,history]=await Promise.all([loadChildProfile(db,child.id),loadChildProfileHistory(db,child.id)]);
-      if(router?.current==="children"){pageContent.dataset.profileChildId=child.id;pageContent.innerHTML=childProfileView(child,profile,history);}
-    }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
+    if(profileButton){
+      if(session.role!=="admin"&&session.role!=="secretary")return;
+      const child=currentChildren.find(item=>item.id===profileButton.dataset.profile);
+      if(!child)return;
+      profileButton.disabled=true;
+      try{
+        const [profile,history]=await Promise.all([loadChildProfile(db,child.id),loadChildProfileHistory(db,child.id)]);
+        if(router?.current==="children"){pageContent.dataset.profileChildId=child.id;pageContent.innerHTML=childProfileView(child,profile,history);}
+      }catch(error){profileButton.disabled=false;showError(pageContent.querySelector("#child-status"),error);}
+      return;
+    }
   });
   pageContent.addEventListener("submit", async event => {
     const form=event.target;
@@ -428,7 +431,7 @@ function renderWorkspace(session, db, route = "dashboard") {
     }
     if(event.target.id==="profile-form"){
       event.preventDefault();
-      if(session.role!=="admin")return;
+      if(session.role!=="admin"&&session.role!=="secretary")return;
       const form=event.target, status=pageContent.querySelector("#profile-status"), button=form.querySelector('button[type="submit"]');
       const child=currentChildren.find(item=>item.id===pageContent.dataset.profileChildId);
       if(!child)return;
@@ -504,7 +507,7 @@ function renderWorkspace(session, db, route = "dashboard") {
         currentChildren = await loadChildren(db, session);
         if (router.current !== "children") return;
         const canManage = session.role === "admin" || session.role === "secretary";
-        content.innerHTML = childrenView(currentChildren, canManage, session.role === "admin");
+        content.innerHTML = childrenView(currentChildren, canManage, session.role === "admin"||session.role === "secretary");
         const startInput = content.querySelector('input[name="start"]');
         if (startInput) startInput.value = new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
         content.querySelector("#child-search")?.addEventListener("input", event => {
@@ -512,7 +515,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           const filtered=currentChildren.filter(row=>String(row.name||"").toLocaleLowerCase("ar").includes(q));
           const body=content.querySelector("#children-rows");
           if(!body)return;
-          body.innerHTML=childrenRowsView(filtered,canManage,session.role==="admin");
+          body.innerHTML=childrenRowsView(filtered,canManage,session.role==="admin"||session.role==="secretary");
         });
         content.querySelector("#child-form")?.addEventListener("submit", async event => {
           event.preventDefault();
@@ -522,7 +525,7 @@ function renderWorkspace(session, db, route = "dashboard") {
           try {
             const payload={name:data.get("name"),group:data.get("group"),start:data.get("start"),phone:data.get("phone"),plan:data.get("plan"),meal:data.get("meal")==="on",transport:data.get("transport")==="on"};const photo=form.querySelector('input[name="photo"]')?.files?.[0];if(photo)payload.photo=await imageFileData(photo);await createChild(db,payload);
             currentChildren=await loadChildren(db,session);
-            content.querySelector("#children-rows").innerHTML=childrenRowsView(currentChildren,canManage,session.role==="admin");
+            content.querySelector("#children-rows").innerHTML=childrenRowsView(currentChildren,canManage,session.role==="admin"||session.role==="secretary");
             content.querySelector(".row-between h3").textContent="الأطفال ("+currentChildren.length+")";
             form.reset();
             const nextStart=form.querySelector('input[name="start"]');

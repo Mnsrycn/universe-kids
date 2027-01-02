@@ -28,7 +28,7 @@ export async function loadDashboard(db, session) {
         .sort((a,b)=>a.daysRemaining-b.daysRemaining)
         .slice(0,20);
     }));
-    tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
+    tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.docs.filter(d=>d.data().archived!==true).length;}));
     tasks.push(db.collection("attendance").where("date","==",today).get().then(s=>{
       result.present=s.docs.filter(d=>d.data().status==="p").length;
       result.absent=s.docs.filter(d=>d.data().status==="a").length;
@@ -66,7 +66,7 @@ export async function loadDashboard(db, session) {
       result.absent=rows.filter(d=>d.data().status==="a").length;
     }));
   } else if (session.role==="tutoring") {
-    tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.size;}));
+    tasks.push(db.collection("tutoring").get().then(s=>{result.tutoring=s.docs.filter(d=>d.data().archived!==true).length;}));
     tasks.push(db.collection("attendance").where("mode","==","s").get().then(s=>{
       const rows=s.docs.filter(d=>d.data().date===today);
       result.present=rows.filter(d=>d.data().status==="p").length;

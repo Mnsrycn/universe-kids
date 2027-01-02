@@ -25,6 +25,15 @@ function addDays(date,days){const [y,m,d]=date.split("-").map(Number);const x=ne
 export async function deleteChild(db,session,childId){
   if(!["admin","secretary"].includes(session.role))throw new Error("ليس لديك صلاحية حذف الأطفال.");
   if(!childId)throw new Error("سجل الطفل غير محدد.");
+  const tokens=await db.collection("parentAccessTokens").where("childId","==",childId).get();
+  const activeTokens=tokens.docs.filter(doc=>doc.data().revoked!==true);
+  for(let i=0;i<activeTokens.length;i+=450){
+    const batch=db.batch();
+    activeTokens.slice(i,i+450).forEach(doc=>batch.update(doc.ref,{
+      revoked:true,revokedAt:new Date().toISOString(),revokedBy:session.user?.uid||""
+    }));
+    await batch.commit();
+  }
   await db.collection("children").doc(childId).delete();
 }
 
