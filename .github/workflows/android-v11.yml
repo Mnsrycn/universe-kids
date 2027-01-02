@@ -36,8 +36,10 @@ jobs:
       - name: Prepare native printer modules
         run: |
           mkdir -p v11/vendor/capacitor-core v11/vendor/capacitor-printer
-          cp -R node_modules/@capacitor/core/dist/esm/. v11/vendor/capacitor-core/
+          cp -R node_modules/@capacitor/core/dist/. v11/vendor/capacitor-core/
           cp -R node_modules/@capgo/capacitor-printer/dist/esm/. v11/vendor/capacitor-printer/
+          test -f v11/vendor/capacitor-core/index.js
+          test -f v11/vendor/capacitor-printer/index.js
       - name: Validate V11
         run: npm run check:v11 && npm run test:v11
       - name: Generate Android project
